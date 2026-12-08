@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { RobotHeartbeatStatus } from '@/types/robotHeartbeat'
 import type { RouteDeployment } from '@/types/routeDeployment'
-import { DEPLOYMENT_STATE_LABELS, deploymentEligibility, shouldPollDeployment, visibleDeploymentAudit } from './routeDeployment'
+import { compareLoadedMap, DEPLOYMENT_STATE_LABELS, deploymentEligibility, shouldPollDeployment, visibleDeploymentAudit } from './routeDeployment'
 
 const online: RobotHeartbeatStatus = {
   robotId: 'robot-1', connectionStatus: 'CONNECTED', online: true,
@@ -28,6 +28,15 @@ describe('路线部署管理端', () => {
     expect(shouldPollDeployment('PENDING')).toBe(true)
     expect(shouldPollDeployment('UNKNOWN')).toBe(true)
     expect(shouldPollDeployment('FAILED')).toBe(false)
+  })
+
+  it('仅对已核验的实时栅格比较资产编号及冻结的 PGM 摘要', () => {
+    const map = { assetId: deployment.mapAssetId, name: 'm1', pgmSha256: deployment.mapImageSha256, gridSha256: 'c'.repeat(64) }
+    const status = { mode: 'MANAGED_NAVIGATION', ready: true, navigationMap: map }
+    expect(compareLoadedMap(deployment, status)).toContain('与路线修订一致')
+    expect(compareLoadedMap(deployment, { ...status, ready: false })).toContain('尚无')
+    expect(compareLoadedMap({ ...deployment, mapAssetId: 'other' }, status)).toContain('不一致')
+    expect(compareLoadedMap({ ...deployment, mapImageSha256: map.gridSha256 }, status)).toContain('不一致')
   })
 
   it('失败摘要与轮询更新所用对象不包含敏感字段', () => {

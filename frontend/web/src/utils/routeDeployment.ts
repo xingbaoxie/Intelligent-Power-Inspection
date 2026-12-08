@@ -52,3 +52,19 @@ export function visibleDeploymentAudit(deployment: RouteDeployment) {
     mapImageSha256: deployment.mapImageSha256,
   }
 }
+
+export interface NavigationMapStatus {
+  mode: string
+  ready: boolean
+  navigationMap?: { assetId: string; name: string; pgmSha256: string; gridSha256: string } | null
+}
+
+export function compareLoadedMap(expected: Pick<RouteDeployment, 'mapAssetId' | 'mapImageSha256'>, status: NavigationMapStatus) {
+  const map = status.navigationMap
+  if (status.mode !== 'MANAGED_NAVIGATION' || !status.ready || !map ||
+      !/^[0-9a-f]{64}$/i.test(map.gridSha256) || !/^[0-9a-f]{64}$/i.test(map.pgmSha256)) {
+    return '车端尚无已核验的导航地图'
+  }
+  const matches = expected.mapAssetId === map.assetId && expected.mapImageSha256.toLowerCase() === map.pgmSha256.toLowerCase()
+  return `${matches ? '与路线修订一致' : '与路线修订不一致'} · ${map.name} · 栅格 ${shortHash(map.gridSha256)}`
+}

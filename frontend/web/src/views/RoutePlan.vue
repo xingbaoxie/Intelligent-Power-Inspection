@@ -224,8 +224,10 @@
                     <el-select v-model="selectedDeploymentRobotId" placeholder="选择符合条件的机器人" :loading="deploymentLoading" class="deployment-select">
                       <el-option v-for="robot in currentSiteRobots" :key="robot.id" :label="`${robot.name} · ${robot.eligibility.reason}`" :value="robot.id" :disabled="!robot.eligibility.eligible" />
                     </el-select>
+                    <el-button v-if="can('robot:manage')" :disabled="!selectedRevisionId || !selectedDeploymentRobotId" :loading="checkingLoadedMap" @click="checkLoadedMap">核对车端地图</el-button>
                     <el-button type="primary" :loading="creatingDeployment" :disabled="!canCreateDeployment" @click="createDeployment">发起部署</el-button>
                   </div>
+                  <p v-if="loadedMapResult" role="status">{{ loadedMapResult }}</p>
                   <el-alert v-if="selectedDeploymentRobot && !selectedDeploymentRobot.eligibility.eligible" class="deployment-alert" type="warning" :closable="false" :title="selectedDeploymentRobot.eligibility.reason" />
                   <el-alert v-if="deploymentError" class="deployment-alert" type="error" :closable="false" :title="deploymentError" />
                   <el-empty v-if="!deployments.length && !deploymentLoading" description="尚无路线部署记录" :image-size="48" />
@@ -295,6 +297,7 @@ import { computed, nextTick, onActivated, onDeactivated, onMounted, onUnmounted,
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Search } from '@element-plus/icons-vue'
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
+import { http } from '@/api/http'
 import { resourcesApi } from '@/api/resources'
 import PageHeader from '@/components/PageHeader.vue'
 import ListPagination from '@/components/ListPagination.vue'
@@ -307,7 +310,7 @@ import type { RouteDeployment } from '@/types/routeDeployment'
 import type { PersistedRouteDraftReport, RouteDraftValidationReport, RouteExecutorDocument } from '@/types/routeExecutor'
 import type { RobotHeartbeatStatus } from '@/types/robotHeartbeat'
 import { applySavedRouteDraft, keepLocalDraftAfterSaveFailure, restoreRouteDraft, routePublishBlockReason, serializeRouteDocument, type DraftSaveState } from '@/utils/route/draftPersistence'
-import { DEPLOYMENT_STATE_LABELS, deploymentEligibility, deploymentStateType, shortHash, shouldPollDeployment } from '@/utils/routeDeployment'
+import { type NavigationMapStatus, compareLoadedMap, DEPLOYMENT_STATE_LABELS, deploymentEligibility, deploymentStateType, shortHash, shouldPollDeployment } from '@/utils/routeDeployment'
 import { useRobotStore } from '@/stores/robot'
 import { connectionLabel, heartbeatVisual, offlineReasonLabel } from '@/utils/robotHeartbeatStatus'
 import { availableMapAssets } from '@/utils/mapAssetQuery'
@@ -343,6 +346,33 @@ const deployments = ref<RouteDeployment[]>([])
 const deploymentRobotStatuses = ref<RobotHeartbeatStatus[]>([])
 const selectedRevisionId = ref('')
 const selectedDeploymentRobotId = ref('')
+const checkingLoadedMap = ref(false)
+const loadedMapResult = ref('')
+let mapCheckSequence = 0
+watch([selectedRouteId, selectedRevisionId, selectedDeploymentRobotId], () => {
+  mapCheckSequence++
+  checkingLoadedMap.value = false
+  loadedMapResult.value = ''
+}, { flush: 'sync' })
+
+async function checkLoadedMap() {
+  const revision = revisions.value.find(item => item.id === selectedRevisionId.value)
+  const robot = selectedDeploymentRobotId.value
+  if (!robot || !revision) return
+  const sequence = ++mapCheckSequence
+  checkingLoadedMap.value = true
+  loadedMapResult.value = ''
+  try {
+    const status = await http.get<NavigationMapStatus>(`/robots/${encodeURIComponent(robot)}/operations?active=true`)
+    if (sequence === mapCheckSequence) {
+      loadedMapResult.value = `${new Date().toLocaleTimeString()} 核对 · ${compareLoadedMap(revision, status)}`
+    }
+  } catch (error) {
+    if (sequence === mapCheckSequence) loadedMapResult.value = errorMessage(error, '无法读取车端地图')
+  } finally {
+    if (sequence === mapCheckSequence) checkingLoadedMap.value = false
+  }
+}
 const deploymentLoading = ref(false)
 const creatingDeployment = ref(false)
 const deploymentError = ref('')

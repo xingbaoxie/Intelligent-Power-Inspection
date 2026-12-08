@@ -215,7 +215,7 @@
                   <el-button v-if="can('robot:manage')" link type="primary" @click="router.push('/robots')">前往机器人管理</el-button>
                   <el-button link type="primary" :loading="deploymentLoading" @click="loadDeploymentData(selectedRouteId, true)">刷新状态</el-button>
                 </div>
-                <template v-if="can('task:dispatch')">
+                <template v-if="can('task:view')">
                   <el-divider content-position="left">部署路线</el-divider>
                   <div class="deployment-controls">
                     <el-select v-model="selectedRevisionId" placeholder="选择路线修订" :loading="deploymentLoading" class="deployment-select">
@@ -225,7 +225,7 @@
                       <el-option v-for="robot in currentSiteRobots" :key="robot.id" :label="`${robot.name} · ${robot.eligibility.reason}`" :value="robot.id" :disabled="!robot.eligibility.eligible" />
                     </el-select>
                     <el-button v-if="can('robot:manage')" :disabled="!selectedRevisionId || !selectedDeploymentRobotId" :loading="checkingLoadedMap" @click="checkLoadedMap">核对车端地图</el-button>
-                    <el-button type="primary" :loading="creatingDeployment" :disabled="!canCreateDeployment" @click="createDeployment">发起部署</el-button>
+                    <el-button v-if="can('task:dispatch')" type="primary" :loading="creatingDeployment" :disabled="!canCreateDeployment" @click="createDeployment">发起部署</el-button>
                   </div>
                   <p v-if="loadedMapResult" role="status">{{ loadedMapResult }}</p>
                   <el-alert v-if="selectedDeploymentRobot && !selectedDeploymentRobot.eligibility.eligible" class="deployment-alert" type="warning" :closable="false" :title="selectedDeploymentRobot.eligibility.reason" />

@@ -23,7 +23,7 @@
 | `TaskService` | Bridge 模式强制 `routeRevisionId`，创建 Task 时绑定不可变 execution | 旧 `/dispatch` 只服务 simulation/legacy 任务 |
 | `TaskExecutionEntity` | 已有 execution、revision、robot、哈希、status、sequence、错误字段 | 禁止再建重复 execution 表 |
 | `TaskExecutionService` | 创建并绑定不可变 execution | 继续复用 |
-| `RouteDeploymentController/Service` | 平台 deployment 初始为 `PENDING` | 需额外同步 Bridge `READY_FOR_ROBOT` |
+| `RouteDeploymentController/Service` | 平台 deployment 初始为 `PENDING` | 后台同步成功后进入 `READY_FOR_ROBOT` |
 | `HttpRobotGateway` | `app.robot.mode=http`，调用 Jetson `/api/debug` | 旧局域网直连，不复用 |
 | `MobileBridgeClient` | 调用 `/api/status`、`/api/debug/patrol/*`、`/api/stop` | 不是 Heartbeat Bridge 管理 Client |
 
@@ -46,6 +46,12 @@ ROBOT_BRIDGE_READ_TIMEOUT_MS=10000
 - Admin Token 只由 Spring 进程读取，日志和 actuator 不输出。
 - connect/read timeout 分开配置；控制请求超时后用原 requestId 查询/重试，不能假设失败。
 - 平台 JWT 只用于浏览器到 Spring，不能转发给 Bridge。
+
+### 路线部署和设备下载共用一个 Bridge
+
+Spring 通过回环地址请求 `/bridge/v1/deployments/{id}/sync`。设备使用 HTTPS 请求 `/robot-api/v1/deployments/{id}/{asset}`。TLS 代理把设备请求转发到 Spring 使用的同一个 Bridge 实例，由该实例管理 SQLite 部署索引和地图文件。部署示例见 [Nginx 配置](../../deploy/nginx/waang.top.conf.example)。
+
+本地联调用 18081 提供 Bridge 服务，18084 提供 HTTPS 入口。验收时发布内容有变化的新修订，创建部署，等待后台将状态从 PENDING 更新到 READY_FOR_ROBOT，再用设备凭据从空目录下载。比对修订 ID、路线与 PGM 摘要，并核对同一 Bridge 的日志中有后台同步和四项资源下载。整个过程只接收部署包。
 
 ## 4. 推荐类结构
 

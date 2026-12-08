@@ -3,7 +3,7 @@
     <header class="bs-header">
       <div class="bs-title">
         <el-icon :size="28" color="#ffd700"><Lightning /></el-icon>
-        <h1>电力智能巡检 · 集控中心</h1>
+        <h1>智能巡检平台 · 集控中心</h1>
       </div>
       <div class="bs-clock">{{ clock }}</div>
       <div class="bs-actions">

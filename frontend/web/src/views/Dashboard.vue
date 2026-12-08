@@ -19,7 +19,7 @@
       <div class="welcome-inner">
         <div class="welcome-text">
           <h3>{{ greeting }}，{{ authStore.user.displayName }}</h3>
-          <p>变电站智能巡检全景感知 · 站点、机器人、任务与告警一屏联动</p>
+          <p>查看站点、机器人、巡检任务与告警的运行状态</p>
         </div>
         <el-button class="welcome-online" aria-label="查看机器人管理" title="查看机器人管理" @click="go('/robots')">
           <el-icon><Cpu /></el-icon>

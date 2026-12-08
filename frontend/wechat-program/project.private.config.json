@@ -1,5 +1,5 @@
 {
-  "description": "电力智能巡检平台 - 微信小程序（私有配置，勿删 miniprogramRoot）",
+  "description": "智能巡检平台 - 微信小程序（私有配置，勿删 miniprogramRoot）",
   "compileType": "miniprogram",
   "miniprogramRoot": "miniprogram/",
   "appid": "wx1c7328cd369d11ba",

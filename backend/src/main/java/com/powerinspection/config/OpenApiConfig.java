@@ -11,8 +11,8 @@ public class OpenApiConfig {
   OpenAPI powerInspectionOpenApi() {
     return new OpenAPI()
       .info(new Info()
-        .title("Power Inspection API")
-        .description("电力智能巡检平台 API。权限码权威定义见 Permission 枚举；静态片段见 shared/generated/openapi-permissions.yaml")
+        .title("智能巡检平台 API")
+        .description("智能巡检平台 API。权限码权威定义见 Permission 枚举；静态片段见 shared/generated/openapi-permissions.yaml")
         .version("1.0.0"));
   }
 }

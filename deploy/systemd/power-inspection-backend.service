@@ -1,5 +1,5 @@
 [Unit]
-Description=Power Inspection Spring Boot Backend
+Description=Smart Inspection Platform Spring Boot Backend
 After=network-online.target mysql.service robot-bridge.service
 Wants=network-online.target
 

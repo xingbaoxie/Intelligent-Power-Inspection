@@ -15,7 +15,7 @@
   <artifactId>power-inspection-backend</artifactId>
   <version>1.0.0</version>
   <name>power-inspection-backend</name>
-  <description>Backend service for the intelligent power inspection demo platform.</description>
+  <description>Backend for the Smart Inspection Platform.</description>
 
   <properties>
     <java.version>17</java.version>

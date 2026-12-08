@@ -9,16 +9,16 @@
     <main class="auth-shell">
       <section class="brand-panel" aria-labelledby="platform-title">
         <div class="brand-lockup">
-          <img class="brand-logo" :src="logoUrl" alt="电力智能巡检平台 Logo" />
+          <img class="brand-logo" :src="logoUrl" alt="智能巡检平台 Logo" />
           <div class="brand-copy">
-            <p class="brand-eyebrow">POWER INSPECTION PLATFORM</p>
-            <h1 id="platform-title">电力智能巡检平台</h1>
+            <p class="brand-eyebrow">SMART INSPECTION PLATFORM</p>
+            <h1 id="platform-title">智能巡检平台</h1>
             <p class="brand-positioning">LocateAnything · ROS 建图 · 智能巡检</p>
           </div>
         </div>
 
         <p class="brand-intro">
-          面向输电线路与变电站场景，提供从环境感知、任务调度到巡检闭环的一体化作业入口。
+          在一个工作台上规划巡检路线、调度机器人、查看现场画面并跟踪异常处置。
         </p>
 
         <div class="capability-list" aria-label="平台能力">

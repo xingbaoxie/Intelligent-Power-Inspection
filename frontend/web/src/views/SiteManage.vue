@@ -1,6 +1,6 @@
 <template>
   <div class="site-page">
-    <PageHeader title="站点与区域管理" description="变电站站点信息与区域划分" :breadcrumbs="[{ label: '巡检业务' }, { label: '站点管理' }]">
+    <PageHeader title="站点与区域管理" description="维护巡检站点及其区域划分" :breadcrumbs="[{ label: '巡检业务' }, { label: '站点管理' }]">
       <template #actions>
         <el-button v-if="can('site:edit')" type="primary" @click="openSiteDialog()">
           <el-icon><Plus /></el-icon>

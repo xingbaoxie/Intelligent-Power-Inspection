@@ -9,7 +9,7 @@
         <span class="brand-mark">
           <img class="brand-logo" :src="logoUrl" alt="" aria-hidden="true" />
         </span>
-        <strong v-show="!isSidebarCollapsed">电力智能巡检</strong>
+        <strong v-show="!isSidebarCollapsed">智能巡检平台</strong>
       </div>
       <el-scrollbar class="menu-scroll">
         <div v-for="group in visibleMenuGroups" :key="group.title" class="menu-group">
@@ -123,7 +123,7 @@
           <span class="brand-mark">
             <img class="brand-logo" :src="logoUrl" alt="" aria-hidden="true" />
           </span>
-          <strong>电力智能巡检</strong>
+          <strong>智能巡检平台</strong>
         </div>
         <el-scrollbar class="menu-scroll">
           <div v-for="group in visibleMenuGroups" :key="group.title" class="menu-group">
@@ -203,7 +203,7 @@ const visibleMenuGroups = computed(() => {
     .filter((g) => g.items.length > 0)
 })
 
-const currentTitle = computed(() => (route.meta.title as string) || '电力智能巡检平台')
+const currentTitle = computed(() => (route.meta.title as string) || '智能巡检平台')
 
 function syncViewport() {
   isMobile.value = window.innerWidth < 900

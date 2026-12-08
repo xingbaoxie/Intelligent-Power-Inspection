@@ -5,7 +5,7 @@
   </view>
 
   <view class="auth-card" wx:else>
-    <view class="brand">⚡ 电力智能巡检</view>
+    <view class="brand">⚡ 智能巡检平台</view>
     <text class="subtitle">欢迎回来，请登录您的账号</text>
 
     <view class="form-item">

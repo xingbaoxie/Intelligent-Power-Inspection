@@ -1,6 +1,6 @@
 # AI Services
 
-本目录放置电力智能巡检项目的 Python 模型服务。Spring Boot 后端不直接运行模型，而是通过 HTTP 调用这里的 FastAPI 服务。
+本目录放置智能巡检平台的 Python 模型服务。Spring Boot 后端不直接运行模型，而是通过 HTTP 调用这里的 FastAPI 服务。
 
 ## 服务
 

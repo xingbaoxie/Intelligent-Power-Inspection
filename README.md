@@ -1,6 +1,6 @@
-# Intelligent-Power-Inspection
+# 智能巡检平台 · 管理端
 
-电力智能巡检平台——软件端仓库。面向变电站巡检场景，提供运行态势总览、二维/三维建图、路线规划、任务调度、实时监控、AI 检测、Agent 研判与工单闭环，并包含 Web 管理端、微信小程序端、Java 后端和 Python AI 服务。
+本仓库包含智能巡检平台的管理端及服务，提供运行态势总览、二维/三维建图、路线规划、任务调度、实时监控、AI 检测、Agent 研判与工单闭环，并包含 Web 管理端、微信小程序端、Java 后端和 Python AI 服务。
 
 > 硬件端（机器人控制、传感器采集、边缘推理）位于 [electric-power-inspection-robot](https://github.com/liaojingwu20041031/electric-power-inspection-robot)，本仓库聚焦软件层：业务系统 + AI 检测 + 路线规划 + 巡检处置 Agent。
 

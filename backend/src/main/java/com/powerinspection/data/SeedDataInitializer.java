@@ -1745,7 +1745,7 @@ public class SeedDataInitializer implements ApplicationRunner {
     String status = robotProperties.isBridgeMode() ? "OFFLINE" : "ONLINE";
     robot(
         robotId,
-        "电力巡检机器人",
+        "智能巡检机器人",
         "Jetson Orin + ZLAC8015D",
         "YLHB-001",
         "site_001",

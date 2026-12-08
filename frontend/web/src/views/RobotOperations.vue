@@ -17,6 +17,16 @@
   <template v-else-if="selectedId">
     <RobotMappingActions v-if="canOperate" :key="selectedId" :robot-id="selectedId" />
     <p v-if="!canOperate">当前账号可查看地图，执行作业需要路线编辑权限。</p>
+    <el-descriptions v-if="state" class="localization-state" :column="3" border size="small">
+      <el-descriptions-item label="车端电压">{{ voltageLabel }}</el-descriptions-item>
+      <template v-if="navigationMode">
+        <el-descriptions-item label="地图服务">{{ lifecycleLabel('map_server') }}</el-descriptions-item>
+        <el-descriptions-item label="AMCL 定位">{{ amclLabel }}</el-descriptions-item>
+        <el-descriptions-item label="地图坐标">{{ position ? `x ${position.x.toFixed(2)} m，y ${position.y.toFixed(2)} m` : '等待有效 TF' }}</el-descriptions-item>
+        <el-descriptions-item label="车头朝向">{{ position ? (position.yaw * 180 / Math.PI).toFixed(1) + '°' : '—' }}</el-descriptions-item>
+        <el-descriptions-item label="激光叠加">{{ state.scan.length }} 点</el-descriptions-item>
+      </template>
+    </el-descriptions>
     <section v-if="snapshot" class="map-panel" aria-label="实车地图与位姿">
       <RosSlamMonitorMap :live-snapshot="snapshot" :live-scan="state?.scan" :robot-position="position" />
     </section>
@@ -67,8 +77,25 @@ const position = computed(() => {
   const pose = state.value?.pose
   return pose ? { ...pose, lng: pose.x, lat: pose.y } : null
 })
+const navigationMode = computed(() => state.value?.health.launches?.some(entry => entry.mode === '厂商导航'))
+function lifecycleLabel(name: string) {
+  const status = state.value?.navigation?.lifecycle[name]
+  return status === 'active' ? '已激活' : status === 'inactive' ? '未激活' : '未就绪'
+}
+const amclLabel = computed(() => {
+  if (state.value?.navigation?.lifecycle.amcl !== 'active') return lifecycleLabel('amcl')
+  return state.value.navigation.amclStamp ? '已收到位姿估计' : '等待位姿估计'
+})
+const voltageLabel = computed(() => {
+  const battery = state.value?.health.battery
+  if (!battery) return '等待采样'
+  const age = battery.ageMs
+  const voltage = (battery.millivolts / 1000).toFixed(3) + ' V'
+  return age > 3000 ? `${voltage}（${Math.round(age / 1000)} 秒前）` : voltage
+})
 </script>
 
 <style scoped>
+.localization-state { margin: 0 0 12px; }
 .map-panel { height: clamp(380px, 65vh, 820px); }
 </style>

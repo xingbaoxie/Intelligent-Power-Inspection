@@ -37,3 +37,5 @@ python3 smoke.py
 配置 Spring 的 app.robot.preview-robot-id 为业务设备 ID，app.robot.preview-url 为 PC 通过 SSH 隧道访问的车端 /preview.jpg 地址。机器人状态页详情使用登录凭据请求 GET /api/v1/robots/{id}/preview，需要 robot:manage 权限。只在详情打开时刷新。未配置该设备返回 404，设备无法提供新图时返回 503。
 
 本地 Vite 可通过 ROSORIN_DEV_BACKEND 指定联调 Spring 地址，默认使用 127.0.0.1:8080。另开前端端口时，在 Spring 的 app.cors.allowed-origins 中配置实际开发页面来源。
+
+GET /api/v1/robots/{id}/live 与预览使用相同设备绑定和 robot:manage 权限。PC 转发到该设备观察节点的 /live。当前只读版本用 HTTP 快照轮询；known 是可选 64 位十六进制地图摘要，首读或摘要变化时返回整图。同源监控页按图像原点、分辨率及 TF 绘制地图、车标和激光。设备离线时清除实时叠加。此接口尚未实现建图作业、地图资产审核或目标派发。

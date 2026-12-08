@@ -105,9 +105,15 @@
           <el-descriptions-item label="诊断摘要">{{ selected.diagnosticSummary || '-' }}</el-descriptions-item>
         </el-descriptions>
         <section v-if="selected.softwareVersion?.startsWith('rosorin-observer/')" aria-label="相机预览">
+          <h3>实车健康</h3>
+          <p v-if="unavailable">实时接口离线</p>
+          <el-descriptions v-else :column="1" border size="small">
+            <el-descriptions-item label="运行入口">{{ live?.health.launches?.map(l => l.mode + ' · PID ' + l.pid).join('，') || '未识别' }}</el-descriptions-item>
+            <el-descriptions-item label="电池">{{ live?.health.battery ? (live.health.battery.millivolts / 1000).toFixed(2) + ' V · ' + freshness(live.health.battery.ageMs) : '未收到' }}</el-descriptions-item>
+            <el-descriptions-item v-for="[label, topic] in sensors" :key="topic" :label="label">{{ freshness(live?.health.topics[topic]?.ageMs) }}</el-descriptions-item>
+          </el-descriptions>
           <h3>RGB 相机预览</h3>
-          <img v-if="previewUrl" :src="previewUrl" alt="小车当前 RGB 画面" style="width:100%">
-          <span v-else>{{ previewMessage }}</span>
+          <RobotRgbPreview v-if="liveId" :robot-id="liveId" />
         </section>
       </template>
       <el-empty v-else description="未找到状态详情" />
@@ -117,8 +123,9 @@
 
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
-import { http } from '@/api/http'
+import RobotRgbPreview from '@/components/RobotRgbPreview.vue'
 import PageHeader from '@/components/PageHeader.vue'
+import { useRobotLive } from '@/composables/useRobotLive'
 import { resourcesApi } from '@/api/resources'
 import type { RobotConnectionStatus, RobotHeartbeatStatus } from '@/types/robotHeartbeat'
 import { connectionLabel, heartbeatListState, heartbeatVisual, offlineReasonLabel } from '@/utils/robotHeartbeatStatus'
@@ -135,37 +142,13 @@ const refreshedAt = ref<string>()
 const drawerOpen = ref(false)
 const selected = ref<RobotHeartbeatStatus>()
 
-const previewUrl = ref('')
-const previewMessage = ref('')
-watch(() => drawerOpen.value ? selected.value : undefined, (robot, _, onCleanup) => {
-  if (!robot?.softwareVersion?.startsWith('rosorin-observer/')) return
-  let active = true
-  let timer: number
-  function clearFrame() {
-    if (previewUrl.value) URL.revokeObjectURL(previewUrl.value)
-    previewUrl.value = ''
-  }
-  async function updateFrame() {
-    try {
-      const blob = await http.get<Blob>(`/robots/${encodeURIComponent(robot!.robotId)}/preview`)
-      if (active) {
-        clearFrame()
-        previewUrl.value = URL.createObjectURL(blob)
-      }
-    } catch {
-      if (active) {
-        clearFrame()
-        previewMessage.value = '相机画面暂不可用，正在重试'
-      }
-    } finally {
-      if (active) timer = window.setTimeout(updateFrame, 1000)
-    }
-  }
-  previewMessage.value = '正在获取画面'
-  void updateFrame()
-  onCleanup(() => { active = false; window.clearTimeout(timer); clearFrame() })
-})
-
+const liveId = computed(() => drawerOpen.value && selected.value?.softwareVersion?.startsWith('rosorin-observer/') ? selected.value.robotId : '')
+const { state: live, unavailable } = useRobotLive(liveId)
+const sensors = [['里程计','/odom'], ['IMU','/imu'], ['激光雷达','/scan_raw'], ['RGB','/ascamera/camera_publisher/rgb0/image']]
+function freshness(age?: number) {
+  if (age === undefined) return '未收到'
+  return age > 2000 ? `已过期 · ${(age / 1000).toFixed(1)} 秒` : `${age} 毫秒前`
+}
 const listState = computed(() => heartbeatListState(items.value, Boolean(errorMessage.value)))
 const summary = computed(() => ({
   online: items.value.filter(item => item.online).length,

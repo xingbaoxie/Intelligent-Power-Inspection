@@ -22,11 +22,12 @@
     <div v-if="mapReady && !compact" class="map-legend" aria-label="地图图例">
       <strong>图例</strong>
       <span><i class="robot-symbol" />机器人位置及朝向</span>
-      <span><i class="line completed" />已完成路线</span>
-      <span><i class="line active" />正在执行路线</span>
-      <span><i class="line pending" />待执行路线</span>
-      <span><i class="line abnormal" />阻塞 / 告警路线</span>
-      <span><i class="zone" />禁行区</span>
+      <span v-if="liveSnapshot">橙色点 · 当前激光回波</span>
+      <span v-if="!liveSnapshot"><i class="line completed" />已完成路线</span>
+      <span v-if="!liveSnapshot"><i class="line active" />正在执行路线</span>
+      <span v-if="!liveSnapshot"><i class="line pending" />待执行路线</span>
+      <span v-if="!liveSnapshot"><i class="line abnormal" />阻塞 / 告警路线</span>
+      <span v-if="!liveSnapshot"><i class="zone" />禁行区</span>
     </div>
 
     <div v-if="mapReady && !compact" class="map-scale">滚轮缩放 · 拖拽平移</div>
@@ -41,6 +42,7 @@ import {
   createDefaultMapState,
   decodeMapSnapshot,
   mapToPixel,
+  pixelToMap,
   parsePgm,
   parseYaml,
   rebuildMapBitmap,
@@ -49,6 +51,8 @@ import {
 import { fetchMapAssetFiles } from '@/utils/mapAsset'
 
 const props = withDefaults(defineProps<{
+  liveScan?: [number, number][]
+  liveSnapshot?: RouteMapSnapshot
   route?: Route | null
   robotPosition?: LatLng | null
   taskProgress?: number
@@ -333,7 +337,7 @@ function drawRobot(ctx: CanvasRenderingContext2D) {
   const scale = view.scale
   ctx.save()
   ctx.translate(point.x, point.y)
-  ctx.rotate(-yaw)
+  ctx.rotate(map.origin[2] - yaw)
   ctx.shadowColor = 'rgba(23, 104, 242, 0.35)'
   ctx.shadowBlur = 12 / scale
   ctx.fillStyle = '#fff'
@@ -347,9 +351,9 @@ function drawRobot(ctx: CanvasRenderingContext2D) {
   ctx.fillStyle = '#1768f2'
   ctx.fillRect(-7 / scale, -6 / scale, 13 / scale, 12 / scale)
   ctx.beginPath()
-  ctx.moveTo(8 / scale, 0)
-  ctx.lineTo(20 / scale, -6 / scale)
-  ctx.lineTo(20 / scale, 6 / scale)
+  ctx.moveTo(20 / scale, 0)
+  ctx.lineTo(8 / scale, -6 / scale)
+  ctx.lineTo(8 / scale, 6 / scale)
   ctx.closePath()
   ctx.fill()
   ctx.fillStyle = '#fff'
@@ -396,6 +400,13 @@ function render() {
   if (doc) {
     drawKeepoutZones(ctx, doc)
     drawRoute(ctx, doc)
+  }
+  if (props.liveScan?.length) {
+    ctx.fillStyle = '#c04b22'
+    for (const [x, y] of props.liveScan) {
+      const pixel = mapToPixel(map, x, y)
+      ctx.fillRect(pixel.x, pixel.y, 2 / view.scale, 2 / view.scale)
+    }
   }
   drawRobot(ctx)
   ctx.restore()
@@ -459,10 +470,30 @@ const mapSourceKey = computed(() => {
   return `snapshot:${snapshot.width}:${snapshot.height}:${snapshot.resolution}:${snapshot.negate}:${snapshot.origin.join(',')}:${snapshot.pgm_base64}`
 })
 
-watch(mapSourceKey, () => void loadMapFromRoute(props.route), { immediate: true })
+watch([mapSourceKey, () => props.liveSnapshot], (_, previous) => {
+  if (props.liveSnapshot) {
+    mapLoadVersion++
+    mapLoading.value = false
+    const rect = wrapRef.value?.getBoundingClientRect()
+    const keepView = rect && previous?.[1] && mapReady.value
+    const center = keepView ? pixelToMap(map, (rect.width / 2 - view.offsetX) / view.scale,
+      (rect.height / 2 - view.offsetY) / view.scale) : null
+    const scale = view.scale * props.liveSnapshot.resolution / map.resolution
+    applyMapState(decodeMapSnapshot(props.liveSnapshot))
+    if (rect && center) {
+      const point = mapToPixel(map, center.x, center.y)
+      view.scale = scale
+      view.offsetX = rect.width / 2 - point.x * scale
+      view.offsetY = rect.height / 2 - point.y * scale
+      draw()
+    }
+  } else {
+    void loadMapFromRoute(props.route)
+  }
+}, { immediate: true })
 watch(() => props.route?.executorJson, draw, { deep: true })
 watch(
-  () => [props.robotPosition, props.taskProgress, props.activeTargetId, props.alarmCheckpointIds, props.routeAbnormal, props.compact],
+  () => [props.liveScan, props.robotPosition, props.taskProgress, props.activeTargetId, props.alarmCheckpointIds, props.routeAbnormal, props.compact],
   draw,
   { deep: true },
 )

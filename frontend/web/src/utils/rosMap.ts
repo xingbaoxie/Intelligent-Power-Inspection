@@ -120,8 +120,8 @@ export function mapToPixel(map: RosMapState, x: number, y: number) {
   const [ox, oy] = map.origin
   const res = map.resolution
   return {
-    x: (x - ox) / res,
-    y: map.height - (y - oy) / res,
+    x: ((x - ox) * Math.cos(map.origin[2]) + (y - oy) * Math.sin(map.origin[2])) / res,
+    y: map.height - ((y - oy) * Math.cos(map.origin[2]) - (x - ox) * Math.sin(map.origin[2])) / res,
   }
 }
 
@@ -129,8 +129,8 @@ export function pixelToMap(map: RosMapState, px: number, py: number) {
   const [ox, oy] = map.origin
   const res = map.resolution
   return {
-    x: round3(ox + px * res),
-    y: round3(oy + (map.height - py) * res),
+    x: round3(ox + res * (px * Math.cos(map.origin[2]) - (map.height - py) * Math.sin(map.origin[2]))),
+    y: round3(oy + res * (px * Math.sin(map.origin[2]) + (map.height - py) * Math.cos(map.origin[2]))),
   }
 }
 

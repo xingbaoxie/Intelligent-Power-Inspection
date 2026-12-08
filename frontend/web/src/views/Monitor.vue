@@ -67,7 +67,9 @@
           <RosSlamMonitorMap
             v-if="viewMode === '2d'"
             ref="mapRef"
-            :route="displayRoute"
+            :live-snapshot="liveMap"
+            :live-scan="liveState?.scan"
+            :route="liveId ? null : displayRoute"
             :robot-position="robotPos"
             :task-progress="taskProgress"
             :active-target-id="selectedRobot.telemetry?.activeTargetId"
@@ -89,7 +91,9 @@
               <div class="pane-label"><strong>二维导航地图</strong><span>路线、位姿、巡检点</span></div>
               <RosSlamMonitorMap
                 ref="mapRef"
-                :route="displayRoute"
+                :live-snapshot="liveMap"
+            :live-scan="liveState?.scan"
+            :route="liveId ? null : displayRoute"
                 :robot-position="robotPos"
                 :task-progress="taskProgress"
                 :active-target-id="selectedRobot.telemetry?.activeTargetId"
@@ -115,12 +119,17 @@
           <span>地图：<b>{{ mapVersion }}</b></span>
           <span>更新：<b>{{ mapUpdatedAt }}</b></span>
           <span>分辨率：<b>{{ mapResolution }}</b></span>
+          <span v-if="liveState?.pose">位置：<b>{{ liveState.pose.x.toFixed(2) }}，{{ liveState.pose.y.toFixed(2) }} m · {{ (liveState.pose.yaw * 180 / Math.PI).toFixed(1) }}°</b></span>
           <span>任务路线：<b>{{ displayRoute?.name ?? '未关联' }}</b></span>
-          <span class="sync-state"><i :class="bridgeTone" />{{ bridgeOnline ? '实时同步' : bridgeInterrupted ? '数据中断' : '等待心跳状态' }}</span>
+          <span class="sync-state"><i :class="bridgeTone" />{{ liveId && liveUnavailable ? '实时接口中断' : bridgeOnline ? '实时同步' : bridgeInterrupted ? '数据中断' : '等待心跳状态' }}</span>
         </footer>
       </section>
 
       <aside class="right-rail">
+        <section v-if="liveId" class="telemetry-panel">
+          <header class="panel-head"><strong>RGB 相机预览</strong></header>
+          <RobotRgbPreview :robot-id="liveId" />
+        </section>
         <section class="telemetry-panel">
           <header class="panel-head">
             <div><strong>实时遥测</strong><span>运行链路与关键状态</span></div>
@@ -141,9 +150,9 @@
             <div class="telemetry-block metrics-block">
               <div class="block-title">机器人状态</div>
               <dl class="metric-list">
-                <dt>电量</dt><dd class="muted">未上报</dd>
+                <dt>电池电压</dt><dd>{{ liveState?.health.battery && liveState.health.battery.ageMs < 3000 ? (liveState.health.battery.millivolts / 1000).toFixed(2) + ' V' : '未上报' }}</dd>
                 <dt>当前速度</dt><dd>{{ velocityLabel }}</dd>
-                <dt>网络延迟</dt><dd>{{ dataLatency }}</dd>
+                <dt>数据年龄</dt><dd>{{ dataLatency }}</dd>
                 <dt>最近心跳</dt><dd>{{ heartbeatLabel }}</dd>
               </dl>
             </div>
@@ -152,7 +161,7 @@
               <dl class="metric-list">
                 <dt>定位状态</dt><dd :class="localizationTone">{{ localizationLabel }}</dd>
                 <dt>定位置信度</dt><dd class="muted">未上报</dd>
-                <dt>建图状态</dt><dd>{{ mappingStatusLabel(selectedRobot.telemetry?.mappingStatus) }}</dd>
+                <dt>建图状态</dt><dd>{{ liveId ? (liveState?.health.launches?.map(l => l.mode).join('，') || '未识别') : mappingStatusLabel(selectedRobot.telemetry?.mappingStatus) }}</dd>
                 <dt>坐标系</dt><dd>{{ selectedRobot.telemetry?.pose?.frame || 'map' }}</dd>
               </dl>
             </div>
@@ -185,8 +194,10 @@ import {
   Timer,
 } from '@element-plus/icons-vue'
 import MonitorSceneView from '@/components/MonitorSceneView.vue'
+import RobotRgbPreview from '@/components/RobotRgbPreview.vue'
 import PageHeader from '@/components/PageHeader.vue'
 import RosSlamMonitorMap from '@/components/RosSlamMonitorMap.vue'
+import { useRobotLive } from '@/composables/useRobotLive'
 import { resourcesApi } from '@/api/resources'
 import { useAlarmStore } from '@/stores/alarm'
 import { useRobotStore } from '@/stores/robot'
@@ -252,6 +263,7 @@ const taskProgress = computed(() => {
 })
 
 const displayRoute = computed(() => {
+  if (liveId.value) return null
   const routeId = robotTask.value?.routeId
   if (routeId) return routeStore.getRouteById(routeId) ?? null
   const siteId = selectedRobot.value?.siteId
@@ -260,7 +272,14 @@ const displayRoute = computed(() => {
   return siteRoutes.find(route => route.mapId || route.executorJson?.map_snapshot) ?? siteRoutes[0] ?? null
 })
 
-const robotPos = computed(() => selectedRobot.value?.position ?? null)
+const liveId = computed(() => heartbeatStatus.value?.robotId === selectedRobotId.value &&
+  heartbeatStatus.value?.softwareVersion?.startsWith('rosorin-observer/') ? selectedRobotId.value : '')
+const { state: liveState, snapshot: liveMap, unavailable: liveUnavailable } = useRobotLive(liveId)
+const robotPos = computed(() => {
+  if (!liveId.value) return selectedRobot.value?.position ?? null
+  const pose = liveState.value?.pose
+  return pose ? { ...pose, lat: pose.y, lng: pose.x } : null
+})
 const latestAlarm = computed(() => alarmStore.alarms[0] ?? null)
 const alarmCheckpointIds = computed(() => {
   const taskId = robotTask.value?.id
@@ -270,20 +289,27 @@ const alarmCheckpointIds = computed(() => {
 })
 
 const mapVersion = computed(() => {
+  if (liveId.value) return liveState.value?.revision.slice(0, 10) || "等待实车地图"
   const route = displayRoute.value
   if (route?.mapId) return route.mapId
   const doc = route?.executorJson as (RouteExecutorDocument & { map?: { yaml?: string } }) | null | undefined
   return doc?.map?.yaml?.replace(/\.(yaml|yml)$/i, '') ?? '未关联'
 })
 
-const mapUpdatedAt = computed(() => formatClock(displayRoute.value?.createdAt))
+const mapUpdatedAt = computed(() => formatClock(liveId.value ? (liveState.value?.stamp ? new Date(liveState.value.stamp * 1000).toISOString() : null) : displayRoute.value?.createdAt))
 const mapResolution = computed(() => {
+  if (liveId.value) return liveMap.value ? `${liveMap.value.resolution.toFixed(3)} m/pixel` : "未上报"
   const doc = displayRoute.value?.executorJson as (RouteExecutorDocument & { map?: { resolution?: number }; map_snapshot?: { resolution?: number } }) | null | undefined
   const resolution = doc?.map?.resolution ?? doc?.map_snapshot?.resolution
   return resolution == null ? '未上报' : `${resolution} m/pixel`
 })
 
 const dataDelaySeconds = computed(() => {
+  if (liveId.value) {
+    const topics = liveState.value?.health.topics
+    if (!topics?.['/odom'] || !topics['/scan_raw']) return null
+    return Math.max(topics['/odom'].ageMs, topics['/scan_raw'].ageMs) / 1000
+  }
   const telemetry = selectedRobot.value?.telemetry
   const ages = [telemetry?.lastOdomAgeSec, telemetry?.lastScanAgeSec].filter((age): age is number => age != null)
   return ages.length ? Math.max(...ages) : null
@@ -291,9 +317,10 @@ const dataDelaySeconds = computed(() => {
 
 const dataLatency = computed(() => dataDelaySeconds.value == null ? '无数据' : `${dataDelaySeconds.value.toFixed(1)}s`)
 const latencyClass = computed(() => dataDelaySeconds.value == null ? 'muted' : dataDelaySeconds.value <= 3 ? 'ok' : dataDelaySeconds.value <= 10 ? 'warn' : 'bad')
-const heartbeatLabel = computed(() => formatRelativeTime(selectedRobot.value?.telemetry?.bridgeSyncedAt ?? selectedRobot.value?.lastOnlineAt))
+const heartbeatLabel = computed(() => formatRelativeTime(heartbeatStatus.value?.lastHeartbeatAt ?? selectedRobot.value?.telemetry?.bridgeSyncedAt ?? selectedRobot.value?.lastOnlineAt))
 
 const localizationLabel = computed(() => {
+  if (liveId.value) return liveState.value?.pose ? "正常" : "位姿未就绪"
   const telemetry = selectedRobot.value?.telemetry
   if (!telemetry?.pose) return '无定位数据'
   if ((telemetry.lastOdomAgeSec ?? Infinity) > 10) return '数据已过期'
@@ -335,7 +362,7 @@ let heartbeatRequestId = 0
 
 async function loadHeartbeatStatus(robotId: string) {
   const requestId = ++heartbeatRequestId
-  heartbeatStatus.value = undefined
+  if (heartbeatStatus.value?.robotId !== robotId) heartbeatStatus.value = undefined
   if (!robotId) {
     heartbeatLoading.value = false
     return

@@ -31,9 +31,10 @@
       </template>
     </el-descriptions>
     <div v-if="snapshot && navigationMode && canOperate" class="pose-tools">
-      <el-button size="small" :type="pickingPose ? 'primary' : 'default'" @click="togglePicking">{{ pickingPose ? '取消选取' : '预览初始位姿' }}</el-button>
+      <el-button size="small" :type="pickingPose && targetMode === 'pose' ? 'primary' : 'default'" @click="togglePicking('pose')">{{ pickingPose && targetMode === 'pose' ? '取消选取' : '预览初始位姿' }}</el-button>
+      <el-button v-if="actions?.goalEnabled" size="small" :disabled="!poseSession || actions?.busy" @click="togglePicking('goal')">{{ pickingPose && targetMode === 'goal' ? '取消选取目标' : '预览导航目标' }}</el-button>
       <span role="status">{{ pickHint }}</span>
-      <el-button v-if="posePreview" size="small" type="primary" :disabled="!poseSession || actions?.busy || state?.navigation?.lifecycle.amcl !== 'active'" @click="confirmPose">确认初始位姿</el-button>
+      <el-button v-if="posePreview" size="small" type="primary" :disabled="!poseSession || actions?.busy || state?.navigation?.lifecycle.amcl !== 'active'" @click="confirmPose">{{ targetMode === 'goal' ? '确认并开始导航' : '确认初始位姿' }}</el-button>
       <el-button v-if="posePreview" size="small" text @click="clearPreview">清除预览</el-button>
     </div>
     <section v-if="snapshot" class="map-panel" aria-label="实车地图与位姿">
@@ -89,6 +90,7 @@ const position = computed(() => {
 const navigationMode = computed(() => state.value?.health.launches?.some(entry => entry.mode === '厂商导航'))
 const actions = ref<InstanceType<typeof RobotMappingActions>>()
 const poseSession = computed(() => actions.value?.poseSession || '')
+const targetMode = ref<'pose' | 'goal'>('pose')
 const pickingPose = ref(false)
 const posePreview = ref<{ x: number; y: number; yaw: number }>()
 const pickHint = ref('')
@@ -97,21 +99,23 @@ function clearPreview() {
   posePreview.value = undefined
   pickHint.value = ''
 }
-function togglePicking() {
-  if (pickingPose.value) return clearPreview()
+function togglePicking(mode: 'pose' | 'goal') {
+  if (pickingPose.value && mode === targetMode.value) return clearPreview()
   clearPreview()
+  targetMode.value = mode
   pickingPose.value = true
-  pickHint.value = '在图上从车身中心沿车头方向拖动，仅预览'
+  pickHint.value = mode === 'goal' ? '在目标点按下，沿到达时的朝向拖动' : '在图上从车身中心沿车头方向拖动，仅预览'
 }
 function onPosePicked(pose: { x: number; y: number; yaw: number }) {
   pickingPose.value = false
   posePreview.value = pose
-  pickHint.value = `预览 · x ${pose.x.toFixed(2)} m，y ${pose.y.toFixed(2)} m，朝向 ${(pose.yaw * 180 / Math.PI).toFixed(1)}°`
+  pickHint.value = `${targetMode.value === 'goal' ? '导航目标' : '预览'} · x ${pose.x.toFixed(2)} m，y ${pose.y.toFixed(2)} m，朝向 ${(pose.yaw * 180 / Math.PI).toFixed(1)}°`
 }
 async function confirmPose() {
   const pose = posePreview.value
   if (!pose || !state.value?.revision || !poseSession.value) return
-  const submitted = await actions.value?.confirmPose({ ...pose, revision: state.value.revision, sessionId: poseSession.value })
+  const request = { ...pose, revision: state.value.revision, sessionId: poseSession.value }
+  const submitted = targetMode.value === 'goal' ? await actions.value?.sendGoal(request) : await actions.value?.confirmPose(request)
   if (submitted && pose === posePreview.value) clearPreview()
 }
 watch([selectedId, activeTab, snapshot, navigationMode, poseSession], clearPreview, { flush: 'sync' })

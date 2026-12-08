@@ -515,7 +515,7 @@ function onPointerUp(event: PointerEvent) {
       updateHeading(event)
       emit('posePicked', { ...gesture.pose })
     } else {
-      emit('pickError', '请从车身中心沿车头方向拖动后松开')
+      emit('pickError', '请从选取的位置沿预期朝向拖动后松开')
     }
   }
   cancelPointer(event)

@@ -11,6 +11,7 @@
       <el-button size="small" :disabled="busy || summary.mode !== 'IDLE'" @click="submit('MAP_LOAD')">加载地图并启动导航</el-button>
       <el-button size="small" :disabled="busy || summary.mode !== 'MANAGED_NAVIGATION'" @click="submit('NAV_STOP')">退出导航模式</el-button>
     </template>
+    <el-button v-if="activeGoalId" type="danger" size="small" :disabled="sending" @click="submit('NAV_CANCEL')">取消当前目标</el-button>
     <router-link v-if="summary.lastOperation?.mapAssetId" to="/robot-operations?tab=assets">查看地图版本</router-link>
     <small role="status">{{ message || progress }}</small>
   </section>
@@ -20,8 +21,8 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { http } from '@/api/http'
-interface Operation { kind: string; opId: string; state: string; reason: string; mapAssetId: string; savedLocally: boolean }
-interface Summary { mode: string; sessionId: string; ready: boolean; navigationMap?: { assetId: string; name: string }; lastOperation: Operation | null }
+interface Operation { kind: string; opId: string; goalId?: string; state: string; reason: string; mapAssetId: string; savedLocally: boolean }
+interface Summary { singleGoalEnabled?: boolean; goalWindow?: string; mode: string; sessionId: string; ready: boolean; navigationMap?: { assetId: string; name: string }; lastOperation: Operation | null }
 type PoseRequest = { sessionId: string; revision: string; x: number; y: number; yaw: number }
 const props = defineProps<{ robotId: string }>()
 const name = ref('')
@@ -31,6 +32,8 @@ const loadError = ref('')
 const sending = ref(false)
 const validName = computed(() => /^[A-Za-z0-9_-]{1,64}$/.test(name.value))
 const busy = computed(() => sending.value || summary.value?.lastOperation?.state === 'RUNNING')
+const activeGoalId = computed(() => summary.value?.lastOperation?.state === 'RUNNING' ? summary.value.lastOperation.goalId : undefined)
+const goalEnabled = computed(() => summary.value?.singleGoalEnabled === true)
 const modeLabel = computed(() => ({
   EXTERNAL_MAPPING: '厂商建图中，可保存当前地图', EXTERNAL: '厂商模式占用',
   MANAGED_MAPPING: '平台建图中', MANAGED_NAVIGATION: summary.value?.ready ? '导航地图已核验' : '等待导航地图核验', IDLE: '空闲',
@@ -44,6 +47,13 @@ const explanations: Record<string, string> = {
   AMCL_NOT_READY: '等待 AMCL 定位服务就绪', ROBOT_NOT_STATIONARY: '请先结束导航目标并保持小车静止',
   NOT_MANAGED_NAVIGATION: '请先加载导航地图', POSE_SERVICE_UNCONFIRMED: '服务回执超时，请核对当前位姿',
   AMCL_UPDATE_UNCONFIRMED: '定位服务已返回，尚未收到新的 AMCL 估计',
+  GOAL_REQUEST_EXPIRED: '目标请求已过期，请核对现场后重新确认',
+  NAV_EXECUTING: '正在前往目标', WAITING_ACCEPTANCE: '等待 Nav2 接受目标', GOAL_REJECTED: 'Nav2 拒绝目标',
+  OPERATOR_CANCEL: '操作员取消', CANCEL_REQUESTED: '已请求取消', CANCEL_ACCEPTED: 'Nav2 已受理取消',
+  PLATFORM_LINK_LOST: '车端检测到平台心跳中断', WAITING_STOP_OBSERVATION: '等待连续静止里程计样本',
+  GOAL_RESULT_UNKNOWN: '目标终态待核实', STOP_UNCONFIRMED: '停车待确认', NAV_ABORTED: 'Nav2 中止导航',
+  NAV_OR_LINK_UNAVAILABLE: '导航或平台心跳未就绪', SINGLE_GOAL_DISABLED: '当前车端未启用单点导航',
+  PROCESS_RESTARTED: '车端重启后核对原目标', ACCEPTANCE_TIMEOUT: '接受目标超时',
   INTERRUPTED: '作业被中断，请核对设备状态',
 }
 const states: Record<string, string> = {
@@ -53,6 +63,11 @@ const states: Record<string, string> = {
 const progress = computed(() => {
   const op = summary.value?.lastOperation
   if (!op) return ''
+  if (op.goalId) {
+    const status = ({ SUCCEEDED: 'Nav2 报告到达，里程计连续静止', CANCELED: '目标已取消，里程计连续静止', UNCONFIRMED: '结果待现场核实' } as Record<string, string>)[op.state] || states[op.state] || op.state
+    const reason = op.reason?.split(' ').filter(Boolean).map(item => explanations[item] || item).join(' · ')
+    return [`目标 ${op.goalId.slice(0, 8)}`, status, reason].filter(Boolean).join(' · ')
+  }
   if (op.kind === 'SET_INITIAL_POSE' && op.state === 'SUCCEEDED') return '初始位姿已提交，已收到新的 AMCL 估计'
   if (op.mapAssetId) return '平台可用 · ' + op.mapAssetId
   return [op.savedLocally ? '车端已保存' : '', states[op.state] || op.state, explanations[op.reason] || op.reason].filter(Boolean).join(' · ')
@@ -79,12 +94,14 @@ watch(() => props.robotId, (id, _, onCleanup) => {
   onCleanup(() => { active = false; clearTimeout(timer) })
 }, { immediate: true })
 const poseSession = computed(() => summary.value?.mode === 'MANAGED_NAVIGATION' && summary.value.ready ? summary.value.sessionId : '')
-defineExpose({ poseSession, busy, confirmPose: (pose: PoseRequest) => submit('SET_INITIAL_POSE', pose) })
-async function submit(kind: 'MAP_START' | 'MAP_SAVE' | 'MAP_STOP' | 'MAP_LOAD' | 'NAV_STOP' | 'SET_INITIAL_POSE', pose?: PoseRequest) {
-  if (!summary.value || busy.value) return
+defineExpose({ poseSession, busy, goalEnabled, sendGoal: (pose: PoseRequest) => submit('NAV_GOAL', pose), confirmPose: (pose: PoseRequest) => submit('SET_INITIAL_POSE', pose) })
+async function submit(kind: 'MAP_START' | 'MAP_SAVE' | 'MAP_STOP' | 'MAP_LOAD' | 'NAV_STOP' | 'SET_INITIAL_POSE' | 'NAV_GOAL' | 'NAV_CANCEL', pose?: PoseRequest) {
+  if (!summary.value || sending.value || (busy.value && kind !== 'NAV_CANCEL')) return
+  if (kind === 'NAV_CANCEL' && !activeGoalId.value) return
   const id = props.robotId
-  if (kind === 'SET_INITIAL_POSE' && (!pose || pose.sessionId !== poseSession.value)) return
-  const params = kind === 'SET_INITIAL_POSE' ? pose : kind === 'MAP_LOAD' ? { mapAssetId: summary.value.navigationMap?.assetId } : kind === 'MAP_START' ? {} : {
+  const mapPoint = kind === 'SET_INITIAL_POSE' || kind === 'NAV_GOAL'
+  if (mapPoint && (!pose || pose.sessionId !== poseSession.value)) return
+  const params = kind === 'NAV_CANCEL' ? { sessionId: summary.value.sessionId, goalId: activeGoalId.value } : mapPoint ? pose : kind === 'MAP_LOAD' ? { mapAssetId: summary.value.navigationMap?.assetId } : kind === 'MAP_START' ? {} : {
     sessionId: summary.value.sessionId, ...(kind === 'MAP_SAVE' ? { name: name.value } : {}),
   }
   const key = 'mapping-request:' + id
@@ -92,15 +109,19 @@ async function submit(kind: 'MAP_START' | 'MAP_SAVE' | 'MAP_STOP' | 'MAP_LOAD' |
   const previous = sessionStorage.getItem(key)
   const pending = previous ? JSON.parse(previous) : null
   const requestId = pending?.signature === signature ? pending.requestId : crypto.randomUUID()
-  sessionStorage.setItem(key, JSON.stringify({ requestId, signature }))
+  const goalWindow = kind === 'NAV_GOAL'
+    ? (pending?.signature === signature ? pending.goalWindow : summary.value.goalWindow)
+    : undefined
+  sessionStorage.setItem(key, JSON.stringify({ requestId, signature, goalWindow }))
   sending.value = true
   message.value = ''
   try {
-    const op = await http.post<Operation>(`/robots/${encodeURIComponent(id)}/operations`, { requestId, kind, params })
+    const op = await http.post<Operation>(`/robots/${encodeURIComponent(id)}/operations`, { requestId, kind, params: kind === 'NAV_GOAL' ? { ...params, goalWindow } : params })
     if (summary.value && props.robotId === id) summary.value.lastOperation = op
     sessionStorage.removeItem(key)
     return true
   } catch (err) {
+    if (err instanceof Error && err.message === 'GOAL_REQUEST_EXPIRED') sessionStorage.removeItem(key)
     message.value = err instanceof Error ? (explanations[err.message] || err.message) : '提交失败，可重试原请求'
   } finally { sending.value = false }
 }

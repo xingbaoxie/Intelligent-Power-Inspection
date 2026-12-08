@@ -6,8 +6,12 @@
     <el-input v-model="name" size="small" placeholder="地图名称" aria-label="地图名称" maxlength="64" />
     <el-button size="small" type="primary" :disabled="busy || !summary.ready || !validName || !summary.mode.endsWith('MAPPING')" @click="submit('MAP_SAVE')">保存地图</el-button>
     <el-button size="small" :disabled="busy || summary.mode !== 'MANAGED_MAPPING'" @click="submit('MAP_STOP')">结束建图</el-button>
+    <el-select v-model="mapChoice" size="small" placeholder="选择本站点地图版本" aria-label="选择本站点地图版本" style="width:220px" @visible-change="$event && loadMaps()">
+      <el-option v-for="asset in maps" :key="asset.id" :label="asset.yamlName + ' · ' + asset.id" :value="asset.id" />
+    </el-select>
+    <el-button size="small" :disabled="busy || !mapChoice || summary.mode !== 'IDLE'" @click="submit('MAP_STAGE')">暂存所选版本</el-button>
     <template v-if="summary.navigationMap">
-      <span>导航地图 · {{ summary.navigationMap.name }}</span>
+      <span>导航地图 · {{ summary.navigationMap.displayName || summary.navigationMap.name }}</span>
       <el-button size="small" :disabled="busy || summary.mode !== 'IDLE'" @click="submit('MAP_LOAD')">加载地图并启动导航</el-button>
       <el-button size="small" :disabled="busy || summary.mode !== 'MANAGED_NAVIGATION'" @click="submit('NAV_STOP')">退出导航模式</el-button>
     </template>
@@ -21,17 +25,30 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { http } from '@/api/http'
+import { resourcesApi } from '@/api/resources'
+import type { MapAsset } from '@/types/mapAsset'
 interface Operation { kind: string; opId: string; goalId?: string; state: string; reason: string; mapAssetId: string; savedLocally: boolean }
-interface Summary { singleGoalEnabled?: boolean; goalWindow?: string; mode: string; sessionId: string; ready: boolean; navigationMap?: { assetId: string; name: string }; lastOperation: Operation | null }
+interface Summary { patrolActive?: boolean; singleGoalEnabled?: boolean; goalWindow?: string; mode: string; sessionId: string; ready: boolean; navigationMap?: { assetId: string; name: string; displayName?: string }; lastOperation: Operation | null }
 type PoseRequest = { sessionId: string; revision: string; x: number; y: number; yaw: number }
-const props = defineProps<{ robotId: string }>()
+const props = defineProps<{ robotId: string; siteId?: string }>()
+const maps = ref<MapAsset[]>([])
+const mapChoice = ref('')
+watch(() => [props.robotId, props.siteId], () => { maps.value = []; mapChoice.value = '' })
+async function loadMaps() {
+  const siteId = props.siteId
+  if (!siteId) return
+  try {
+    const assets = await resourcesApi.listMapAssets({ siteId, status: 'AVAILABLE' })
+    if (props.siteId === siteId) maps.value = assets.filter(asset => asset.filesReady)
+  } catch { message.value = '本站点地图列表读取失败' }
+}
 const name = ref('')
 const summary = ref<Summary>()
 const message = ref('')
 const loadError = ref('')
 const sending = ref(false)
 const validName = computed(() => /^[A-Za-z0-9_-]{1,64}$/.test(name.value))
-const busy = computed(() => sending.value || summary.value?.lastOperation?.state === 'RUNNING')
+const busy = computed(() => sending.value || summary.value?.patrolActive || summary.value?.lastOperation?.state === 'RUNNING')
 const activeGoalId = computed(() => summary.value?.lastOperation?.state === 'RUNNING' ? summary.value.lastOperation.goalId : undefined)
 const goalEnabled = computed(() => summary.value?.singleGoalEnabled === true)
 const modeLabel = computed(() => ({
@@ -95,13 +112,13 @@ watch(() => props.robotId, (id, _, onCleanup) => {
 }, { immediate: true })
 const poseSession = computed(() => summary.value?.mode === 'MANAGED_NAVIGATION' && summary.value.ready ? summary.value.sessionId : '')
 defineExpose({ poseSession, busy, goalEnabled, sendGoal: (pose: PoseRequest) => submit('NAV_GOAL', pose), confirmPose: (pose: PoseRequest) => submit('SET_INITIAL_POSE', pose) })
-async function submit(kind: 'MAP_START' | 'MAP_SAVE' | 'MAP_STOP' | 'MAP_LOAD' | 'NAV_STOP' | 'SET_INITIAL_POSE' | 'NAV_GOAL' | 'NAV_CANCEL', pose?: PoseRequest) {
+async function submit(kind: 'MAP_STAGE' | 'MAP_START' | 'MAP_SAVE' | 'MAP_STOP' | 'MAP_LOAD' | 'NAV_STOP' | 'SET_INITIAL_POSE' | 'NAV_GOAL' | 'NAV_CANCEL', pose?: PoseRequest) {
   if (!summary.value || sending.value || (busy.value && kind !== 'NAV_CANCEL')) return
   if (kind === 'NAV_CANCEL' && !activeGoalId.value) return
   const id = props.robotId
   const mapPoint = kind === 'SET_INITIAL_POSE' || kind === 'NAV_GOAL'
   if (mapPoint && (!pose || pose.sessionId !== poseSession.value)) return
-  const params = kind === 'NAV_CANCEL' ? { sessionId: summary.value.sessionId, goalId: activeGoalId.value } : mapPoint ? pose : kind === 'MAP_LOAD' ? { mapAssetId: summary.value.navigationMap?.assetId } : kind === 'MAP_START' ? {} : {
+  const params = kind === 'NAV_CANCEL' ? { sessionId: summary.value.sessionId, goalId: activeGoalId.value } : mapPoint ? pose : kind === 'MAP_STAGE' ? { mapAssetId: mapChoice.value } : kind === 'MAP_LOAD' ? { mapAssetId: summary.value.navigationMap?.assetId } : kind === 'MAP_START' ? {} : {
     sessionId: summary.value.sessionId, ...(kind === 'MAP_SAVE' ? { name: name.value } : {}),
   }
   const key = 'mapping-request:' + id

@@ -34,6 +34,23 @@ public class RobotMapAssetController {
     this.dataStore = dataStore;
   }
 
+  @org.springframework.web.bind.annotation.GetMapping("/{assetId}/{part}")
+  public ResponseEntity<?> download(@org.springframework.web.bind.annotation.PathVariable String assetId,
+      @org.springframework.web.bind.annotation.PathVariable String part,
+      @RequestHeader(value = "Authorization", required = false) String authorization,
+      @RequestHeader(value = "X-Bridge-Robot-Id", required = false) String bridgeRobotId) {
+    String siteId = deviceSite(authorization, bridgeRobotId);
+    mapAssetService.ensureAvailableForSite(assetId, siteId);
+    if ("manifest".equals(part)) return ResponseEntity.ok(ApiResponse.ok(mapAssetService.getForManagement(assetId)));
+    var path = switch (part) {
+      case "yaml" -> mapAssetService.yamlPath(assetId);
+      case "pgm" -> mapAssetService.pgmPath(assetId);
+      default -> throw ApiException.notFound("未知地图文件");
+    };
+    return ResponseEntity.ok().contentType(MediaType.APPLICATION_OCTET_STREAM)
+        .body(new org.springframework.core.io.FileSystemResource(path));
+  }
+
   @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
   public ResponseEntity<ApiResponse<Map<String, Object>>> upload(
       @RequestHeader(value = "Authorization", required = false) String authorization,
@@ -43,6 +60,20 @@ public class RobotMapAssetController {
       @RequestPart("pgm") MultipartFile pgm,
       @RequestParam(value = "capturedAt", required = false) String capturedAt,
       @RequestParam(value = "contentIdentitySha256", required = false) String contentIdentitySha256) throws IOException {
+    String siteId = deviceSite(authorization, bridgeRobotId);
+    String normalizedBridgeId = bridgeRobotId.trim();
+    String robotId = robotBridgeIdMapper.toPlatformId(normalizedBridgeId);
+
+    RobotMapUploadResult result = mapAssetService.createForRobot(
+      siteId, robotId, normalizedBridgeId, idempotencyKey, contentIdentitySha256,
+      parseCapturedAt(capturedAt), yaml, pgm);
+    ResponseEntity.BodyBuilder response = result.created()
+      ? ResponseEntity.created(URI.create("/api/v1/map-assets/" + result.asset().get("id")))
+      : ResponseEntity.ok();
+    return response.body(ApiResponse.ok(result.asset()));
+  }
+
+  private String deviceSite(String authorization, String bridgeRobotId) {
     if (!robotBridgeIdMapper.isBridgePlatformRequest(authorization)) {
       throw ApiException.unauthorized("Bridge 服务凭据无效");
     }
@@ -56,13 +87,7 @@ public class RobotMapAssetController {
       throw ApiException.forbidden("机器人未绑定有效站点");
     }
 
-    RobotMapUploadResult result = mapAssetService.createForRobot(
-      siteId, robotId, normalizedBridgeId, idempotencyKey, contentIdentitySha256,
-      parseCapturedAt(capturedAt), yaml, pgm);
-    ResponseEntity.BodyBuilder response = result.created()
-      ? ResponseEntity.created(URI.create("/api/v1/map-assets/" + result.asset().get("id")))
-      : ResponseEntity.ok();
-    return response.body(ApiResponse.ok(result.asset()));
+    return siteId;
   }
 
   private String requiredHeader(String value, String message) {

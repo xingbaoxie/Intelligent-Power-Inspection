@@ -495,6 +495,7 @@ export interface AlarmFinding {
 }
 
 export interface InspectionRecord {
+  executionId?: string
   id: string
   taskId: string
   taskName: string

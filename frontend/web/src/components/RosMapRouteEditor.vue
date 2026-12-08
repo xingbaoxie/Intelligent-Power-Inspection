@@ -105,6 +105,7 @@
                 <label>yaw(rad)<el-input-number v-model="selectedTarget.yaw" size="small" :step="0.001" controls-position="right" @change="updateTargetField(selectedTarget.id, 'yaw', selectedTarget.yaw)" /></label>
                 <label>停留(s)<el-input-number v-model="selectedTarget.taskDuration" size="small" :step="0.1" controls-position="right" @change="updateTargetField(selectedTarget.id, 'taskDuration', selectedTarget.taskDuration)" /></label>
               </div>
+              <el-checkbox :model-value="!!selectedTarget.capturePhoto" @change="updateTargetField(selectedTarget.id, 'capturePhoto', $event === true)">到点停稳后拍照</el-checkbox>
               <el-button size="small" @click="orientTarget(selectedTarget.id)"><el-icon><Position /></el-icon>在地图上设置朝向</el-button>
             </div>
           </template>

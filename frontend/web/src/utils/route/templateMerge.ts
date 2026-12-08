@@ -20,6 +20,7 @@ export function mergeManagedRouteFields(
     const targetPose = { x: item.x, y: item.y, yaw: item.yaw }
     return {
       ...(sourceTargets.get(item.id) || {}), id: item.id, name: item.name || item.id, pose: targetPose,
+      ...(item.capturePhoto || sourceTargets.get(item.id)?.capture_photo !== undefined ? { capture_photo: !!item.capturePhoto } : {}),
       location: mapPose(targetPose), task_duration_sec: item.taskDuration,
     }
   })

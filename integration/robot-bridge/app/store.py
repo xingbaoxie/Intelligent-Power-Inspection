@@ -12,7 +12,7 @@ SCHEMA_VERSION = 2
 TERMINAL_COMMAND_STATES = {"APPLIED", "REJECTED", "FAILED"}
 TERMINAL_EXECUTION_STATES = {"COMPLETED", "FAILED", "CANCELLED"}
 EVENT_STATES = {
-    "route_started": "RUNNING", "route_paused": "PAUSED", "route_resumed": "RUNNING",
+    "route_interrupted": "PAUSED", "route_started": "RUNNING", "route_paused": "PAUSED", "route_resumed": "RUNNING",
     "manual_takeover": "MANUAL_TAKEOVER", "route_finished": "COMPLETED",
     "route_failed": "FAILED", "route_canceled": "CANCELLED",
 }
@@ -20,7 +20,7 @@ EXECUTION_TRANSITIONS = {
     "CREATED": {"DISPATCHING"},
     "DISPATCHING": {"RUNNING", "FAILED", "CANCELLED"},
     "RUNNING": {"PAUSED", "MANUAL_TAKEOVER", "COMPLETED", "FAILED", "CANCELLED"},
-    "PAUSED": {"RUNNING", "CANCELLED", "FAILED"},
+    "PAUSED": {"RUNNING", "MANUAL_TAKEOVER", "CANCELLED", "FAILED"},
     "MANUAL_TAKEOVER": {"RUNNING", "CANCELLED"},
     "COMPLETED": set(), "FAILED": set(), "CANCELLED": set(),
 }
@@ -29,9 +29,9 @@ COMMAND_RESULT_EVENTS = {
     "TAKEOVER": "manual_takeover", "CANCEL": "route_canceled",
 }
 START_EVENT_TYPES = {
-    "command_accepted", "start_waiting_local_confirmation", "local_start_confirmed",
+    "start_waiting_local_confirmation", "local_start_confirmed",
     "initial_pose_published", "route_started", "target_reached",
-    "target_task_finished", "return_home_started", "route_finished", "route_failed",
+    "route_interrupted", "target_task_finished", "return_home_started", "route_finished", "route_failed",
 }
 DELIVERY_FIELDS = {"leaseToken", "leaseUntil", "serverTime", "attemptCount", "deliveryAttempt", "deliveredAt", "nextHeartbeatSec"}
 

@@ -15,7 +15,7 @@
   </el-tabs>
   <RobotAssetLibrary v-if="activeTab === 'assets'" />
   <template v-else-if="selectedId">
-    <RobotMappingActions ref="actions" v-if="canOperate" :key="selectedId" :robot-id="selectedId" />
+    <RobotMappingActions ref="actions" v-if="canOperate" :key="selectedId" :robot-id="selectedId" :site-id="robots.find(robot => robot.id === selectedId)?.siteId" />
     <p v-if="!canOperate">当前账号可查看地图，执行作业需要路线编辑权限。</p>
     <el-descriptions v-if="state" class="localization-state" :column="3" border size="small">
       <el-descriptions-item label="车端电压">
@@ -104,7 +104,7 @@ function togglePicking(mode: 'pose' | 'goal') {
   clearPreview()
   targetMode.value = mode
   pickingPose.value = true
-  pickHint.value = mode === 'goal' ? '在目标点按下，沿到达时的朝向拖动' : '在图上从车身中心沿车头方向拖动，仅预览'
+  pickHint.value = mode === 'goal' ? '在目标点按下，沿到达时的朝向拖动，松开后点「确认并开始导航」' : '在图上从车身中心沿车头方向拖动，仅预览'
 }
 function onPosePicked(pose: { x: number; y: number; yaw: number }) {
   pickingPose.value = false
@@ -118,7 +118,11 @@ async function confirmPose() {
   const submitted = targetMode.value === 'goal' ? await actions.value?.sendGoal(request) : await actions.value?.confirmPose(request)
   if (submitted && pose === posePreview.value) clearPreview()
 }
-watch([selectedId, activeTab, snapshot, navigationMode, poseSession], clearPreview, { flush: 'sync' })
+watch([selectedId, activeTab, snapshot, navigationMode, poseSession], () => {
+  const hadSelection = pickingPose.value || !!posePreview.value
+  clearPreview()
+  if (hadSelection) pickHint.value = '设备、地图或导航状态已变化，请重新选点'
+}, { flush: 'sync' })
 function lifecycleLabel(name: string) {
   const status = state.value?.navigation?.lifecycle[name]
   return status === 'active' ? '已激活' : status === 'inactive' ? '未激活' : '未就绪'

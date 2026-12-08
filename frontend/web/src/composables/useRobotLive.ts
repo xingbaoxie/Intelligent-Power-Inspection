@@ -12,6 +12,7 @@ interface LiveState {
   health: {
     topics: Record<string, { ageMs: number; sourceStampNs: number }>
     battery?: { ageMs: number; millivolts: number }
+    drivers?: { role: string; pid: number; parentPid: number; launchPid?: number; launch?: string }[]
     launches?: { mode: string; pid: number }[]
   }
 }

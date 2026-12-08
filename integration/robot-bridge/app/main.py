@@ -876,6 +876,25 @@ def create_app() -> FastAPI:
             await metadata.close()
             shutil.rmtree(temporary, ignore_errors=True)
 
+    @app.get("/robot-api/v1/maps/{asset_id}/{part}")
+    def navigation_map(asset_id: str, part: str, request: Request):
+        robot_id = token_robot(request)
+        if not re.fullmatch(r"map_[a-zA-Z0-9_]+", asset_id) or part not in {"manifest", "yaml", "pgm"}:
+            raise BridgeError("INVALID_REQUEST", "invalid map resource")
+        if not platform_url or not platform_token:
+            raise BridgeError("PLATFORM_UNREACHABLE", "platform configuration is missing", 503)
+        try:
+            reply = httpx.get(f"{platform_url}/api/v1/internal/robot-map-assets/{asset_id}/{part}",
+                              headers={"Authorization": f"Bearer {platform_token}", "X-Bridge-Robot-Id": robot_id},
+                              timeout=timeout, trust_env=False)
+        except httpx.HTTPError as exc:
+            raise BridgeError("PLATFORM_UNREACHABLE", "map download unavailable", 503) from exc
+        if reply.status_code != 200:
+            raise BridgeError("MAP_UNAVAILABLE", "map unavailable for this device", reply.status_code)
+        if part == "manifest":
+            return reply.json()["data"]
+        return Response(reply.content, media_type="application/octet-stream")
+
     @app.get("/robot-api/v1/deployments/{deployment_id}/{asset}")
     async def deployment_asset(deployment_id: str, asset: str, request: Request):
         robot_id = token_robot(request)

@@ -73,6 +73,7 @@ public class SecurityConfig {
                         HttpMethod.GET,
                         "/api/v1/route-deployments/*",
                         "/api/v1/route-revisions/*",
+                        "/api/v1/internal/robot-map-assets/*/*",
                         "/api/v1/map-assets/*",
                         "/api/v1/map-assets/*/files",
                         "/api/v1/map-assets/*/yaml",

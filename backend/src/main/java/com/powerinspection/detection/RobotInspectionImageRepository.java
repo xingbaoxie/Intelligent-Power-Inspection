@@ -9,6 +9,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface RobotInspectionImageRepository extends JpaRepository<RobotInspectionImageEntity, String> {
+  List<RobotInspectionImageEntity> findByExecutionIdOrderByCapturedAtAsc(String executionId);
   Optional<RobotInspectionImageEntity> findByRobotIdAndIdempotencyKey(String robotId, String idempotencyKey);
 
   @Query("select image from RobotInspectionImageEntity image where "

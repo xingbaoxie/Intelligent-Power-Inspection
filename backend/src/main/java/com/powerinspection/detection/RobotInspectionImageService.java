@@ -270,7 +270,7 @@ public class RobotInspectionImageService {
       : executionRepository.findByExecutionId(resolvedExecutionId).orElse(null);
     if (requireExecution && execution == null) throw ApiException.badRequest("正式机器人图片必须关联执行实例");
     if (execution != null) {
-      if (currentExecutionId != null && !Objects.equals(currentExecutionId, execution.getExecutionId())) {
+      if (!Objects.equals(normalizedTaskId, execution.getTaskId())) {
         throw ApiException.badRequest("executionId 与任务执行实例不匹配");
       }
       if (!Objects.equals(normalizedRobotId, execution.getRobotId())) {

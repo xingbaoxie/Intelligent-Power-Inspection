@@ -35,10 +35,7 @@ class InspectionRecordServiceTests {
         "id", "task-1", "name", "主变巡检", "robotId", "robot-1");
     Map<String, Object> route = Map.of(
         "id", "route-1", "name", "巡检路线", "siteId", "site-1");
-    when(dataStore.page(
-        eq(DataCategory.RECORD), eq(0), eq(1), eq("createdAt"), eq("desc"),
-        eq(null), eq(null), eq(Map.of("taskId", "task-1"))))
-        .thenReturn(new PageResult<>(List.of(), 0, 0, 1, false, null));
+    when(dataStore.find(DataCategory.RECORD, "record_exec-1")).thenReturn(null);
     when(dataStore.find(DataCategory.ROBOT, "robot-1"))
         .thenReturn(Map.of("id", "robot-1", "name", "巡检机器人"));
     when(dataStore.find(DataCategory.SITE, "site-1"))
@@ -69,7 +66,7 @@ class InspectionRecordServiceTests {
         .thenReturn(new PageResult<>(List.of(existing), 1, 0, 1, false, null));
 
     Map<String, Object> result = service.createForCompletedTask(
-        Map.of("id", "task-1"), Map.of(), 0, null, "2026-07-14T00:00:00Z", "exec-1");
+        Map.of("id", "task-1"), Map.of(), 0, null, "2026-07-14T00:00:00Z", null);
 
     assertEquals(existing, result);
     verify(dataStore, never()).upsert(eq(DataCategory.RECORD), org.mockito.ArgumentMatchers.any());

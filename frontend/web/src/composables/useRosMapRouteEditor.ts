@@ -850,13 +850,14 @@ export function useRosMapRouteEditor(
     setMode('yaw')
   }
 
-  function updateTargetField(id: string, field: keyof RouteExecutorTarget, value: string | number) {
+  function updateTargetField(id: string, field: keyof RouteExecutorTarget, value: string | number | boolean) {
     const target = targets.value.find((item) => item.id === id)
     if (!target) return
     if (field === 'name') target.name = String(value)
     else if (field === 'x') target.x = Number(value)
     else if (field === 'y') target.y = Number(value)
     else if (field === 'yaw') target.yaw = Number(value)
+    else if (field === 'capturePhoto') target.capturePhoto = value === true
     else if (field === 'taskDuration') target.taskDuration = Number(value)
     emitChange()
     draw()

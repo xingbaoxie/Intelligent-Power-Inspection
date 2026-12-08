@@ -140,6 +140,9 @@ public final class RouteExecutorSupport {
       if (version == 3) {
         requireMatchingLocation(pose, target.get("location"), "executorJson.targets[" + i + "]");
       }
+      if (target.containsKey("capture_photo") && !(target.get("capture_photo") instanceof Boolean)) {
+        throw ApiException.badRequest("executorJson.targets[" + i + "].capture_photo must be boolean");
+      }
       if (target.containsKey("task_duration_sec")) {
         requireNonNegativeNumber(target.get("task_duration_sec"), "executorJson.targets[" + i + "].task_duration_sec must be a non-negative number");
       }

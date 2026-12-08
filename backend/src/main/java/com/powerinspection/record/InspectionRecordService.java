@@ -1,7 +1,6 @@
 package com.powerinspection.record;
 
 import com.powerinspection.common.Ids;
-import com.powerinspection.common.PageResult;
 import com.powerinspection.data.DataCategory;
 import com.powerinspection.data.DataStoreService;
 import jakarta.transaction.Transactional;
@@ -27,19 +26,19 @@ public class InspectionRecordService {
       String startedAt,
       String completedAt,
       String executionId) {
+    return createTerminalRecord(task, route, checkpointCount, startedAt, completedAt, executionId, "COMPLETED", "");
+  }
+
+  @Transactional
+  public Map<String, Object> createTerminalRecord(Map<String, Object> task, Map<String, Object> route,
+      int checkpointCount, String startedAt, String completedAt, String executionId, String status, String reason) {
     String taskId = text(task.get("id"));
-    PageResult<Map<String, Object>> existing =
-        dataStore.page(
-            DataCategory.RECORD,
-            0,
-            1,
-            "createdAt",
-            "desc",
-            null,
-            null,
-            Map.of("taskId", taskId));
-    if (!existing.items().isEmpty()) {
-      return existing.items().get(0);
+    if (executionId != null && !executionId.isBlank()) {
+      Map<String, Object> existing = dataStore.find(DataCategory.RECORD, recordId(executionId));
+      if (existing != null) return existing;
+    } else {
+      var existing = dataStore.page(DataCategory.RECORD, 0, 1, "createdAt", "desc", null, null, Map.of("taskId", taskId));
+      if (!existing.items().isEmpty()) return existing.items().get(0);
     }
 
     Map<String, Object> robot = dataStore.find(DataCategory.ROBOT, text(task.get("robotId")));
@@ -66,6 +65,10 @@ public class InspectionRecordService {
     record.put(
         "summary",
         "完成 " + siteName + " 巡检，共 " + checkpointCount + " 个检查点，触发 " + alarmCount + " 条告警");
+    record.put("status", status);
+    if (!"COMPLETED".equals(status)) {
+      record.put("summary", status + (reason == null || reason.isBlank() ? "" : " · " + reason));
+    }
     record.put("completedAt", completedAt);
     record.put("createdAt", completedAt);
     if (executionId != null && !executionId.isBlank()) {

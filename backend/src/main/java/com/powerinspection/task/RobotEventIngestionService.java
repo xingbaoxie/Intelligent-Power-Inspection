@@ -100,6 +100,14 @@ public class RobotEventIngestionService {
     execution.setLastEventAt(nonBlank(input.text("occurred_at")) ? input.text("occurred_at") : receivedAt);
     execution.setUpdatedAt(receivedAt);
     executions.save(execution);
+    if (!previousStatus.equals(execution.getStatus()) && TaskExecutionStatus.TERMINAL.contains(execution.getStatus())
+        && !"COMPLETED".equals(execution.getStatus())) {
+      var task = dataStore.get(DataCategory.TASK, execution.getTaskId());
+      var route = dataStore.get(DataCategory.ROUTE, text(task.get("routeId")));
+      inspectionRecordService.createTerminalRecord(task, route, checkpointCount(execution.getRouteRevisionId()),
+          execution.getStartedAt(), execution.getLastEventAt(), execution.getExecutionId(),
+          execution.getStatus(), execution.getLastErrorMessage());
+    }
     notifyStatusChange(execution, previousStatus, execution.getStatus(), eventType, eventId);
   }
 
@@ -171,6 +179,11 @@ public class RobotEventIngestionService {
       log.info("event=robot_route_started taskId={} robotId={} executionId={} deploymentId={} requestId={} startMode={} executionStatus={}",
         execution.getTaskId(), execution.getRobotId(), execution.getExecutionId(), execution.getDeploymentId(),
         execution.getStartRequestId(), execution.getStartMode(), execution.getStatus());
+    } else if ("route_interrupted".equals(type) && running) {
+      execution.setStatus(TaskExecutionStatus.PAUSED.name());
+      execution.setRecoveryStatus(null);
+      execution.setLastErrorMessage(safeMessage(event.text("error_message"), "车端暂停，等待人工恢复"));
+      audit.setProcessingResult("APPLIED");
     } else if ("target_reached".equals(type) && running) {
       updateProgress(execution, event.payload());
       audit.setProcessingResult("APPLIED");

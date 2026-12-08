@@ -108,6 +108,9 @@
           <h3>实车健康</h3>
           <p v-if="unavailable">实时接口离线</p>
           <el-descriptions v-else :column="1" border size="small">
+            <el-descriptions-item v-if="live?.health.drivers?.length" label="驱动进程" :span="2">
+              <div v-for="driver in live.health.drivers" :key="driver.pid">{{ driver.role }} · PID {{ driver.pid }} · {{ driver.launch || '父进程' }} ({{ driver.launchPid || driver.parentPid }})</div>
+            </el-descriptions-item>
             <el-descriptions-item label="运行入口">{{ live?.health.launches?.map(l => l.mode + ' · PID ' + l.pid).join('，') || '未识别' }}</el-descriptions-item>
             <el-descriptions-item label="电池">{{ live?.health.battery ? (live.health.battery.millivolts / 1000).toFixed(2) + ' V · ' + freshness(live.health.battery.ageMs) : '未收到' }}</el-descriptions-item>
             <el-descriptions-item v-for="[label, topic] in sensors" :key="topic" :label="label">{{ freshness(live?.health.topics[topic]?.ageMs) }}</el-descriptions-item>

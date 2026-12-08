@@ -64,6 +64,7 @@
             <el-descriptions-item label="路线哈希">{{ shortHash(execution.routeContentSha256) }}</el-descriptions-item>
             <el-descriptions-item label="地图哈希">{{ shortHash(execution.mapImageSha256) }}</el-descriptions-item>
           </el-descriptions>
+          <ExecutionReport v-if="execution" :execution-id="execution.executionId" :last-event-at="execution.lastEventAt" />
           <section v-if="startable" class="start-control-panel" aria-labelledby="start-control-title">
             <div class="start-control-head">
               <div>
@@ -262,6 +263,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Pointer, VideoPlay } from '@element-plus/icons-vue'
 import { resourcesApi } from '@/api/resources'
+import ExecutionReport from '@/components/ExecutionReport.vue'
 import PageHeader from '@/components/PageHeader.vue'
 import RosSlamMonitorMap from '@/components/RosSlamMonitorMap.vue'
 import TaskStatusTag from '@/components/TaskStatusTag.vue'

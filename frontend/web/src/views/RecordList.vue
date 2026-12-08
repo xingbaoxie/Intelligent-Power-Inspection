@@ -86,17 +86,8 @@
           <el-descriptions-item label="耗时">{{ detailRecord.duration }}</el-descriptions-item>
           <el-descriptions-item label="检查点">{{ detailRecord.checkpointCount }} 个</el-descriptions-item>
         </el-descriptions>
-        <div class="report-section-head">
-          <span class="table-title">检查点明细</span>
-        </div>
-        <el-table :data="checkpointRows" size="small" class="report-table">
-          <el-table-column prop="name" label="检查点" />
-          <el-table-column prop="result" label="检测结果" />
-          <el-table-column prop="alarm" label="告警" width="80" align="center" />
-        </el-table>
-        <div class="report-footer">
-          <el-button v-if="can('record:export')" type="primary" :loading="exporting" @click="exportRecords">导出 CSV</el-button>
-        </div>
+        <ExecutionReport v-if="detailRecord.executionId" :execution-id="detailRecord.executionId" />
+        <el-empty v-else description="此历史记录仅有汇总，未关联车端执行明细" :image-size="48" />
       </template>
     </el-dialog>
   </div>
@@ -106,6 +97,7 @@
 import { computed, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { Download, RefreshRight, Search } from '@element-plus/icons-vue'
+import ExecutionReport from '@/components/ExecutionReport.vue'
 import PageHeader from '@/components/PageHeader.vue'
 import ListPagination from '@/components/ListPagination.vue'
 import { usePermission } from '@/composables/usePermission'
@@ -149,15 +141,6 @@ const filteredRecords = computed(() => {
   return list
 })
 
-const checkpointRows = computed(() => {
-  const n = detailRecord.value?.checkpointCount ?? 3
-  return Array.from({ length: n }, (_, i) => ({
-    name: `检查点 ${i + 1}`,
-    result: i === 1 && (detailRecord.value?.alarmCount ?? 0) > 0 ? '刀闸异常' : '正常',
-    alarm: i === 1 && (detailRecord.value?.alarmCount ?? 0) > 0 ? '1' : '0',
-  }))
-})
-
 function formatTime(iso: string) {
   return new Date(iso).toLocaleString('zh-CN')
 }
@@ -179,7 +162,7 @@ async function exportRecords() {
     link.click()
     document.body.removeChild(link)
     URL.revokeObjectURL(url)
-    ElMessage.success(`已导出 ${filteredRecords.value.length} 条记录`)
+    ElMessage.success('已导出巡检记录汇总')
   } catch (error) {
     ElMessage.error(error instanceof Error ? error.message : '导出失败')
   } finally {

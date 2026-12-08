@@ -14,6 +14,7 @@
     <router-link v-if="summary.lastOperation?.mapAssetId" to="/robot-map-review">查看建图审核</router-link>
     <small role="status">{{ message || progress }}</small>
   </section>
+  <p v-else role="status">{{ loadError || '正在读取车端作业状态…' }}</p>
 </template>
 
 <script setup lang="ts">
@@ -25,6 +26,7 @@ const props = defineProps<{ robotId: string }>()
 const name = ref('')
 const summary = ref<Summary>()
 const message = ref('')
+const loadError = ref('')
 const sending = ref(false)
 const validName = computed(() => /^[A-Za-z0-9_-]{1,64}$/.test(name.value))
 const busy = computed(() => sending.value || summary.value?.lastOperation?.state === 'RUNNING')
@@ -58,8 +60,11 @@ watch(() => props.robotId, (id, _, onCleanup) => {
     try {
       const result = await http.get<Summary>(`/robots/${encodeURIComponent(id)}/operations?active=true`)
       if (active) summary.value = result
-    } catch {
-      if (active) summary.value = undefined
+    } catch (err) {
+      if (active) {
+        summary.value = undefined
+        loadError.value = err instanceof Error ? err.message : '无法读取车端作业状态'
+      }
     } finally {
       if (active) timer = window.setTimeout(poll, 2000)
     }

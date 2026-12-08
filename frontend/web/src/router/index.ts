@@ -87,6 +87,12 @@ const router = createRouter({
           meta: { title: '站点管理', requiresAuth: true, permission: 'site:edit', breadcrumbs: [{ label: '巡检业务' }, { label: '站点管理' }] },
         },
         {
+          path: 'robot-operations',
+          name: 'RobotOperations',
+          component: () => import('@/views/RobotOperations.vue'),
+          meta: { title: '建图与定位', requiresAuth: true, permission: 'robot:manage', breadcrumbs: [{ label: '巡检作业' }, { label: '建图与定位' }] },
+        },
+        {
           path: 'routes',
           name: 'Routes',
           component: () => import('@/views/RoutePlan.vue'),

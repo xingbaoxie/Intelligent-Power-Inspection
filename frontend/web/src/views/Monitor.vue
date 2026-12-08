@@ -4,7 +4,11 @@
       title="实时监控"
       description="基于 ROS 建图的机器人位姿追踪（对接实机 mobile bridge）"
       :breadcrumbs="[{ label: '监控中心' }, { label: '实时监控' }]"
-    />
+    >
+      <template #actions>
+        <router-link v-if="liveId && auth.permissions.includes('robot:manage')" :to="{ name: 'RobotOperations', query: { robotId: liveId } }">进入建图与定位</router-link>
+      </template>
+    </PageHeader>
 
     <button v-if="latestAlarm" type="button" class="alarm-ribbon" @click="router.push('/alarms')">
       <span class="alarm-icon"><el-icon><Bell /></el-icon></span>
@@ -43,7 +47,6 @@
       <div class="strip-stat"><el-icon><Timer /></el-icon><div><small>数据延迟</small><strong :class="latencyClass">{{ dataLatency }}</strong></div></div>
     </section>
 
-    <RobotMappingActions v-if="liveId && auth.permissions.includes('route:edit')" :robot-id="liveId" />
     <div v-if="selectedRobot" class="monitor-workspace">
       <section class="tracking-panel">
         <header class="tracking-header">
@@ -196,7 +199,6 @@ import {
 } from '@element-plus/icons-vue'
 import MonitorSceneView from '@/components/MonitorSceneView.vue'
 import { useAuthStore } from '@/stores/auth'
-import RobotMappingActions from '@/components/RobotMappingActions.vue'
 import RobotRgbPreview from '@/components/RobotRgbPreview.vue'
 import PageHeader from '@/components/PageHeader.vue'
 import RosSlamMonitorMap from '@/components/RosSlamMonitorMap.vue'

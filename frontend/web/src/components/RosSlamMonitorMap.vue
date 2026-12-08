@@ -2,12 +2,12 @@
   <div
     ref="wrapRef"
     class="ros-monitor-map"
-    :class="{ dragging: pointerState.active, compact }"
+    :class="{ dragging: pointerState.active, picking: pickPose, compact }"
     @wheel.prevent="onWheel"
     @pointerdown="onPointerDown"
     @pointermove="onPointerMove"
     @pointerup="onPointerUp"
-    @pointercancel="onPointerUp"
+    @pointercancel="cancelPointer"
   >
     <canvas ref="canvasRef" />
 
@@ -30,7 +30,7 @@
       <span v-if="!liveSnapshot"><i class="zone" />禁行区</span>
     </div>
 
-    <div v-if="mapReady && !compact" class="map-scale">滚轮缩放 · 拖拽平移</div>
+    <div v-if="mapReady && !compact" class="map-scale">{{ pickPose ? '在自由区域按下，沿车头方向拖动' : '滚轮缩放 · 拖拽平移' }}</div>
   </div>
 </template>
 
@@ -59,6 +59,8 @@ const props = withDefaults(defineProps<{
   activeTargetId?: string | null
   alarmCheckpointIds?: string[]
   routeAbnormal?: boolean
+  pickPose?: boolean
+  posePreview?: { x: number; y: number; yaw: number }
   compact?: boolean
 }>(), {
   route: null,
@@ -69,6 +71,13 @@ const props = withDefaults(defineProps<{
   routeAbnormal: false,
   compact: false,
 })
+
+type MapPose = { x: number; y: number; yaw: number }
+const emit = defineEmits<{
+  posePicked: [pose: MapPose]
+  pickError: [message: string]
+}>()
+let gesture: { id: number; startX: number; startY: number; pose: MapPose } | undefined
 
 const wrapRef = ref<HTMLElement | null>(null)
 const canvasRef = ref<HTMLCanvasElement | null>(null)
@@ -409,6 +418,25 @@ function render() {
     }
   }
   drawRobot(ctx)
+  const preview = gesture?.pose ?? props.posePreview
+  if (preview) {
+    const point = mapToPixel(map, preview.x, preview.y)
+    ctx.save()
+    ctx.translate(point.x, point.y)
+    ctx.rotate(map.origin[2] - preview.yaw)
+    ctx.scale(1 / view.scale, 1 / view.scale)
+    ctx.strokeStyle = '#8543b3'
+    ctx.lineWidth = 3
+    ctx.beginPath()
+    ctx.arc(0, 0, 6, 0, Math.PI * 2)
+    ctx.moveTo(6, 0)
+    ctx.lineTo(28, 0)
+    ctx.lineTo(20, -6)
+    ctx.moveTo(28, 0)
+    ctx.lineTo(20, 6)
+    ctx.stroke()
+    ctx.restore()
+  }
   ctx.restore()
 }
 
@@ -421,7 +449,7 @@ function draw() {
 }
 
 function onWheel(event: WheelEvent) {
-  if (!mapReady.value) return
+  if (!mapReady.value || gesture) return
   const wrap = wrapRef.value
   if (!wrap) return
   const rect = wrap.getBoundingClientRect()
@@ -437,6 +465,22 @@ function onWheel(event: WheelEvent) {
 
 function onPointerDown(event: PointerEvent) {
   if (!mapReady.value || event.button !== 0) return
+  if (!event.isPrimary || gesture) return
+  if (props.pickPose) {
+    const rect = wrapRef.value!.getBoundingClientRect()
+    const px = (event.clientX - rect.left - view.offsetX) / view.scale
+    const py = (event.clientY - rect.top - view.offsetY) / view.scale
+    const value = map.pixels?.[Math.floor(py) * map.width + Math.floor(px)]
+    // The live observer renders free cells as 254, unknown cells as 205.
+    if (px < 0 || py < 0 || px >= map.width || py >= map.height || value !== 254) {
+      emit('pickError', '请选择地图内的已知自由区域')
+      return
+    }
+    gesture = { id: event.pointerId, startX: event.clientX, startY: event.clientY, pose: { ...pixelToMap(map, px, py), yaw: 0 } }
+    wrapRef.value?.setPointerCapture(event.pointerId)
+    draw()
+    return
+  }
   pointerState.active = true
   pointerState.x = event.clientX
   pointerState.y = event.clientY
@@ -444,6 +488,11 @@ function onPointerDown(event: PointerEvent) {
 }
 
 function onPointerMove(event: PointerEvent) {
+  if (gesture?.id === event.pointerId) {
+    updateHeading(event)
+    draw()
+    return
+  }
   if (!pointerState.active) return
   view.offsetX += event.clientX - pointerState.x
   view.offsetY += event.clientY - pointerState.y
@@ -452,9 +501,33 @@ function onPointerMove(event: PointerEvent) {
   draw()
 }
 
+function updateHeading(event: PointerEvent) {
+  if (!gesture) return
+  const dx = event.clientX - gesture.startX
+  const dy = gesture.startY - event.clientY
+  const angle = Math.atan2(dy, dx) + map.origin[2]
+  gesture.pose.yaw = Math.atan2(Math.sin(angle), Math.cos(angle))
+}
+
 function onPointerUp(event: PointerEvent) {
+  if (gesture?.id === event.pointerId) {
+    if (Math.hypot(event.clientX - gesture.startX, event.clientY - gesture.startY) >= 8) {
+      updateHeading(event)
+      emit('posePicked', { ...gesture.pose })
+    } else {
+      emit('pickError', '请从车身中心沿车头方向拖动后松开')
+    }
+  }
+  cancelPointer(event)
+}
+
+function cancelPointer(event?: PointerEvent) {
+  if (gesture && event && gesture.id !== event.pointerId) return
+  const id = gesture?.id ?? event?.pointerId
+  gesture = undefined
   pointerState.active = false
-  if (wrapRef.value?.hasPointerCapture(event.pointerId)) wrapRef.value.releasePointerCapture(event.pointerId)
+  if (id !== undefined && wrapRef.value?.hasPointerCapture(id)) wrapRef.value.releasePointerCapture(id)
+  draw()
 }
 
 function resizeCanvas() {
@@ -491,6 +564,8 @@ watch([mapSourceKey, () => props.liveSnapshot], (_, previous) => {
     void loadMapFromRoute(props.route)
   }
 }, { immediate: true })
+watch([() => props.pickPose, () => props.liveSnapshot], () => cancelPointer())
+watch(() => props.posePreview, draw)
 watch(() => props.route?.executorJson, draw, { deep: true })
 watch(
   () => [props.liveScan, props.robotPosition, props.taskProgress, props.activeTargetId, props.alarmCheckpointIds, props.routeAbnormal, props.compact],
@@ -513,6 +588,7 @@ defineExpose({ recenter })
 </script>
 
 <style scoped>
+.ros-monitor-map.picking { cursor: crosshair; touch-action: none; }
 .ros-monitor-map {
   position: relative;
   width: 100%;

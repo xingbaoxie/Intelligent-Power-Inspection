@@ -18,7 +18,10 @@
     <RobotMappingActions v-if="canOperate" :key="selectedId" :robot-id="selectedId" />
     <p v-if="!canOperate">当前账号可查看地图，执行作业需要路线编辑权限。</p>
     <el-descriptions v-if="state" class="localization-state" :column="3" border size="small">
-      <el-descriptions-item label="车端电压">{{ voltageLabel }}</el-descriptions-item>
+      <el-descriptions-item label="车端电压">
+        {{ voltageLabel }}
+        <el-tag v-if="lowBattery" type="warning" size="small">低电压，请关机充电</el-tag>
+      </el-descriptions-item>
       <template v-if="navigationMode">
         <el-descriptions-item label="地图服务">{{ lifecycleLabel('map_server') }}</el-descriptions-item>
         <el-descriptions-item label="AMCL 定位">{{ amclLabel }}</el-descriptions-item>
@@ -27,8 +30,13 @@
         <el-descriptions-item label="激光叠加">{{ state.scan.length }} 点</el-descriptions-item>
       </template>
     </el-descriptions>
+    <div v-if="snapshot && navigationMode && canOperate" class="pose-tools">
+      <el-button size="small" :type="pickingPose ? 'primary' : 'default'" @click="togglePicking">{{ pickingPose ? '取消选取' : '预览初始位姿' }}</el-button>
+      <span role="status">{{ pickHint }}</span>
+      <el-button v-if="posePreview" size="small" text @click="clearPreview">清除预览</el-button>
+    </div>
     <section v-if="snapshot" class="map-panel" aria-label="实车地图与位姿">
-      <RosSlamMonitorMap :live-snapshot="snapshot" :live-scan="state?.scan" :robot-position="position" />
+      <RosSlamMonitorMap :pick-pose="pickingPose" :pose-preview="posePreview" @pose-picked="onPosePicked" @pick-error="pickHint = $event" :live-snapshot="snapshot" :live-scan="state?.scan" :robot-position="position" />
     </section>
     <el-empty v-else :description="unavailable ? '当前机器人实时地图接口不可用' : '等待车端发布地图'" />
   </template>
@@ -36,7 +44,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import RobotAssetLibrary from '@/components/RobotAssetLibrary.vue'
 import PageHeader from '@/components/PageHeader.vue'
@@ -78,6 +86,26 @@ const position = computed(() => {
   return pose ? { ...pose, lng: pose.x, lat: pose.y } : null
 })
 const navigationMode = computed(() => state.value?.health.launches?.some(entry => entry.mode === '厂商导航'))
+const pickingPose = ref(false)
+const posePreview = ref<{ x: number; y: number; yaw: number }>()
+const pickHint = ref('')
+function clearPreview() {
+  pickingPose.value = false
+  posePreview.value = undefined
+  pickHint.value = ''
+}
+function togglePicking() {
+  if (pickingPose.value) return clearPreview()
+  clearPreview()
+  pickingPose.value = true
+  pickHint.value = '在图上从车身中心沿车头方向拖动，仅预览'
+}
+function onPosePicked(pose: { x: number; y: number; yaw: number }) {
+  pickingPose.value = false
+  posePreview.value = pose
+  pickHint.value = `预览 · x ${pose.x.toFixed(2)} m，y ${pose.y.toFixed(2)} m，朝向 ${(pose.yaw * 180 / Math.PI).toFixed(1)}°`
+}
+watch([selectedId, activeTab, snapshot, navigationMode], clearPreview, { flush: 'sync' })
 function lifecycleLabel(name: string) {
   const status = state.value?.navigation?.lifecycle[name]
   return status === 'active' ? '已激活' : status === 'inactive' ? '未激活' : '未就绪'
@@ -85,6 +113,10 @@ function lifecycleLabel(name: string) {
 const amclLabel = computed(() => {
   if (state.value?.navigation?.lifecycle.amcl !== 'active') return lifecycleLabel('amcl')
   return state.value.navigation.amclStamp ? '已收到位姿估计' : '等待位姿估计'
+})
+const lowBattery = computed(() => {
+  const battery = state.value?.health.battery
+  return battery && battery.ageMs <= 3000 && battery.millivolts > 0 && battery.millivolts < 10000
 })
 const voltageLabel = computed(() => {
   const battery = state.value?.health.battery
@@ -97,5 +129,6 @@ const voltageLabel = computed(() => {
 
 <style scoped>
 .localization-state { margin: 0 0 12px; }
+.pose-tools { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
 .map-panel { height: clamp(380px, 65vh, 820px); }
 </style>

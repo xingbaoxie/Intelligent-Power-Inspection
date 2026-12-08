@@ -34,7 +34,7 @@ export async function loadRouteData(routeName: unknown, params: Record<string, u
   if (name === 'WorkOrders') loaders.push(useWorkOrderStore().load(), useSiteStore().loadSites())
   if (name === 'Notifications') loaders.push(useNotificationStore().load())
   if (name === 'Sites') loaders.push(useSiteStore().loadSites())
-  if (name === 'Robots') loaders.push(useSiteStore().loadSites(), useRobotStore().load())
+  if (name === 'Robots' || name === 'RobotOperations') loaders.push(useSiteStore().loadSites(), useRobotStore().load())
   if (name === 'Detection') {
     loaders.push(
       useDetectionStore().load(),

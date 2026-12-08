@@ -43,6 +43,7 @@
       <div class="strip-stat"><el-icon><Timer /></el-icon><div><small>数据延迟</small><strong :class="latencyClass">{{ dataLatency }}</strong></div></div>
     </section>
 
+    <RobotMappingActions v-if="liveId && auth.permissions.includes('route:edit')" :robot-id="liveId" />
     <div v-if="selectedRobot" class="monitor-workspace">
       <section class="tracking-panel">
         <header class="tracking-header">
@@ -194,6 +195,8 @@ import {
   Timer,
 } from '@element-plus/icons-vue'
 import MonitorSceneView from '@/components/MonitorSceneView.vue'
+import { useAuthStore } from '@/stores/auth'
+import RobotMappingActions from '@/components/RobotMappingActions.vue'
 import RobotRgbPreview from '@/components/RobotRgbPreview.vue'
 import PageHeader from '@/components/PageHeader.vue'
 import RosSlamMonitorMap from '@/components/RosSlamMonitorMap.vue'
@@ -220,6 +223,7 @@ const taskStore = useTaskStore()
 const routeStore = useRouteStore()
 const alarmStore = useAlarmStore()
 
+const auth = useAuthStore()
 const selectedRobotId = ref('')
 const viewMode = ref<ViewMode>('2d')
 const followRobot = ref(false)

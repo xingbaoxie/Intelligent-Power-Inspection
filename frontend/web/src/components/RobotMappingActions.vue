@@ -1,0 +1,93 @@
+<template>
+  <section v-if="summary" class="mapping-actions">
+    <strong>建图作业</strong>
+    <span>{{ modeLabel }}</span>
+    <el-button size="small" :disabled="busy || summary.mode !== 'IDLE'" @click="submit('MAP_START')">开始建图</el-button>
+    <el-input v-model="name" size="small" placeholder="地图名称" aria-label="地图名称" maxlength="64" />
+    <el-button size="small" type="primary" :disabled="busy || !summary.ready || !validName" @click="submit('MAP_SAVE')">保存并送审</el-button>
+    <el-button size="small" :disabled="busy || summary.mode !== 'MANAGED_MAPPING'" @click="submit('MAP_STOP')">结束建图</el-button>
+    <router-link v-if="summary.lastOperation?.mapAssetId" to="/robot-map-review">查看建图审核</router-link>
+    <small role="status">{{ message || progress }}</small>
+  </section>
+</template>
+
+<script setup lang="ts">
+import { computed, ref, watch } from 'vue'
+import { http } from '@/api/http'
+interface Operation { opId: string; state: string; reason: string; mapAssetId: string; savedLocally: boolean }
+interface Summary { mode: string; sessionId: string; ready: boolean; lastOperation: Operation | null }
+const props = defineProps<{ robotId: string }>()
+const name = ref('')
+const summary = ref<Summary>()
+const message = ref('')
+const sending = ref(false)
+const validName = computed(() => /^[A-Za-z0-9_-]{1,64}$/.test(name.value))
+const busy = computed(() => sending.value || summary.value?.lastOperation?.state === 'RUNNING')
+const modeLabel = computed(() => ({
+  EXTERNAL_MAPPING: '厂商建图中，可保存当前地图', EXTERNAL: '厂商模式占用',
+  MANAGED_MAPPING: '平台建图中', IDLE: '等待开始建图',
+}[summary.value?.mode || ''] || '状态未知'))
+const explanations: Record<string, string> = {
+  MODE_IN_USE: '已有建图或导航进程占用设备', EXTERNAL_SESSION: '请从厂商入口结束这个会话',
+  SESSION_CHANGED: '设备会话已切换，请刷新状态', BASE_PARTIALLY_ACTIVE: '驱动仅部分运行，请先检查车端',
+  BASE_NOT_READY: '缺少底盘数据或启动配置', MAP_NOT_READY: '正在等待本次建图的地图和位姿',
+  OWNER_CONFLICT: '当前建图会话由其他操作员持有', OPERATION_BUSY: '上一项作业正在执行',
+  INTERRUPTED: '作业被中断，请核对设备状态',
+}
+const states: Record<string, string> = {
+  RUNNING: '执行中', SUCCEEDED: '已完成', FAILED: '失败', QUEUED: '等待上传',
+  FAILED_RETRYABLE: '上传失败，正在重试', FAILED_FINAL: '上传失败', UPLOADING: '上传中',
+}
+const progress = computed(() => {
+  const op = summary.value?.lastOperation
+  if (!op) return ''
+  if (op.mapAssetId) return '已送审 · ' + op.mapAssetId
+  return [op.savedLocally ? '车端已保存' : '', states[op.state] || op.state, explanations[op.reason] || op.reason].filter(Boolean).join(' · ')
+})
+watch(() => props.robotId, (id, _, onCleanup) => {
+  let active = true
+  let timer: number
+  summary.value = undefined
+  message.value = ''
+  async function poll() {
+    try {
+      const result = await http.get<Summary>(`/robots/${encodeURIComponent(id)}/operations?active=true`)
+      if (active) summary.value = result
+    } catch {
+      if (active) summary.value = undefined
+    } finally {
+      if (active) timer = window.setTimeout(poll, 2000)
+    }
+  }
+  void poll()
+  onCleanup(() => { active = false; clearTimeout(timer) })
+}, { immediate: true })
+async function submit(kind: 'MAP_START' | 'MAP_SAVE' | 'MAP_STOP') {
+  if (!summary.value || busy.value) return
+  const id = props.robotId
+  const params = kind === 'MAP_START' ? {} : {
+    sessionId: summary.value.sessionId, ...(kind === 'MAP_SAVE' ? { name: name.value } : {}),
+  }
+  const key = 'mapping-request:' + id
+  const signature = JSON.stringify([kind, params])
+  const previous = sessionStorage.getItem(key)
+  const pending = previous ? JSON.parse(previous) : null
+  const requestId = pending?.signature === signature ? pending.requestId : crypto.randomUUID()
+  sessionStorage.setItem(key, JSON.stringify({ requestId, signature }))
+  sending.value = true
+  message.value = ''
+  try {
+    const op = await http.post<Operation>(`/robots/${encodeURIComponent(id)}/operations`, { requestId, kind, params })
+    if (summary.value && props.robotId === id) summary.value.lastOperation = op
+    sessionStorage.removeItem(key)
+  } catch (err) {
+    message.value = err instanceof Error ? (explanations[err.message] || err.message) : '提交失败，可重试原请求'
+  } finally { sending.value = false }
+}
+</script>
+<style scoped>
+.mapping-actions { display:flex; align-items:center; flex-wrap:wrap; gap:10px; padding:12px 16px; margin-bottom:12px; background:white; border:1px solid #dce7ec }
+.mapping-actions .el-input { width:160px }
+.mapping-actions small { flex-basis:100% }
+.mapping-actions small:empty { display:none }
+</style>

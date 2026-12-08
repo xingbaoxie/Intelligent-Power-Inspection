@@ -6,13 +6,15 @@
     <el-input v-model="name" size="small" placeholder="地图名称" aria-label="地图名称" maxlength="64" />
     <el-button size="small" type="primary" :disabled="busy || !summary.ready || !validName || !summary.mode.endsWith('MAPPING')" @click="submit('MAP_SAVE')">保存地图</el-button>
     <el-button size="small" :disabled="busy || summary.mode !== 'MANAGED_MAPPING'" @click="submit('MAP_STOP')">结束建图</el-button>
-    <el-select v-model="mapChoice" size="small" placeholder="选择本站点地图版本" aria-label="选择本站点地图版本" style="width:220px" @visible-change="$event && loadMaps()">
+    <el-select v-model="mapChoice" size="small" placeholder="选择本站点地图版本" aria-label="选择本站点地图版本" style="width:220px" @change="deploymentId = ''" @visible-change="$event && loadMaps()">
       <el-option v-for="asset in maps" :key="asset.id" :label="asset.yamlName + ' · ' + asset.id" :value="asset.id" />
     </el-select>
     <el-button size="small" :disabled="busy || !mapChoice || summary.mode !== 'IDLE'" @click="submit('MAP_STAGE')">暂存所选版本</el-button>
     <template v-if="summary.navigationMap">
       <span>导航地图 · {{ summary.navigationMap.displayName || summary.navigationMap.name }}</span>
-      <el-button size="small" :disabled="busy || summary.mode !== 'IDLE'" @click="submit('MAP_LOAD')">加载地图并启动导航</el-button>
+      <el-input v-if="summary.mode === 'IDLE'" v-model.trim="deploymentId" size="small" placeholder="使用路线禁行区时填写部署 ID" aria-label="路线部署 ID" style="width:240px" />
+      <span v-if="summary.keepout">已绑定部署 {{ summary.keepout.deploymentId }} · {{ summary.keepout.zones }} 个禁行区 · {{ summary.filterReady ? '过滤器就绪' : '等待过滤器' }}</span>
+      <el-button size="small" :disabled="busy || summary.mode !== 'IDLE' || (!!deploymentId && !!mapChoice && summary.navigationMap.assetId !== mapChoice)" @click="submit('MAP_LOAD')">加载地图并启动导航</el-button>
       <el-button size="small" :disabled="busy || summary.mode !== 'MANAGED_NAVIGATION'" @click="submit('NAV_STOP')">退出导航模式</el-button>
     </template>
     <el-button v-if="activeGoalId" type="danger" size="small" :disabled="sending" @click="submit('NAV_CANCEL')">取消当前目标</el-button>
@@ -28,12 +30,17 @@ import { http } from '@/api/http'
 import { resourcesApi } from '@/api/resources'
 import type { MapAsset } from '@/types/mapAsset'
 interface Operation { kind: string; opId: string; goalId?: string; state: string; reason: string; mapAssetId: string; savedLocally: boolean }
-interface Summary { patrolActive?: boolean; singleGoalEnabled?: boolean; goalWindow?: string; mode: string; sessionId: string; ready: boolean; navigationMap?: { assetId: string; name: string; displayName?: string }; lastOperation: Operation | null }
+interface Summary { filterReady?:boolean; keepout?: {deploymentId:string; zones:number}; patrolActive?: boolean; singleGoalEnabled?: boolean; goalWindow?: string; mode: string; sessionId: string; ready: boolean; navigationMap?: { assetId: string; name: string; displayName?: string }; lastOperation: Operation | null }
 type PoseRequest = { sessionId: string; revision: string; x: number; y: number; yaw: number }
-const props = defineProps<{ robotId: string; siteId?: string }>()
+const props = defineProps<{ robotId: string; siteId?: string; requestedDeployment?: string; requestedMap?: string }>()
 const maps = ref<MapAsset[]>([])
 const mapChoice = ref('')
-watch(() => [props.robotId, props.siteId], () => { maps.value = []; mapChoice.value = '' })
+const deploymentId = ref('')
+watch(() => [props.robotId, props.requestedDeployment, props.requestedMap], () => {
+  maps.value = []
+  mapChoice.value = props.requestedMap || ''
+  deploymentId.value = props.requestedDeployment || ''
+}, { immediate: true })
 async function loadMaps() {
   const siteId = props.siteId
   if (!siteId) return
@@ -50,7 +57,7 @@ const sending = ref(false)
 const validName = computed(() => /^[A-Za-z0-9_-]{1,64}$/.test(name.value))
 const busy = computed(() => sending.value || summary.value?.patrolActive || summary.value?.lastOperation?.state === 'RUNNING')
 const activeGoalId = computed(() => summary.value?.lastOperation?.state === 'RUNNING' ? summary.value.lastOperation.goalId : undefined)
-const goalEnabled = computed(() => summary.value?.singleGoalEnabled === true)
+const goalEnabled = computed(() => summary.value?.singleGoalEnabled === true && (!summary.value.keepout || summary.value.filterReady === true))
 const modeLabel = computed(() => ({
   EXTERNAL_MAPPING: '厂商建图中，可保存当前地图', EXTERNAL: '厂商模式占用',
   MANAGED_MAPPING: '平台建图中', MANAGED_NAVIGATION: summary.value?.ready ? '导航地图已核验' : '等待导航地图核验', IDLE: '空闲',
@@ -71,6 +78,12 @@ const explanations: Record<string, string> = {
   GOAL_RESULT_UNKNOWN: '目标终态待核实', STOP_UNCONFIRMED: '停车待确认', NAV_ABORTED: 'Nav2 中止导航',
   NAV_OR_LINK_UNAVAILABLE: '导航或平台心跳未就绪', SINGLE_GOAL_DISABLED: '当前车端未启用单点导航',
   PROCESS_RESTARTED: '车端重启后核对原目标', ACCEPTANCE_TIMEOUT: '接受目标超时',
+  KEEPOUT_NOT_READY: '正在等待全局和局部过滤器及禁行栅格回读',
+  KEEPOUT_FILTER_LOST: '禁行区过滤器失联，已请求取消目标',
+  KEEPOUT_VERSION_MISMATCH: '路线部署与导航地图或当前会话版本不一致',
+  KEEPOUT_OUTSIDE_MAP: '禁行区超出绑定地图范围',
+  KEEPOUT_ROTATED_GRID_UNSUPPORTED: '当前禁行区过滤器要求地图原点朝向为零',
+  KEEPOUT_PROFILE_UNSUPPORTED: '当前禁行区配置支持 ROSOrin 麦克纳姆车型',
   INTERRUPTED: '作业被中断，请核对设备状态',
 }
 const states: Record<string, string> = {
@@ -118,7 +131,7 @@ async function submit(kind: 'MAP_STAGE' | 'MAP_START' | 'MAP_SAVE' | 'MAP_STOP' 
   const id = props.robotId
   const mapPoint = kind === 'SET_INITIAL_POSE' || kind === 'NAV_GOAL'
   if (mapPoint && (!pose || pose.sessionId !== poseSession.value)) return
-  const params = kind === 'NAV_CANCEL' ? { sessionId: summary.value.sessionId, goalId: activeGoalId.value } : mapPoint ? pose : kind === 'MAP_STAGE' ? { mapAssetId: mapChoice.value } : kind === 'MAP_LOAD' ? { mapAssetId: summary.value.navigationMap?.assetId } : kind === 'MAP_START' ? {} : {
+  const params = kind === 'NAV_CANCEL' ? { sessionId: summary.value.sessionId, goalId: activeGoalId.value } : mapPoint ? pose : kind === 'MAP_STAGE' ? { mapAssetId: mapChoice.value } : kind === 'MAP_LOAD' ? { mapAssetId: summary.value.navigationMap?.assetId, ...(deploymentId.value ? { deploymentId: deploymentId.value } : {}) } : kind === 'MAP_START' ? {} : {
     sessionId: summary.value.sessionId, ...(kind === 'MAP_SAVE' ? { name: name.value } : {}),
   }
   const key = 'mapping-request:' + id

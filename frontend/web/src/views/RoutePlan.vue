@@ -242,6 +242,7 @@
                     <el-table-column v-if="can('task:dispatch')" label="操作" width="106" fixed="right">
                       <template #default="{ row }">
                         <el-button v-if="canManualReconcile(row)" link type="warning" size="small" :loading="reconcilingDeploymentId === row.id" @click="reconcileDeployment(row)">重新对账</el-button>
+                        <el-button v-else-if="row.state === 'READY_FOR_ROBOT' && can('robot:manage') && can('route:edit')" link type="primary" size="small" @click="router.push({ name: 'RobotOperations', query: { robotId: row.robotId, deploymentId: row.id, mapAssetId: row.mapAssetId } })">准备导航</el-button>
                         <span v-else>-</span>
                       </template>
                     </el-table-column>

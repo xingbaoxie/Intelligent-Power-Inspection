@@ -15,7 +15,7 @@
   </el-tabs>
   <RobotAssetLibrary v-if="activeTab === 'assets'" />
   <template v-else-if="selectedId">
-    <RobotMappingActions ref="actions" v-if="canOperate" :key="selectedId" :robot-id="selectedId" :site-id="robots.find(robot => robot.id === selectedId)?.siteId" />
+    <RobotMappingActions ref="actions" v-if="canOperate" :key="selectedId" :robot-id="selectedId" :requested-deployment="typeof route.query.deploymentId === 'string' ? route.query.deploymentId : ''" :requested-map="typeof route.query.mapAssetId === 'string' ? route.query.mapAssetId : ''" :site-id="robots.find(robot => robot.id === selectedId)?.siteId" />
     <p v-if="!canOperate">当前账号可查看地图，执行作业需要路线编辑权限。</p>
     <el-descriptions v-if="state" class="localization-state" :column="3" border size="small">
       <el-descriptions-item label="车端电压">
@@ -65,7 +65,7 @@ const siteFilter = ref('')
 const robots = computed(() => store.robots.filter(robot => !siteFilter.value || robot.siteId === siteFilter.value))
 function onSiteChange() {
   const current = robots.value.find(robot => robot.id === route.query.robotId)
-  void router.replace({ query: { ...route.query, robotId: current?.id ?? (robots.value.length === 1 ? robots.value[0].id : undefined) } })
+  void router.replace({ query: { ...route.query, deploymentId: undefined, mapAssetId: undefined, robotId: current?.id ?? (robots.value.length === 1 ? robots.value[0].id : undefined) } })
 }
 const auth = useAuthStore()
 const canManage = computed(() => auth.permissions.includes('robot:manage'))

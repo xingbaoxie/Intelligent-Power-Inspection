@@ -325,22 +325,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/scene-assets/{id}/review": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["review"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/routes": {
         parameters: {
             query?: never;
@@ -511,22 +495,6 @@ export interface paths {
         get: operations["list_6"];
         put?: never;
         post: operations["upload"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/map-assets/{id}/review": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["review_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2061,10 +2029,6 @@ export interface components {
             /** @enum {string} */
             startMode?: "REMOTE_IMMEDIATE" | "LOCAL_CONFIRM";
         };
-        SceneAssetReviewRequest: {
-            action?: string;
-            comment?: string;
-        };
         RobotImageDetectionRequest: {
             imageId?: string;
             detections?: {
@@ -3541,32 +3505,6 @@ export interface operations {
             };
         };
     };
-    review: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SceneAssetReviewRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ApiResponseMapStringObject"];
-                };
-            };
-        };
-    };
     routes: {
         parameters: {
             query: {
@@ -3971,34 +3909,6 @@ export interface operations {
                     yaml: string;
                     /** Format: binary */
                     pgm: string;
-                };
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ApiResponseMapStringObject"];
-                };
-            };
-        };
-    };
-    review_1: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    [key: string]: Record<string, never>;
                 };
             };
         };

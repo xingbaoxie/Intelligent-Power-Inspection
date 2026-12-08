@@ -6,7 +6,7 @@
       :breadcrumbs="[{ label: '监控中心' }, { label: '实时监控' }]"
     >
       <template #actions>
-        <router-link v-if="liveId && auth.permissions.includes('robot:manage')" :to="{ name: 'RobotOperations', query: { robotId: liveId } }">进入建图与定位</router-link>
+        <router-link v-if="liveId && auth.permissions.includes('robot:manage')" :to="{ name: 'RobotOperations', query: { robotId: liveId } }">进入建图管理</router-link>
       </template>
     </PageHeader>
 

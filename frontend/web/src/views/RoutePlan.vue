@@ -266,7 +266,7 @@
         <div class="planning-handoff-map">
           <span><el-icon><MapLocation /></el-icon></span>
           <div>
-            <small>已审核二维地图</small>
+            <small>可用二维地图</small>
             <strong>{{ planningHandoffAsset.yamlName }}</strong>
             <p>{{ currentHandoffSiteName }} · {{ planningHandoffAsset.width }}×{{ planningHandoffAsset.height }} px · {{ planningHandoffAsset.resolution }} m/px</p>
           </div>
@@ -310,7 +310,7 @@ import { applySavedRouteDraft, keepLocalDraftAfterSaveFailure, restoreRouteDraft
 import { DEPLOYMENT_STATE_LABELS, deploymentEligibility, deploymentStateType, shortHash, shouldPollDeployment } from '@/utils/routeDeployment'
 import { useRobotStore } from '@/stores/robot'
 import { connectionLabel, heartbeatVisual, offlineReasonLabel } from '@/utils/robotHeartbeatStatus'
-import { availableMapAssets } from '@/utils/mapAssetReview'
+import { availableMapAssets } from '@/utils/mapAssetQuery'
 
 const siteStore = useSiteStore()
 const routeStore = useRouteStore()
@@ -389,13 +389,13 @@ const validationLabel = computed(() => {
   return draftValidation.value.valid ? '待完善' : '有错误'
 })
 const validationTone = computed(() => draftValidation.value?.publishable ? 'is-success' : draftValidation.value?.valid ? 'is-warning' : 'is-muted')
-const workflowSteps = [
-  { title: '地图准备', description: '地图已上传' },
+const workflowSteps = computed(() => [
+  { title: '地图准备', description: pendingMapFiles.value ? '已导入地图文件' : effectiveMapAssetId.value ? '已关联地图资产' : '选择资产或导入地图' },
   { title: '路线标注', description: '设置起点与巡检点' },
   { title: '参数配置', description: '配置执行参数' },
   { title: '发布校验', description: '检查路线与配置' },
   { title: '发布部署', description: '发布到机器人' },
-]
+])
 const workflowStage = computed(() => {
   if (revisions.value.length) return 5
   if (draftValidation.value?.checkedAt && !hasUnsavedChanges.value && draftSaveState.value === 'saved') return 4
@@ -492,7 +492,7 @@ async function initializeRoutePlan() {
 
     const handoffSiteId = queryText(pageRoute.query.siteId)
     const handoffMapAssetId = queryText(pageRoute.query.mapAssetId)
-    if (handoffMapAssetId && !handoffSiteId) throw new Error('路线规划链接缺少站点信息，请从建图审核页重新进入')
+    if (handoffMapAssetId && !handoffSiteId) throw new Error('路线规划链接缺少站点信息，请从建图管理重新进入')
     if (handoffSiteId && !siteStore.sites.some(site => site.id === handoffSiteId)) throw new Error('目标地图所属站点不存在或当前账号不可访问')
 
     selectedSiteId.value = handoffSiteId || siteStore.sites[0]?.id || ''
@@ -810,7 +810,7 @@ async function applyPlanningHandoff() {
     const applied = await applyMapAssetSelection(asset.id)
     if (!applied && selectedMapAssetId.value !== asset.id) return
     planningHandoffVisible.value = false
-    ElMessage.success('审核地图已加载，可以开始路线标注')
+    ElMessage.success('所选地图已加载，可以开始路线标注')
   } finally {
     applyingPlanningHandoff.value = false
   }
@@ -818,7 +818,7 @@ async function applyPlanningHandoff() {
 
 async function requireUsableMapAsset(mapAssetId: string, siteId: string) {
   const asset = await resourcesApi.getMapAsset(mapAssetId)
-  if (asset.status !== 'AVAILABLE') throw new Error('目标地图已不再是审核通过状态，请返回建图审核页确认')
+  if (asset.status !== 'AVAILABLE') throw new Error('目标地图已不再是可用状态，请返回建图管理确认')
   if (asset.siteId !== siteId) throw new Error('目标地图不属于当前站点，已拒绝加载')
   if (asset.filesReady === false) throw new Error('目标地图文件不完整，请让机器人重新上传')
   return asset

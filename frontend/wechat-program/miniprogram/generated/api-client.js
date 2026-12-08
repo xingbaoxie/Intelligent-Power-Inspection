@@ -98,7 +98,6 @@ const openapiClient = {
     metadata1(id, query) { return get(buildPath(API_PATHS.mapAssetsId, { id }), query) },
     files(id, query) { return get(buildPath(API_PATHS.mapAssetsIdFiles, { id }), query) },
     pgm(id, query) { return get(buildPath(API_PATHS.mapAssetsIdPgm, { id }), query) },
-    review1(id, body) { return post(buildPath(API_PATHS.mapAssetsIdReview, { id }), body) },
     yaml(id, query) { return get(buildPath(API_PATHS.mapAssetsIdYaml, { id }), query) },
   },
   notifications: {
@@ -166,7 +165,6 @@ const openapiClient = {
     metadata(id, query) { return get(buildPath(API_PATHS.sceneAssetsIdMetadata, { id }), query) },
     model(id, query) { return get(buildPath(API_PATHS.sceneAssetsIdModel, { id }), query) },
     preview(id, query) { return get(buildPath(API_PATHS.sceneAssetsIdPreview, { id }), query) },
-    review(id, body) { return post(buildPath(API_PATHS.sceneAssetsIdReview, { id }), body) },
   },
   sites: {
     getSites(query) { return get(buildPath(API_PATHS.sites), query) },

@@ -3,13 +3,12 @@ export type {
   MapAsset,
   MapAssetFiles,
   MapAssetQuery,
-  MapAssetReviewInput,
   MapAssetSource,
   MapAssetStatus,
   MapAssetUploadFiles,
   MapAssetUploadInput,
 } from './mapAsset'
-export type { SceneAsset, SceneAssetFormat, SceneAssetKind, SceneAssetQuery, SceneAssetReviewInput, SceneAssetStatus } from './sceneAsset'
+export type { SceneAsset, SceneAssetFormat, SceneAssetKind, SceneAssetQuery, SceneAssetStatus } from './sceneAsset'
 
 export type PresetDetectionType =
   | 'PERSON'

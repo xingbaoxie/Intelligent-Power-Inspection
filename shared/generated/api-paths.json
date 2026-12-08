@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-07-25T18:02:43.355Z",
+  "generatedAt": "2026-12-08T09:02:42.773Z",
   "paths": [
     {
       "apiPath": "/api/v1/agent-actions/{actionId}",
@@ -262,11 +262,6 @@
       "name": "mapAssetsIdPgm"
     },
     {
-      "apiPath": "/api/v1/map-assets/{id}/review",
-      "relPath": "/map-assets/{id}/review",
-      "name": "mapAssetsIdReview"
-    },
-    {
       "apiPath": "/api/v1/map-assets/{id}/yaml",
       "relPath": "/map-assets/{id}/yaml",
       "name": "mapAssetsIdYaml"
@@ -450,11 +445,6 @@
       "apiPath": "/api/v1/scene-assets/{id}/preview",
       "relPath": "/scene-assets/{id}/preview",
       "name": "sceneAssetsIdPreview"
-    },
-    {
-      "apiPath": "/api/v1/scene-assets/{id}/review",
-      "relPath": "/scene-assets/{id}/review",
-      "name": "sceneAssetsIdReview"
     },
     {
       "apiPath": "/api/v1/sites",

@@ -75,12 +75,12 @@ export type RouteDeletionResult = components['schemas']['RouteDeletionResult']
 export type RunDetail = components['schemas']['RunDetail']
 export type RunQuestionResponse = components['schemas']['RunQuestionResponse']
 export type RunSummary = components['schemas']['RunSummary']
-export type SceneAssetReviewRequest = components['schemas']['SceneAssetReviewRequest']
 export type SendSmsRequest = components['schemas']['SendSmsRequest']
 export type SendSmsResponse = components['schemas']['SendSmsResponse']
 export type Source = components['schemas']['Source']
 export type StartRunRequest = components['schemas']['StartRunRequest']
 export type StartTaskRequest = components['schemas']['StartTaskRequest']
 export type StepResponse = components['schemas']['StepResponse']
+export type ToolCallResponse = components['schemas']['ToolCallResponse']
 
-// ... 4 more schemas in components.schemas
+// ... 3 more schemas in components.schemas

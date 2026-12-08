@@ -55,7 +55,7 @@ class RobotSceneAssetControllerTests {
 
     String created = mockMvc.perform(upload(key, ply, metadata))
       .andExpect(status().isCreated())
-      .andExpect(jsonPath("$.data.status").value("PENDING_REVIEW"))
+      .andExpect(jsonPath("$.data.status").value("AVAILABLE"))
       .andExpect(jsonPath("$.data.pointCount").value(2))
       .andExpect(jsonPath("$.data.reportedPointCount").value(3))
       .andExpect(jsonPath("$.data.pointCountMismatch").value(true))
@@ -76,14 +76,7 @@ class RobotSceneAssetControllerTests {
       .andExpect(status().isOk()).andExpect(content().string(containsString("zed-medium")));
     mockMvc.perform(get("/api/v1/scene-assets/{id}/preview", sceneId).header("Authorization", bearer(token)))
       .andExpect(status().isOk()).andExpect(content().bytes(binaryPreviewHeader(1, 12)));
-    mockMvc.perform(post("/api/v1/scene-assets/{id}/review", sceneId)
-        .header("Authorization", bearer(token)).contentType(MediaType.APPLICATION_JSON)
-        .content("{\"action\":\"APPROVE\",\"comment\":\"点云范围核验通过\"}"))
-      .andExpect(status().isOk()).andExpect(jsonPath("$.data.status").value("AVAILABLE"));
-    mockMvc.perform(post("/api/v1/scene-assets/{id}/review", sceneId)
-        .header("Authorization", bearer(token)).contentType(MediaType.APPLICATION_JSON)
-        .content("{\"action\":\"REJECT\",\"comment\":\"重复审核\"}"))
-      .andExpect(status().isConflict());
+
   }
 
   private org.springframework.test.web.servlet.RequestBuilder upload(

@@ -51,7 +51,6 @@ export const mapAssets = '/api/v1/map-assets' as const
 export const mapAssetsId = '/api/v1/map-assets/{id}' as const
 export const mapAssetsIdFiles = '/api/v1/map-assets/{id}/files' as const
 export const mapAssetsIdPgm = '/api/v1/map-assets/{id}/pgm' as const
-export const mapAssetsIdReview = '/api/v1/map-assets/{id}/review' as const
 export const mapAssetsIdYaml = '/api/v1/map-assets/{id}/yaml' as const
 export const notifications = '/api/v1/notifications' as const
 export const notificationsReadAll = '/api/v1/notifications/read-all' as const
@@ -89,7 +88,6 @@ export const sceneAssetsId = '/api/v1/scene-assets/{id}' as const
 export const sceneAssetsIdMetadata = '/api/v1/scene-assets/{id}/metadata' as const
 export const sceneAssetsIdModel = '/api/v1/scene-assets/{id}/model' as const
 export const sceneAssetsIdPreview = '/api/v1/scene-assets/{id}/preview' as const
-export const sceneAssetsIdReview = '/api/v1/scene-assets/{id}/review' as const
 export const sites = '/api/v1/sites' as const
 export const sitesAreas = '/api/v1/sites/areas' as const
 export const sitesAreasAreaId = '/api/v1/sites/areas/{areaId}' as const
@@ -178,7 +176,6 @@ export const API_PATHS = {
   mapAssetsId: '/api/v1/map-assets/{id}',
   mapAssetsIdFiles: '/api/v1/map-assets/{id}/files',
   mapAssetsIdPgm: '/api/v1/map-assets/{id}/pgm',
-  mapAssetsIdReview: '/api/v1/map-assets/{id}/review',
   mapAssetsIdYaml: '/api/v1/map-assets/{id}/yaml',
   notifications: '/api/v1/notifications',
   notificationsReadAll: '/api/v1/notifications/read-all',
@@ -216,7 +213,6 @@ export const API_PATHS = {
   sceneAssetsIdMetadata: '/api/v1/scene-assets/{id}/metadata',
   sceneAssetsIdModel: '/api/v1/scene-assets/{id}/model',
   sceneAssetsIdPreview: '/api/v1/scene-assets/{id}/preview',
-  sceneAssetsIdReview: '/api/v1/scene-assets/{id}/review',
   sites: '/api/v1/sites',
   sitesAreas: '/api/v1/sites/areas',
   sitesAreasAreaId: '/api/v1/sites/areas/{areaId}',

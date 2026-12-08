@@ -79,7 +79,7 @@ class PlatformStub:
                     assert b"name=\"yaml\"" in body and b"name=\"pgm\"" in body
                     owner.upload_requests += 1
                     return self.respond_json({"data": {
-                        "id": "map-upload-1", "status": "PENDING_REVIEW",
+                        "id": "map-upload-1", "status": "AVAILABLE",
                         "contentIdentitySha256": owner.upload_identity,
                         "yamlSha256": "a" * 64, "pgmSha256": owner.map_hash,
                     }}, status=201)
@@ -92,7 +92,7 @@ class PlatformStub:
                     assert b'name="model"' in body and b'name="metadata"' in body
                     owner.scene_upload_requests += 1
                     return self.respond_json({"data": {
-                        "id": "scene-upload-1", "status": "PENDING_REVIEW",
+                        "id": "scene-upload-1", "status": "AVAILABLE",
                         "modelSha256": hashlib.sha256(b"ply\nformat ascii 1.0\nelement vertex 0\nend_header\n").hexdigest(),
                         "createdAt": "2026-07-22T00:00:00Z",
                     }}, status=201)

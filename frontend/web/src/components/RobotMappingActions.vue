@@ -4,14 +4,14 @@
     <span>{{ modeLabel }}</span>
     <el-button size="small" :disabled="busy || summary.mode !== 'IDLE'" @click="submit('MAP_START')">开始建图</el-button>
     <el-input v-model="name" size="small" placeholder="地图名称" aria-label="地图名称" maxlength="64" />
-    <el-button size="small" type="primary" :disabled="busy || !summary.ready || !validName || !summary.mode.endsWith('MAPPING')" @click="submit('MAP_SAVE')">保存并送审</el-button>
+    <el-button size="small" type="primary" :disabled="busy || !summary.ready || !validName || !summary.mode.endsWith('MAPPING')" @click="submit('MAP_SAVE')">保存地图</el-button>
     <el-button size="small" :disabled="busy || summary.mode !== 'MANAGED_MAPPING'" @click="submit('MAP_STOP')">结束建图</el-button>
     <template v-if="summary.navigationMap">
       <span>导航地图 · {{ summary.navigationMap.name }}</span>
       <el-button size="small" :disabled="busy || summary.mode !== 'IDLE'" @click="submit('MAP_LOAD')">加载地图并启动导航</el-button>
       <el-button size="small" :disabled="busy || summary.mode !== 'MANAGED_NAVIGATION'" @click="submit('NAV_STOP')">退出导航模式</el-button>
     </template>
-    <router-link v-if="summary.lastOperation?.mapAssetId" to="/robot-map-review">查看建图审核</router-link>
+    <router-link v-if="summary.lastOperation?.mapAssetId" to="/robot-operations?tab=assets">查看地图版本</router-link>
     <small role="status">{{ message || progress }}</small>
   </section>
   <p v-else role="status">{{ loadError || '正在读取车端作业状态…' }}</p>
@@ -43,12 +43,12 @@ const explanations: Record<string, string> = {
 }
 const states: Record<string, string> = {
   RUNNING: '执行中', SUCCEEDED: '已完成', FAILED: '失败', QUEUED: '等待上传',
-  FAILED_RETRYABLE: '上传失败，正在重试', FAILED_FINAL: '上传失败', UPLOADING: '上传中',
+  FAILED_RETRYABLE: '上传失败，正在重试', PENDING: '等待上传', CREDENTIAL_BLOCKED: '上传凭据不可用', FAILED_FINAL: '上传失败', UPLOADING: '上传中',
 }
 const progress = computed(() => {
   const op = summary.value?.lastOperation
   if (!op) return ''
-  if (op.mapAssetId) return '已送审 · ' + op.mapAssetId
+  if (op.mapAssetId) return '平台可用 · ' + op.mapAssetId
   return [op.savedLocally ? '车端已保存' : '', states[op.state] || op.state, explanations[op.reason] || op.reason].filter(Boolean).join(' · ')
 })
 watch(() => props.robotId, (id, _, onCleanup) => {

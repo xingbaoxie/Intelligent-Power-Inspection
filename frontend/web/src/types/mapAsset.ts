@@ -8,9 +8,6 @@ export interface MapAsset {
   sourceBridgeRobotId?: string | null
   uploadIdempotencyKey?: string | null
   capturedAt?: string | null
-  reviewedBy?: string | null
-  reviewedAt?: string | null
-  reviewComment?: string | null
   yamlName: string
   pgmName: string
   image: string
@@ -33,7 +30,7 @@ export interface MapAsset {
   updatedAt: string
 }
 
-export type MapAssetStatus = 'PENDING_REVIEW' | 'AVAILABLE' | 'REJECTED'
+export type MapAssetStatus = 'AVAILABLE'
 export type MapAssetSource = 'USER' | 'ROBOT'
 
 export interface MapAssetQuery {
@@ -42,10 +39,6 @@ export interface MapAssetQuery {
   siteId?: string
 }
 
-export interface MapAssetReviewInput {
-  action: 'APPROVE' | 'REJECT'
-  comment?: string
-}
 
 export interface MapAssetUploadInput {
   yamlText: string

@@ -33,7 +33,6 @@ import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
-import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -61,17 +60,14 @@ public class MapAssetService {
   private final long maxYamlBytes;
   private final long maxPgmBytes;
   private final Duration processingTimeout;
-  private final int rejectedRetentionDays;
   private final ConcurrentMap<String, Object> uploadLocks = new ConcurrentHashMap<>();
-  private final ConcurrentMap<String, Object> reviewLocks = new ConcurrentHashMap<>();
 
   public MapAssetService(DataStoreService dataStore, RouteRevisionRepository routeRevisionRepository,
       RouteDraftRepository routeDraftRepository, RobotMapUploadRepository robotMapUploadRepository,
       SimpMessagingTemplate messagingTemplate,
       @Value("${app.map-assets.max-yaml-bytes:1048576}") long maxYamlBytes,
       @Value("${app.map-assets.max-pgm-bytes:104857600}") long maxPgmBytes,
-      @Value("${app.map-assets.processing-timeout-seconds:300}") long processingTimeoutSeconds,
-      @Value("${app.map-assets.rejected-retention-days:30}") int rejectedRetentionDays) {
+      @Value("${app.map-assets.processing-timeout-seconds:300}") long processingTimeoutSeconds) {
     this.dataStore = dataStore;
     this.routeRevisionRepository = routeRevisionRepository;
     this.routeDraftRepository = routeDraftRepository;
@@ -80,7 +76,6 @@ public class MapAssetService {
     this.maxYamlBytes = maxYamlBytes;
     this.maxPgmBytes = maxPgmBytes;
     this.processingTimeout = Duration.ofSeconds(Math.max(1, processingTimeoutSeconds));
-    this.rejectedRetentionDays = Math.max(1, rejectedRetentionDays);
   }
 
   public Map<String, Object> create(String siteId, MultipartFile yaml, MultipartFile pgm) throws IOException {
@@ -133,7 +128,7 @@ public class MapAssetService {
         try {
           asset = repairing
             ? repairAsset(repairAssetId, siteId, robotId, yaml, pgm, prepared)
-            : createAsset(siteId, yaml, pgm, prepared, "PENDING_REVIEW", "ROBOT",
+            : createAsset(siteId, yaml, pgm, prepared, "AVAILABLE", "ROBOT",
               robotId, bridgeRobotId, normalizedKey, capturedAt);
           upload.setMapAssetId(String.valueOf(asset.get("id")));
           upload.setStatus("SUCCEEDED");
@@ -227,9 +222,6 @@ public class MapAssetService {
       metadata.put("sourceBridgeRobotId", sourceBridgeRobotId);
       metadata.put("uploadIdempotencyKey", idempotencyKey);
       metadata.put("capturedAt", capturedAt == null ? null : capturedAt.toString());
-      metadata.put("reviewedBy", null);
-      metadata.put("reviewedAt", null);
-      metadata.put("reviewComment", null);
       metadata.putAll(fileMetadata(yaml, pgm, prepared, pgmSha256));
       metadata.put("createdAt", now);
       metadata.put("updatedAt", now);
@@ -272,50 +264,6 @@ public class MapAssetService {
       .toList();
   }
 
-  public Map<String, Object> review(String id, String action, String comment, String reviewerId) {
-    String normalizedAction = requiredText(action, "审核动作不能为空").toUpperCase(Locale.ROOT);
-    if (!List.of("APPROVE", "REJECT").contains(normalizedAction)) {
-      throw ApiException.badRequest("审核动作只能是 APPROVE 或 REJECT");
-    }
-    String normalizedComment = comment == null ? null : comment.trim();
-    if ("REJECT".equals(normalizedAction) && (normalizedComment == null || normalizedComment.isBlank())) {
-      throw ApiException.badRequest("驳回时必须填写审核意见");
-    }
-    Object lock = reviewLocks.computeIfAbsent(id, ignored -> new Object());
-    try {
-      synchronized (lock) {
-        Map<String, Object> asset = getForManagement(id);
-        if (!"ROBOT".equals(String.valueOf(asset.get("source")))) {
-          throw ApiException.badRequest("仅机器人建图资产需要审核");
-        }
-        if (!"PENDING_REVIEW".equals(String.valueOf(asset.get("status")))) {
-          throw ApiException.conflict("地图资产已经完成审核，不能重复审核");
-        }
-        if ("APPROVE".equals(normalizedAction)) verifyStoredFiles(id, asset);
-        String now = Instant.now().toString();
-        Map<String, Object> patch = new LinkedHashMap<>();
-        patch.put("status", "APPROVE".equals(normalizedAction) ? "AVAILABLE" : "REJECTED");
-        patch.put("reviewedBy", reviewerId);
-        patch.put("reviewedAt", now);
-        patch.put("reviewComment", normalizedComment);
-        patch.put("updatedAt", now);
-        Map<String, Object> reviewed = dataStore.patch(DataCategory.MAP_ASSET, id, patch);
-        if ("REJECT".equals(normalizedAction)) {
-          try {
-            deleteAssetFiles(id);
-          } catch (IOException ex) {
-            log.error("Rejected map file cleanup failed assetId={}", id, ex);
-          }
-        }
-        log.info("Map asset reviewed assetId={} action={} reviewerId={} filesRetained={}", id,
-          normalizedAction, reviewerId, "APPROVE".equals(normalizedAction));
-        publishChange(ResourceChangeEvent.updated("mapAsset", id));
-        return managementView(reviewed);
-      }
-    } finally {
-      reviewLocks.remove(id, lock);
-    }
-  }
 
   public Path yamlPath(String id) {
     get(id);
@@ -356,34 +304,10 @@ public class MapAssetService {
     publishChange(ResourceChangeEvent.deleted("mapAsset", id));
   }
 
-  @Scheduled(cron = "${app.map-assets.rejected-cleanup-cron:0 30 3 * * *}")
-  public void cleanupRejectedAssets() {
-    Instant cutoff = Instant.now().minus(Duration.ofDays(rejectedRetentionDays));
-    for (Map<String, Object> asset : dataStore.list(DataCategory.MAP_ASSET)) {
-      if (!"REJECTED".equals(String.valueOf(asset.get("status")))) continue;
-      Instant reviewedAt = parseInstant(asset.get("reviewedAt"));
-      if (reviewedAt == null || reviewedAt.isAfter(cutoff)) continue;
-      String id = String.valueOf(asset.get("id"));
-      if (isReferenced(id)) {
-        log.error("Rejected map cleanup skipped referenced assetId={}", id);
-        continue;
-      }
-      try {
-        deleteAssetFiles(id);
-        robotMapUploadRepository.deleteByMapAssetId(id);
-        dataStore.delete(DataCategory.MAP_ASSET, id);
-        log.info("Rejected map metadata purged assetId={} reviewedAt={}", id, reviewedAt);
-        publishChange(ResourceChangeEvent.deleted("mapAsset", id));
-      } catch (IOException | RuntimeException ex) {
-        log.error("Rejected map cleanup failed assetId={}", id, ex);
-      }
-    }
-  }
-
   private Map<String, Object> repairAsset(String id, String siteId, String robotId,
       MultipartFile yaml, MultipartFile pgm, PreparedUpload prepared) throws IOException {
     Map<String, Object> current = getForManagement(id);
-    if (!"PENDING_REVIEW".equals(String.valueOf(current.get("status")))) return current;
+    if (!"AVAILABLE".equals(String.valueOf(current.get("status")))) return current;
     if (!"ROBOT".equals(String.valueOf(current.get("source")))
         || !siteId.equals(String.valueOf(current.get("siteId")))
         || !robotId.equals(String.valueOf(current.get("sourceRobotId")))) {
@@ -582,22 +506,6 @@ public class MapAssetService {
     return Files.isRegularFile(directory.resolve(YAML_FILE)) && Files.isRegularFile(directory.resolve(PGM_FILE));
   }
 
-  private void verifyStoredFiles(String id, Map<String, Object> asset) {
-    if (!storedFilesReady(id)) {
-      throw ApiException.conflict("地图资产文件不完整，无法通过审核；可使用原 Idempotency-Key 重试修复");
-    }
-    try (InputStream yamlInput = Files.newInputStream(regularAssetFile(id, YAML_FILE));
-         InputStream pgmInput = Files.newInputStream(regularAssetFile(id, PGM_FILE))) {
-      String yamlSha256 = digest(yamlInput);
-      String pgmSha256 = digest(pgmInput);
-      if (!yamlSha256.equals(String.valueOf(asset.get("yamlSha256")))
-          || !pgmSha256.equals(String.valueOf(asset.get("pgmSha256")))) {
-        throw ApiException.conflict("地图资产文件校验失败，无法通过审核，请重新上传");
-      }
-    } catch (IOException ex) {
-      throw ApiException.conflict("地图资产文件读取失败，无法通过审核，请重新上传");
-    }
-  }
 
   private Path resolveAssetDirectory(String name) {
     Path path = ROOT.resolve(name).normalize();
@@ -839,18 +747,10 @@ public class MapAssetService {
   }
 
   private boolean isRepairable(Map<String, Object> asset) {
-    return "PENDING_REVIEW".equals(String.valueOf(asset.get("status")))
+    return "AVAILABLE".equals(String.valueOf(asset.get("status")))
       && Boolean.FALSE.equals(asset.get("filesReady"));
   }
 
-  private Instant parseInstant(Object value) {
-    if (value == null) return null;
-    try {
-      return Instant.parse(value.toString());
-    } catch (RuntimeException ex) {
-      return null;
-    }
-  }
 
   private String keyFingerprint(String key) {
     return key == null ? "none" : shortHash(sha256(key.getBytes(StandardCharsets.UTF_8)));

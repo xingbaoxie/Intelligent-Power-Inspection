@@ -51,7 +51,6 @@ const mapAssets = '/api/v1/map-assets'
 const mapAssetsId = '/api/v1/map-assets/{id}'
 const mapAssetsIdFiles = '/api/v1/map-assets/{id}/files'
 const mapAssetsIdPgm = '/api/v1/map-assets/{id}/pgm'
-const mapAssetsIdReview = '/api/v1/map-assets/{id}/review'
 const mapAssetsIdYaml = '/api/v1/map-assets/{id}/yaml'
 const notifications = '/api/v1/notifications'
 const notificationsReadAll = '/api/v1/notifications/read-all'
@@ -89,7 +88,6 @@ const sceneAssetsId = '/api/v1/scene-assets/{id}'
 const sceneAssetsIdMetadata = '/api/v1/scene-assets/{id}/metadata'
 const sceneAssetsIdModel = '/api/v1/scene-assets/{id}/model'
 const sceneAssetsIdPreview = '/api/v1/scene-assets/{id}/preview'
-const sceneAssetsIdReview = '/api/v1/scene-assets/{id}/review'
 const sites = '/api/v1/sites'
 const sitesAreas = '/api/v1/sites/areas'
 const sitesAreasAreaId = '/api/v1/sites/areas/{areaId}'
@@ -182,7 +180,6 @@ module.exports = {
   mapAssetsId,
   mapAssetsIdFiles,
   mapAssetsIdPgm,
-  mapAssetsIdReview,
   mapAssetsIdYaml,
   notifications,
   notificationsReadAll,
@@ -220,7 +217,6 @@ module.exports = {
   sceneAssetsIdMetadata,
   sceneAssetsIdModel,
   sceneAssetsIdPreview,
-  sceneAssetsIdReview,
   sites,
   sitesAreas,
   sitesAreasAreaId,
@@ -308,7 +304,6 @@ module.exports = {
     mapAssetsId: '/api/v1/map-assets/{id}',
     mapAssetsIdFiles: '/api/v1/map-assets/{id}/files',
     mapAssetsIdPgm: '/api/v1/map-assets/{id}/pgm',
-    mapAssetsIdReview: '/api/v1/map-assets/{id}/review',
     mapAssetsIdYaml: '/api/v1/map-assets/{id}/yaml',
     notifications: '/api/v1/notifications',
     notificationsReadAll: '/api/v1/notifications/read-all',
@@ -346,7 +341,6 @@ module.exports = {
     sceneAssetsIdMetadata: '/api/v1/scene-assets/{id}/metadata',
     sceneAssetsIdModel: '/api/v1/scene-assets/{id}/model',
     sceneAssetsIdPreview: '/api/v1/scene-assets/{id}/preview',
-    sceneAssetsIdReview: '/api/v1/scene-assets/{id}/review',
     sites: '/api/v1/sites',
     sitesAreas: '/api/v1/sites/areas',
     sitesAreasAreaId: '/api/v1/sites/areas/{areaId}',

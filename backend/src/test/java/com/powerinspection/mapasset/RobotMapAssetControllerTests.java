@@ -84,11 +84,11 @@ class RobotMapAssetControllerTests {
   }
 
   @Test
-  void validUploadCreatesPendingRobotMetadataAndSupportsIdempotency() throws Exception {
+  void validUploadCreatesAvailableRobotMetadataAndSupportsIdempotency() throws Exception {
     String key = key();
     String response = mockMvc.perform(upload(key, "robot-001").header("Authorization", BRIDGE_AUTH))
       .andExpect(status().isCreated())
-      .andExpect(jsonPath("$.data.status").value("PENDING_REVIEW"))
+      .andExpect(jsonPath("$.data.status").value("AVAILABLE"))
       .andExpect(jsonPath("$.data.source").value("ROBOT"))
       .andExpect(jsonPath("$.data.sourceRobotId").value("robot_001"))
       .andExpect(jsonPath("$.data.sourceBridgeRobotId").value("robot-001"))
@@ -109,7 +109,7 @@ class RobotMapAssetControllerTests {
     mockMvc.perform(get("/api/v1/map-assets/{id}/yaml", mapId).header("Authorization", bearer(token)))
       .andExpect(status().isOk());
     mockMvc.perform(get("/api/v1/map-assets/{id}", mapId).header("Authorization", BRIDGE_AUTH))
-      .andExpect(status().isNotFound());
+      .andExpect(status().isOk());
 
     mockMvc.perform(upload(key, "robot-001").header("Authorization", BRIDGE_AUTH))
       .andExpect(status().isOk())
@@ -127,7 +127,7 @@ class RobotMapAssetControllerTests {
   }
 
   @Test
-  void sameUploadIntentRepairsMissingPendingFilesWithoutCreatingAnotherAsset() throws Exception {
+  void sameUploadIntentRepairsMissingFilesWithoutCreatingAnotherAsset() throws Exception {
     String key = key();
     String mapId = uploadMap(key);
     String originalYamlSha256 = String.valueOf(
@@ -142,7 +142,7 @@ class RobotMapAssetControllerTests {
         .header("Authorization", BRIDGE_AUTH))
       .andExpect(status().isOk())
       .andExpect(jsonPath("$.data.id").value(mapId))
-      .andExpect(jsonPath("$.data.status").value("PENDING_REVIEW"))
+      .andExpect(jsonPath("$.data.status").value("AVAILABLE"))
       .andExpect(jsonPath("$.data.filesReady").value(true))
       .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
 
@@ -154,10 +154,6 @@ class RobotMapAssetControllerTests {
       .findByRobotIdAndIdempotencyKey("robot_001", key).orElseThrow().getStatus());
 
     String token = login("dispatcher", "Disp@123");
-    mockMvc.perform(post("/api/v1/map-assets/{id}/review", mapId).header("Authorization", bearer(token))
-        .contentType(MediaType.APPLICATION_JSON).content(json("action", "APPROVE")))
-      .andExpect(status().isOk())
-      .andExpect(jsonPath("$.data.status").value("AVAILABLE"));
   }
 
   @Test
@@ -185,12 +181,12 @@ class RobotMapAssetControllerTests {
   }
 
   @Test
-  void missingMapFilesAreVisibleToReviewersAndCannotBeApproved() throws Exception {
+  void missingMapFilesAreMarkedUnavailableForUse() throws Exception {
     String mapId = "map_missing_files_" + suffix();
     dataStore.upsert(DataCategory.MAP_ASSET, new LinkedHashMap<>(Map.of(
       "id", mapId,
       "siteId", "site_001",
-      "status", "PENDING_REVIEW",
+      "status", "AVAILABLE",
       "source", "ROBOT",
       "yamlSha256", "a".repeat(64),
       "pgmSha256", "b".repeat(64)
@@ -200,10 +196,6 @@ class RobotMapAssetControllerTests {
     mockMvc.perform(get("/api/v1/map-assets/{id}", mapId).header("Authorization", bearer(token)))
       .andExpect(status().isOk())
       .andExpect(jsonPath("$.data.filesReady").value(false));
-    mockMvc.perform(post("/api/v1/map-assets/{id}/review", mapId).header("Authorization", bearer(token))
-        .contentType(MediaType.APPLICATION_JSON).content(json("action", "APPROVE")))
-      .andExpect(status().isConflict())
-      .andExpect(jsonPath("$.message").value("地图资产文件不完整，无法通过审核；可使用原 Idempotency-Key 重试修复"));
   }
 
   @Test
@@ -262,87 +254,32 @@ class RobotMapAssetControllerTests {
       Instant.parse("2026-07-17T00:00:00Z"), yaml(), pgm());
 
     assertTrue(recovered.created());
-    assertEquals("PENDING_REVIEW", recovered.asset().get("status"));
+    assertEquals("AVAILABLE", recovered.asset().get("status"));
     assertEquals("SUCCEEDED", robotMapUploadRepository
       .findByRobotIdAndIdempotencyKey("robot_001", staleKey).orElseThrow().getStatus());
   }
 
   @Test
-  void rejectionPurgesFilesAndNewUploadIntentCreatesNewPendingAsset() throws Exception {
-    String originalKey = key();
-    String rejectedId = uploadMap(originalKey);
-    String token = login("dispatcher", "Disp@123");
-    mockMvc.perform(post("/api/v1/map-assets/{id}/review", rejectedId).header("Authorization", bearer(token))
-        .contentType(MediaType.APPLICATION_JSON).content(json("action", "REJECT", "comment", "地图质量不合格")))
-      .andExpect(status().isOk())
-      .andExpect(jsonPath("$.data.status").value("REJECTED"))
-      .andExpect(jsonPath("$.data.filesReady").value(false));
-
-    mockMvc.perform(upload(originalKey, "robot-001").header("Authorization", BRIDGE_AUTH))
-      .andExpect(status().isOk())
-      .andExpect(jsonPath("$.data.id").value(rejectedId))
-      .andExpect(jsonPath("$.data.status").value("REJECTED"));
-
-    String replacementId = uploadMap(key());
-    assertNotEquals(rejectedId, replacementId);
-    assertEquals("PENDING_REVIEW", dataStore.get(DataCategory.MAP_ASSET, replacementId).get("status"));
-
-    dataStore.patch(DataCategory.MAP_ASSET, rejectedId,
-      Map.of("reviewedAt", Instant.now().minus(31, ChronoUnit.DAYS).toString()));
-    mapAssetService.cleanupRejectedAssets();
-    assertNull(dataStore.find(DataCategory.MAP_ASSET, rejectedId));
-    assertTrue(robotMapUploadRepository.findByRobotIdAndIdempotencyKey("robot_001", originalKey).isEmpty());
-  }
-
-  @Test
-  void reviewControlsRouteAvailabilityAndDoesNotMutateExistingRouteOrDeployment() throws Exception {
+  void newMapIsImmediatelySelectableAndAnotherUploadPreservesPublishedReferences() throws Exception {
     String token = login("dispatcher", "Disp@123");
     String approvedMapId = uploadMap(key());
     String routeId = "route_robot_map_" + suffix();
     mockMvc.perform(post("/api/v1/routes").header("Authorization", bearer(token))
-        .contentType(MediaType.APPLICATION_JSON).content(json("id", routeId, "siteId", "site_001", "name", "审核测试路线")))
+        .contentType(MediaType.APPLICATION_JSON).content(json("id", routeId, "siteId", "site_001", "name", "地图版本测试")))
       .andExpect(status().isOk());
-
-    mockMvc.perform(patch("/api/v1/routes/{id}", routeId).header("Authorization", bearer(token))
-        .contentType(MediaType.APPLICATION_JSON).content(json("mapId", approvedMapId)))
-      .andExpect(status().isNotFound());
-
-    mockMvc.perform(post("/api/v1/map-assets/{id}/review", approvedMapId).header("Authorization", bearer(token))
-        .contentType(MediaType.APPLICATION_JSON).content(json("action", "APPROVE", "comment", "地图校验通过")))
-      .andExpect(status().isOk()).andExpect(jsonPath("$.data.status").value("AVAILABLE"));
     mockMvc.perform(patch("/api/v1/routes/{id}", routeId).header("Authorization", bearer(token))
         .contentType(MediaType.APPLICATION_JSON).content(json("mapId", approvedMapId)))
       .andExpect(status().isOk());
-    mockMvc.perform(post("/api/v1/map-assets/{id}/review", approvedMapId).header("Authorization", bearer(token))
-        .contentType(MediaType.APPLICATION_JSON).content(json("action", "APPROVE")))
-      .andExpect(status().isConflict());
-
     RouteRevisionEntity revision = revision(routeId, approvedMapId);
     revisionRepository.saveAndFlush(revision);
     RouteDeploymentEntity deployment = deployment(revision.getId());
     deploymentRepository.saveAndFlush(deployment);
 
-    String rejectedMapId = uploadMap(key());
-    mockMvc.perform(post("/api/v1/map-assets/{id}/review", rejectedMapId).header("Authorization", bearer(token))
-        .contentType(MediaType.APPLICATION_JSON).content(json("action", "REJECT", "comment", "")))
-      .andExpect(status().isBadRequest());
-    mockMvc.perform(post("/api/v1/map-assets/{id}/review", rejectedMapId).header("Authorization", bearer(token))
-        .contentType(MediaType.APPLICATION_JSON).content(json("action", "REJECT", "comment", "边界与现场不一致")))
-      .andExpect(status().isOk()).andExpect(jsonPath("$.data.status").value("REJECTED"));
-    mockMvc.perform(patch("/api/v1/routes/{id}", routeId).header("Authorization", bearer(token))
-        .contentType(MediaType.APPLICATION_JSON).content(json("mapId", rejectedMapId)))
-      .andExpect(status().isNotFound());
-
-    mockMvc.perform(get("/api/v1/map-assets").queryParam("source", "ROBOT").queryParam("status", "REJECTED")
-        .queryParam("siteId", "site_001").header("Authorization", bearer(token)))
-      .andExpect(status().isOk()).andExpect(jsonPath("$.data[?(@.id == '%s')]", rejectedMapId).exists());
-
+    assertNotEquals(approvedMapId, uploadMap(key()));
     mockMvc.perform(get("/api/v1/routes/{id}", routeId).header("Authorization", bearer(token)))
       .andExpect(status().isOk()).andExpect(jsonPath("$.data.mapId").value(approvedMapId));
     assertEquals(approvedMapId, revisionRepository.findById(revision.getId()).orElseThrow().getMapAssetId());
     assertEquals("READY_FOR_ROBOT", deploymentRepository.findById(deployment.getId()).orElseThrow().getState());
-    assertFalse(dataStore.list(DataCategory.MAP_ASSET).stream()
-      .filter(asset -> "ROBOT".equals(asset.get("source")) && "REJECTED".equals(asset.get("status"))).toList().isEmpty());
   }
 
   private org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder upload(String key, String bridgeRobotId) {

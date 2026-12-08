@@ -1139,46 +1139,6 @@
         }
       }
     },
-    "/api/v1/scene-assets/{id}/review": {
-      "post": {
-        "tags": [
-          "scene-asset-controller"
-        ],
-        "operationId": "review",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SceneAssetReviewRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiResponseMapStringObject"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/v1/routes": {
       "get": {
         "tags": [
@@ -1784,49 +1744,6 @@
               }
             }
           }
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiResponseMapStringObject"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/map-assets/{id}/review": {
-      "post": {
-        "tags": [
-          "map-asset-controller"
-        ],
-        "operationId": "review_1",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "additionalProperties": {
-                  "type": "object"
-                }
-              }
-            }
-          },
-          "required": true
         },
         "responses": {
           "200": {
@@ -5928,17 +5845,6 @@
               "REMOTE_IMMEDIATE",
               "LOCAL_CONFIRM"
             ]
-          }
-        }
-      },
-      "SceneAssetReviewRequest": {
-        "type": "object",
-        "properties": {
-          "action": {
-            "type": "string"
-          },
-          "comment": {
-            "type": "string"
           }
         }
       },

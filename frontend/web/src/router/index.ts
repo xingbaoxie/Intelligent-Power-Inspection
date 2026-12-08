@@ -90,7 +90,7 @@ const router = createRouter({
           path: 'robot-operations',
           name: 'RobotOperations',
           component: () => import('@/views/RobotOperations.vue'),
-          meta: { title: '建图与定位', requiresAuth: true, permission: 'robot:manage', breadcrumbs: [{ label: '巡检作业' }, { label: '建图与定位' }] },
+          meta: { title: '建图管理', requiresAuth: true, breadcrumbs: [{ label: '巡检作业' }, { label: '建图管理' }] },
         },
         {
           path: 'routes',
@@ -115,18 +115,6 @@ const router = createRouter({
           name: 'Robots',
           component: () => import('@/views/RobotManage.vue'),
           meta: { title: '机器人管理', requiresAuth: true, permission: 'robot:manage', breadcrumbs: [{ label: '资产感知' }, { label: '机器人管理' }] },
-        },
-        {
-          path: 'robot-map-review',
-          name: 'RobotMapReview',
-          component: () => import('@/views/MapReviewCenter.vue'),
-          meta: { title: '建图审核中心', requiresAuth: true, supportsFocusMode: true, breadcrumbs: [{ label: '巡检业务' }, { label: '建图审核中心' }] },
-        },
-        {
-          path: 'robot-scene-review',
-          name: 'RobotSceneReview',
-          redirect: { path: '/robot-map-review', query: { type: 'scene' } },
-          meta: { title: '建图审核中心', requiresAuth: true },
         },
         {
           path: 'robots/status',

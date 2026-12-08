@@ -11,7 +11,7 @@ export function buildMapAssetQuery(query: MapAssetQuery = {}) {
 
 /** 前端再做一次可用性收敛，避免非 AVAILABLE 资产进入路线地图选择器。 */
 export function availableMapAssets(assets: MapAsset[], siteId?: string) {
-  return assets.filter(asset => asset.status === 'AVAILABLE' && (!siteId || asset.siteId === siteId))
+  return assets.filter(asset => asset.status === 'AVAILABLE' && asset.filesReady !== false && (!siteId || asset.siteId === siteId))
 }
 
 export function shortMapHash(value?: string | null) {

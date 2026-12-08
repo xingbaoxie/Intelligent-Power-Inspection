@@ -25,7 +25,6 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RequestHeader;
@@ -124,13 +123,6 @@ public class MapAssetController {
     return fileResponse(path, String.valueOf(asset.get("pgmName")), String.valueOf(asset.get("pgmSha256")), PGM_MEDIA_TYPE);
   }
 
-  @PostMapping("/{id}/review")
-  public ApiResponse<Map<String, Object>> review(@PathVariable String id, @RequestBody Map<String, Object> body) {
-    var user = currentUser.get();
-    permissionService.require(user, Permission.ROUTE_EDIT);
-    return ApiResponse.ok(mapAssetService.review(id, text(body.get("action")), text(body.get("comment")), user.getId()));
-  }
-
   @DeleteMapping("/{id}")
   public ApiResponse<Void> delete(@PathVariable String id) throws IOException {
     permissionService.require(currentUser.get(), Permission.ROUTE_EDIT);
@@ -179,7 +171,4 @@ public class MapAssetController {
     return bridgeRequest;
   }
 
-  private String text(Object value) {
-    return value == null ? null : value.toString();
-  }
 }

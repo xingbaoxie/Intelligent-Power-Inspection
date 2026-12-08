@@ -16,7 +16,7 @@
     </div>
     <div v-else-if="!mapReady" class="map-empty">
       <span>暂无二维建图数据</span>
-      <small>请先为当前路线关联已审核的 ROS 栅格地图</small>
+      <small>请先为当前路线关联可用的 ROS 栅格地图</small>
     </div>
 
     <div v-if="mapReady && !compact" class="map-legend" aria-label="地图图例">

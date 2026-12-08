@@ -1,4 +1,4 @@
-export type SceneAssetStatus = 'PROCESSING' | 'PENDING_REVIEW' | 'AVAILABLE' | 'REJECTED' | 'FAILED' | 'DELETED'
+export type SceneAssetStatus = 'PROCESSING' | 'AVAILABLE' | 'FAILED' | 'DELETED'
 export type SceneAssetKind = 'POINT_CLOUD' | 'MESH'
 export type SceneAssetFormat = 'PLY' | 'OBJ' | 'GLB'
 
@@ -28,9 +28,6 @@ export interface SceneAsset {
   reconstructedAt: string
   createdAt: string
   updatedAt: string
-  reviewedBy?: string | null
-  reviewedAt?: string | null
-  reviewComment?: string | null
   filesReady: boolean
   previewReady: boolean
   previewSha256?: string | null
@@ -47,9 +44,4 @@ export interface SceneAssetQuery {
   siteId?: string
   robotId?: string
   assetKind?: SceneAssetKind
-}
-
-export interface SceneAssetReviewInput {
-  action: 'APPROVE' | 'REJECT'
-  comment?: string
 }

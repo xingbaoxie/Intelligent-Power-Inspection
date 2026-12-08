@@ -55,7 +55,6 @@ public class SceneAssetService {
   private final Duration processingTimeout;
   private final Duration stagingTimeout;
   private final ConcurrentMap<String, Object> uploadLocks = new ConcurrentHashMap<>();
-  private final ConcurrentMap<String, Object> reviewLocks = new ConcurrentHashMap<>();
   private final ConcurrentMap<String, Object> previewLocks = new ConcurrentHashMap<>();
 
   public SceneAssetService(SceneAssetRepository assetRepository, RobotSceneUploadRepository uploadRepository,
@@ -151,41 +150,6 @@ public class SceneAssetService {
     return toView(requireAsset(id));
   }
 
-  public Map<String, Object> review(String id, SceneAssetReviewRequest request, String reviewerId) {
-    String action = required(request == null ? null : request.action(), "审核动作不能为空", 16)
-      .toUpperCase(Locale.ROOT);
-    if (!List.of("APPROVE", "REJECT").contains(action)) {
-      throw ApiException.badRequest("审核动作只能是 APPROVE 或 REJECT");
-    }
-    String comment = normalize(request == null ? null : request.comment());
-    if ("REJECT".equals(action) && comment == null) throw ApiException.badRequest("驳回时必须填写审核意见");
-    if (comment != null && comment.length() > 1000) throw ApiException.badRequest("审核意见不能超过 1000 个字符");
-    Object lock = reviewLocks.computeIfAbsent(id, ignored -> new Object());
-    try {
-      synchronized (lock) {
-        SceneAssetEntity asset = requireAsset(id);
-        if (!"PENDING_REVIEW".equals(asset.status)) throw ApiException.conflict("三维资产已经完成审核，不能重复审核");
-        if ("APPROVE".equals(action)) verifyStoredFiles(asset);
-        String now = Instant.now().toString();
-        asset.status = "APPROVE".equals(action) ? "AVAILABLE" : "REJECTED";
-        asset.reviewedBy = reviewerId;
-        asset.reviewedAt = now;
-        asset.reviewComment = comment;
-        asset.updatedAt = now;
-        if ("REJECT".equals(action)) {
-          deleteDirectoryQuietly(assetDirectory(id));
-          asset.filesReady = false;
-          asset.storageKey = null;
-          asset.previewStorageKey = null;
-        }
-        asset = assetRepository.saveAndFlush(asset);
-        publish(ResourceChangeEvent.updated("sceneAsset", id));
-        return toView(asset);
-      }
-    } finally {
-      reviewLocks.remove(id, lock);
-    }
-  }
 
   public Path modelPath(String id) {
     SceneAssetEntity asset = requireReadableAsset(id);
@@ -333,7 +297,7 @@ public class SceneAssetService {
       SceneAssetEntity asset = new SceneAssetEntity();
       asset.id = id;
       asset.siteId = siteId;
-      asset.status = "PENDING_REVIEW";
+      asset.status = "AVAILABLE";
       asset.source = "ROBOT";
       asset.sourceRobotId = robotId;
       asset.sourceBridgeRobotId = bridgeRobotId;
@@ -422,9 +386,6 @@ public class SceneAssetService {
     view.put("reconstructedAt", asset.reconstructedAt);
     view.put("createdAt", asset.createdAt);
     view.put("updatedAt", asset.updatedAt);
-    view.put("reviewedBy", asset.reviewedBy);
-    view.put("reviewedAt", asset.reviewedAt);
-    view.put("reviewComment", asset.reviewComment);
     view.put("filesReady", filesReady);
     boolean previewReady = filesReady && Files.isRegularFile(assetDirectory(asset.id).resolve(PREVIEW_FILE));
     view.put("previewReady", previewReady);
@@ -443,29 +404,12 @@ public class SceneAssetService {
 
   private SceneAssetEntity requireReadableAsset(String id) {
     SceneAssetEntity asset = requireAsset(id);
-    if (!asset.filesReady || "REJECTED".equals(asset.status) || "DELETED".equals(asset.status)) {
+    if (!asset.filesReady || "DELETED".equals(asset.status)) {
       throw ApiException.notFound("三维场景文件不可用");
     }
     return asset;
   }
 
-  private void verifyStoredFiles(SceneAssetEntity asset) {
-    Path model = regularFile(assetDirectory(asset.id).resolve(MODEL_FILE));
-    Path metadata = regularFile(assetDirectory(asset.id).resolve(METADATA_FILE));
-    try (InputStream modelInput = Files.newInputStream(model); InputStream metadataInput = Files.newInputStream(metadata)) {
-      if (!asset.modelSha256.equals(digest(modelInput)) || !asset.metadataSha256.equals(digest(metadataInput))) {
-        throw ApiException.conflict("三维场景文件校验失败，不能通过审核");
-      }
-      if (asset.previewSha256 != null) {
-        Path preview = regularFile(assetDirectory(asset.id).resolve(PREVIEW_FILE));
-        try (InputStream previewInput = Files.newInputStream(preview)) {
-          if (!asset.previewSha256.equals(digest(previewInput))) throw ApiException.conflict("点云预览文件校验失败");
-        }
-      }
-    } catch (IOException ex) {
-      throw ApiException.conflict("三维场景文件缺失，不能通过审核");
-    }
-  }
 
   private PlyHeader parsePlyHeader(MultipartFile model) throws IOException {
     try (InputStream input = model.getInputStream()) {

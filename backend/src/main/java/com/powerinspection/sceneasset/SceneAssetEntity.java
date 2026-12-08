@@ -33,9 +33,6 @@ public class SceneAssetEntity {
   @Column(name = "reconstructed_at", nullable = false, length = 40) String reconstructedAt;
   @Column(name = "created_at", nullable = false, length = 40) String createdAt;
   @Column(name = "updated_at", nullable = false, length = 40) String updatedAt;
-  @Column(name = "reviewed_by", length = 100) String reviewedBy;
-  @Column(name = "reviewed_at", length = 40) String reviewedAt;
-  @Column(name = "review_comment", length = 1000) String reviewComment;
   @Column(name = "storage_key", length = 500) String storageKey;
   @Column(name = "preview_storage_key", length = 500) String previewStorageKey;
   @Column(name = "preview_sha256", length = 64) String previewSha256;

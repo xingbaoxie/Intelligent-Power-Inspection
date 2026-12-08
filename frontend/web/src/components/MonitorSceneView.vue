@@ -29,7 +29,7 @@
       </template>
       <template v-else-if="!loading">
         <strong>暂无可用三维场景</strong>
-        <span>当前站点尚无已审核且文件完整的点云资产</span>
+        <span>当前站点尚无可用且文件完整的点云资产</span>
       </template>
     </div>
 

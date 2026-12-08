@@ -20,8 +20,9 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { http } from '@/api/http'
-interface Operation { opId: string; state: string; reason: string; mapAssetId: string; savedLocally: boolean }
+interface Operation { kind: string; opId: string; state: string; reason: string; mapAssetId: string; savedLocally: boolean }
 interface Summary { mode: string; sessionId: string; ready: boolean; navigationMap?: { assetId: string; name: string }; lastOperation: Operation | null }
+type PoseRequest = { sessionId: string; revision: string; x: number; y: number; yaw: number }
 const props = defineProps<{ robotId: string }>()
 const name = ref('')
 const summary = ref<Summary>()
@@ -39,6 +40,10 @@ const explanations: Record<string, string> = {
   SESSION_CHANGED: '设备会话已切换，请刷新状态', BASE_PARTIALLY_ACTIVE: '驱动仅部分运行，请先检查车端',
   BASE_NOT_READY: '缺少底盘数据或启动配置', MAP_NOT_READY: '正在等待本次建图的地图和位姿',
   OWNER_CONFLICT: '当前建图会话由其他操作员持有', OPERATION_BUSY: '上一项作业正在执行',
+  MAP_CHANGED: '地图已变化，请重新选取位置', INVALID_MAP_POSE: '请选择自由栅格内的有效位姿',
+  AMCL_NOT_READY: '等待 AMCL 定位服务就绪', ROBOT_NOT_STATIONARY: '请先结束导航目标并保持小车静止',
+  NOT_MANAGED_NAVIGATION: '请先加载导航地图', POSE_SERVICE_UNCONFIRMED: '服务回执超时，请核对当前位姿',
+  AMCL_UPDATE_UNCONFIRMED: '定位服务已返回，尚未收到新的 AMCL 估计',
   INTERRUPTED: '作业被中断，请核对设备状态',
 }
 const states: Record<string, string> = {
@@ -48,6 +53,7 @@ const states: Record<string, string> = {
 const progress = computed(() => {
   const op = summary.value?.lastOperation
   if (!op) return ''
+  if (op.kind === 'SET_INITIAL_POSE' && op.state === 'SUCCEEDED') return '初始位姿已提交，已收到新的 AMCL 估计'
   if (op.mapAssetId) return '平台可用 · ' + op.mapAssetId
   return [op.savedLocally ? '车端已保存' : '', states[op.state] || op.state, explanations[op.reason] || op.reason].filter(Boolean).join(' · ')
 })
@@ -72,10 +78,13 @@ watch(() => props.robotId, (id, _, onCleanup) => {
   void poll()
   onCleanup(() => { active = false; clearTimeout(timer) })
 }, { immediate: true })
-async function submit(kind: 'MAP_START' | 'MAP_SAVE' | 'MAP_STOP' | 'MAP_LOAD' | 'NAV_STOP') {
+const poseSession = computed(() => summary.value?.mode === 'MANAGED_NAVIGATION' && summary.value.ready ? summary.value.sessionId : '')
+defineExpose({ poseSession, busy, confirmPose: (pose: PoseRequest) => submit('SET_INITIAL_POSE', pose) })
+async function submit(kind: 'MAP_START' | 'MAP_SAVE' | 'MAP_STOP' | 'MAP_LOAD' | 'NAV_STOP' | 'SET_INITIAL_POSE', pose?: PoseRequest) {
   if (!summary.value || busy.value) return
   const id = props.robotId
-  const params = kind === 'MAP_LOAD' ? { mapAssetId: summary.value.navigationMap?.assetId } : kind === 'MAP_START' ? {} : {
+  if (kind === 'SET_INITIAL_POSE' && (!pose || pose.sessionId !== poseSession.value)) return
+  const params = kind === 'SET_INITIAL_POSE' ? pose : kind === 'MAP_LOAD' ? { mapAssetId: summary.value.navigationMap?.assetId } : kind === 'MAP_START' ? {} : {
     sessionId: summary.value.sessionId, ...(kind === 'MAP_SAVE' ? { name: name.value } : {}),
   }
   const key = 'mapping-request:' + id
@@ -90,6 +99,7 @@ async function submit(kind: 'MAP_START' | 'MAP_SAVE' | 'MAP_STOP' | 'MAP_LOAD' |
     const op = await http.post<Operation>(`/robots/${encodeURIComponent(id)}/operations`, { requestId, kind, params })
     if (summary.value && props.robotId === id) summary.value.lastOperation = op
     sessionStorage.removeItem(key)
+    return true
   } catch (err) {
     message.value = err instanceof Error ? (explanations[err.message] || err.message) : '提交失败，可重试原请求'
   } finally { sending.value = false }

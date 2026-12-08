@@ -1,11 +1,16 @@
 <template>
   <section v-if="summary" class="mapping-actions">
-    <strong>建图作业</strong>
+    <strong>地图作业</strong>
     <span>{{ modeLabel }}</span>
     <el-button size="small" :disabled="busy || summary.mode !== 'IDLE'" @click="submit('MAP_START')">开始建图</el-button>
     <el-input v-model="name" size="small" placeholder="地图名称" aria-label="地图名称" maxlength="64" />
-    <el-button size="small" type="primary" :disabled="busy || !summary.ready || !validName" @click="submit('MAP_SAVE')">保存并送审</el-button>
+    <el-button size="small" type="primary" :disabled="busy || !summary.ready || !validName || !summary.mode.endsWith('MAPPING')" @click="submit('MAP_SAVE')">保存并送审</el-button>
     <el-button size="small" :disabled="busy || summary.mode !== 'MANAGED_MAPPING'" @click="submit('MAP_STOP')">结束建图</el-button>
+    <template v-if="summary.navigationMap">
+      <span>导航地图 · {{ summary.navigationMap.name }}</span>
+      <el-button size="small" :disabled="busy || summary.mode !== 'IDLE'" @click="submit('MAP_LOAD')">加载地图并启动导航</el-button>
+      <el-button size="small" :disabled="busy || summary.mode !== 'MANAGED_NAVIGATION'" @click="submit('NAV_STOP')">退出导航模式</el-button>
+    </template>
     <router-link v-if="summary.lastOperation?.mapAssetId" to="/robot-map-review">查看建图审核</router-link>
     <small role="status">{{ message || progress }}</small>
   </section>
@@ -15,7 +20,7 @@
 import { computed, ref, watch } from 'vue'
 import { http } from '@/api/http'
 interface Operation { opId: string; state: string; reason: string; mapAssetId: string; savedLocally: boolean }
-interface Summary { mode: string; sessionId: string; ready: boolean; lastOperation: Operation | null }
+interface Summary { mode: string; sessionId: string; ready: boolean; navigationMap?: { assetId: string; name: string }; lastOperation: Operation | null }
 const props = defineProps<{ robotId: string }>()
 const name = ref('')
 const summary = ref<Summary>()
@@ -25,7 +30,7 @@ const validName = computed(() => /^[A-Za-z0-9_-]{1,64}$/.test(name.value))
 const busy = computed(() => sending.value || summary.value?.lastOperation?.state === 'RUNNING')
 const modeLabel = computed(() => ({
   EXTERNAL_MAPPING: '厂商建图中，可保存当前地图', EXTERNAL: '厂商模式占用',
-  MANAGED_MAPPING: '平台建图中', IDLE: '等待开始建图',
+  MANAGED_MAPPING: '平台建图中', MANAGED_NAVIGATION: summary.value?.ready ? '导航地图已核验' : '等待导航地图核验', IDLE: '空闲',
 }[summary.value?.mode || ''] || '状态未知'))
 const explanations: Record<string, string> = {
   MODE_IN_USE: '已有建图或导航进程占用设备', EXTERNAL_SESSION: '请从厂商入口结束这个会话',
@@ -62,10 +67,10 @@ watch(() => props.robotId, (id, _, onCleanup) => {
   void poll()
   onCleanup(() => { active = false; clearTimeout(timer) })
 }, { immediate: true })
-async function submit(kind: 'MAP_START' | 'MAP_SAVE' | 'MAP_STOP') {
+async function submit(kind: 'MAP_START' | 'MAP_SAVE' | 'MAP_STOP' | 'MAP_LOAD' | 'NAV_STOP') {
   if (!summary.value || busy.value) return
   const id = props.robotId
-  const params = kind === 'MAP_START' ? {} : {
+  const params = kind === 'MAP_LOAD' ? { mapAssetId: summary.value.navigationMap?.assetId } : kind === 'MAP_START' ? {} : {
     sessionId: summary.value.sessionId, ...(kind === 'MAP_SAVE' ? { name: name.value } : {}),
   }
   const key = 'mapping-request:' + id

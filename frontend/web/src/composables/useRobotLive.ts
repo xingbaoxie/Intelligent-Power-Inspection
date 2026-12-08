@@ -4,6 +4,7 @@ import type { RouteMapSnapshot } from '@/types/routeExecutor'
 
 interface LiveState {
   scan: [number, number][]
+  navigation?: { gridSha256: string; lifecycle: Record<string, string>; amclStamp: number | null }
   revision: string
   stamp: number | null
   snapshot?: RouteMapSnapshot

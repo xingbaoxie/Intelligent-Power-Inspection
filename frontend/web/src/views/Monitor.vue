@@ -324,20 +324,27 @@ const latencyClass = computed(() => dataDelaySeconds.value == null ? 'muted' : d
 const heartbeatLabel = computed(() => formatRelativeTime(heartbeatStatus.value?.lastHeartbeatAt ?? selectedRobot.value?.telemetry?.bridgeSyncedAt ?? selectedRobot.value?.lastOnlineAt))
 
 const localizationLabel = computed(() => {
-  if (liveId.value) return liveState.value?.pose ? "正常" : "位姿未就绪"
+  if (liveId.value) {
+    if (!liveState.value?.pose) return '位姿未就绪'
+    if (!liveState.value.health.launches?.some(l => l.mode === '厂商导航')) return '建图位姿'
+    return liveState.value.navigation?.lifecycle.amcl === 'active' && liveState.value.navigation.amclStamp
+      ? '已收到定位估计' : '等待 AMCL 定位'
+  }
   const telemetry = selectedRobot.value?.telemetry
   if (!telemetry?.pose) return '无定位数据'
   if ((telemetry.lastOdomAgeSec ?? Infinity) > 10) return '数据已过期'
   return '正常'
 })
-const localizationTone = computed(() => localizationLabel.value === '正常' ? 'ok' : 'bad')
+const localizationTone = computed(() => ['正常', '建图位姿', '已收到定位估计'].includes(localizationLabel.value) ? 'ok' : 'bad')
 
 const connectionStates = computed(() => {
   const robot = selectedRobot.value
   if (!robot) return []
+  const nav = liveState.value?.navigation?.lifecycle
+  const navActive = nav?.bt_navigator === 'active' && nav?.controller_server === 'active'
   return [
     { label: 'Bridge', value: bridgeConnectionLabel.value, tone: bridgeTone.value },
-    { label: 'Nav2', value: nav2StatusLabel(robot.telemetry?.nav2Status), tone: robot.telemetry?.nav2Status === 'running' ? 'ok' : 'warn' },
+    { label: 'Nav2', value: liveId.value ? (navActive ? '已激活' : '未就绪') : nav2StatusLabel(robot.telemetry?.nav2Status), tone: (liveId.value ? navActive : robot.telemetry?.nav2Status === 'running') ? 'ok' : 'warn' },
     { label: '定位', value: localizationLabel.value, tone: localizationTone.value },
   ]
 })

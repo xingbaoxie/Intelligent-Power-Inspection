@@ -104,6 +104,11 @@
           <el-descriptions-item label="运行状态">{{ selected.robotState || '-' }}</el-descriptions-item>
           <el-descriptions-item label="诊断摘要">{{ selected.diagnosticSummary || '-' }}</el-descriptions-item>
         </el-descriptions>
+        <section v-if="selected.softwareVersion?.startsWith('rosorin-observer/')" aria-label="相机预览">
+          <h3>RGB 相机预览</h3>
+          <img v-if="previewUrl" :src="previewUrl" alt="小车当前 RGB 画面" style="width:100%">
+          <span v-else>{{ previewMessage }}</span>
+        </section>
       </template>
       <el-empty v-else description="未找到状态详情" />
     </el-drawer>
@@ -112,6 +117,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { http } from '@/api/http'
 import PageHeader from '@/components/PageHeader.vue'
 import { resourcesApi } from '@/api/resources'
 import type { RobotConnectionStatus, RobotHeartbeatStatus } from '@/types/robotHeartbeat'
@@ -128,6 +134,37 @@ const errorMessage = ref('')
 const refreshedAt = ref<string>()
 const drawerOpen = ref(false)
 const selected = ref<RobotHeartbeatStatus>()
+
+const previewUrl = ref('')
+const previewMessage = ref('')
+watch(() => drawerOpen.value ? selected.value : undefined, (robot, _, onCleanup) => {
+  if (!robot?.softwareVersion?.startsWith('rosorin-observer/')) return
+  let active = true
+  let timer: number
+  function clearFrame() {
+    if (previewUrl.value) URL.revokeObjectURL(previewUrl.value)
+    previewUrl.value = ''
+  }
+  async function updateFrame() {
+    try {
+      const blob = await http.get<Blob>(`/robots/${encodeURIComponent(robot!.robotId)}/preview`)
+      if (active) {
+        clearFrame()
+        previewUrl.value = URL.createObjectURL(blob)
+      }
+    } catch {
+      if (active) {
+        clearFrame()
+        previewMessage.value = '相机画面暂不可用，正在重试'
+      }
+    } finally {
+      if (active) timer = window.setTimeout(updateFrame, 1000)
+    }
+  }
+  previewMessage.value = '正在获取画面'
+  void updateFrame()
+  onCleanup(() => { active = false; window.clearTimeout(timer); clearFrame() })
+})
 
 const listState = computed(() => heartbeatListState(items.value, Boolean(errorMessage.value)))
 const summary = computed(() => ({

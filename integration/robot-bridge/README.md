@@ -29,3 +29,11 @@ python3 smoke.py
 - [无运动与现场验收 Runbook](../../docs/integration/acceptance-runbook.md)
 
 生产服务绑定 `127.0.0.1:8001`。Nginx 只公开 `/robot-api/`；Spring Boot 使用 `http://127.0.0.1:8001/bridge/v1`。地图上传只进入 `PENDING_REVIEW`，不会创建 START、路线或部署。
+
+### ROSOrin 只读联调
+
+设备 ID 同时加入 ROBOT_AUTH_TOKENS_JSON 和 BRIDGE_READ_ONLY_ROBOTS。Spring 使用 bridge 模式，将业务设备 ID 映射到这个设备，并开启心跳同步调度。现场实例将 robot_001 映射到 rosorin-88。凭据仅在本机注入。
+
+配置 Spring 的 app.robot.preview-robot-id 为业务设备 ID，app.robot.preview-url 为 PC 通过 SSH 隧道访问的车端 /preview.jpg 地址。机器人状态页详情使用登录凭据请求 GET /api/v1/robots/{id}/preview，需要 robot:manage 权限。只在详情打开时刷新。未配置该设备返回 404，设备无法提供新图时返回 503。
+
+本地 Vite 可通过 ROSORIN_DEV_BACKEND 指定联调 Spring 地址，默认使用 127.0.0.1:8080。另开前端端口时，在 Spring 的 app.cors.allowed-origins 中配置实际开发页面来源。

@@ -270,6 +270,7 @@ def create_app() -> FastAPI:
     inspection_upload_temp_root = Path(os.environ.get(
         "BRIDGE_INSPECTION_IMAGE_UPLOAD_TEMP_DIR", "~/.local/share/ylhb/inspection-image-upload-tmp"
     )).expanduser()
+    read_only_robots = {item.strip() for item in os.getenv("BRIDGE_READ_ONLY_ROBOTS", "").split(",") if item.strip()}
     store = Store(os.environ.get("ROBOT_BRIDGE_STORAGE_PATH", "~/.local/share/ylhb/robot-bridge.db"))
     app.state.store = store
 
@@ -548,7 +549,9 @@ def create_app() -> FastAPI:
                     robot_id, capabilities["localConfirmProtocolVersion"],
                 )
         store.upsert_robot(robot_id, body)
-        command = store.lease_command(robot_id, secrets.token_urlsafe(18), str(body.get("state") or "idle"))
+        command = None
+        if robot_id not in read_only_robots and body.get("acceptCommands", True) is True:
+            command = store.lease_command(robot_id, secrets.token_urlsafe(18), str(body.get("state") or "idle"))
         if command:
             logger.info(
                 "event=bridge_command_leased robot_id=%s request_id=%s execution_id=%s command_id=%s command_type=%s",

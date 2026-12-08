@@ -294,6 +294,7 @@ def run_smoke(base_url, store, platform) -> None:
     assert status == 202
     status, duplicate = request(base_url, "POST", "/bridge/v1/executions/execution-1/start", body, "admin-placeholder")
     assert status == 202 and duplicate["commandId"] == queued["commandId"]
+    assert request(base_url, "POST", "/robot-api/v1/heartbeat", {**heartbeat, "acceptCommands": False}, "token-placeholder")[1]["command"] is None
     command = request(base_url, "POST", "/robot-api/v1/heartbeat", heartbeat, "token-placeholder")[1]["command"]
     assert command["commandId"] == queued["commandId"] != "must-not-be-forwarded"
     assert command["startMode"] == "REMOTE_IMMEDIATE"

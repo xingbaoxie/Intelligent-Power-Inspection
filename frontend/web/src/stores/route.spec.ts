@@ -4,7 +4,7 @@ import type { Route } from '@/types'
 import type { PageResult } from '@/types/pagination'
 
 vi.mock('@/api/resources', () => ({
-  resourcesApi: { listRoutes: vi.fn(), createRoute: vi.fn() },
+  resourcesApi: { listRouteSummaries: vi.fn(), createRoute: vi.fn() },
 }))
 
 import { resourcesApi } from '@/api/resources'
@@ -34,7 +34,7 @@ describe('路线列表加载', () => {
   it('忽略晚于新请求返回的旧站点结果', async () => {
     let resolveEast: (value: PageResult<Route>) => void = () => {}
     const eastResponse = new Promise<PageResult<Route>>((resolve) => { resolveEast = resolve })
-    vi.mocked(resourcesApi.listRoutes)
+    vi.mocked(resourcesApi.listRouteSummaries)
       .mockReturnValueOnce(eastResponse)
       .mockResolvedValueOnce(page([westRoute]))
     const store = useRouteStore()
@@ -52,7 +52,7 @@ describe('路线列表加载', () => {
   it('清空列表后忽略尚未完成的请求结果', async () => {
     let resolveResponse: (value: PageResult<Route>) => void = () => {}
     const response = new Promise<PageResult<Route>>((resolve) => { resolveResponse = resolve })
-    vi.mocked(resourcesApi.listRoutes).mockReturnValueOnce(response)
+    vi.mocked(resourcesApi.listRouteSummaries).mockReturnValueOnce(response)
     const store = useRouteStore()
 
     const loading = store.load('site-east')
@@ -67,7 +67,7 @@ describe('路线列表加载', () => {
   it('新建路线后的刷新结果会覆盖创建前未完成的列表请求', async () => {
     let resolveStale: (value: PageResult<Route>) => void = () => {}
     const staleResponse = new Promise<PageResult<Route>>((resolve) => { resolveStale = resolve })
-    vi.mocked(resourcesApi.listRoutes)
+    vi.mocked(resourcesApi.listRouteSummaries)
       .mockReturnValueOnce(staleResponse)
       .mockResolvedValueOnce(page([newEastRoute, eastRoute]))
     vi.mocked(resourcesApi.createRoute).mockResolvedValueOnce(newEastRoute)
@@ -86,7 +86,7 @@ describe('路线列表加载', () => {
   it('create invalidates a pending route list request', async () => {
     let resolveStale: (value: PageResult<Route>) => void = () => {}
     const staleResponse = new Promise<PageResult<Route>>((resolve) => { resolveStale = resolve })
-    vi.mocked(resourcesApi.listRoutes).mockReturnValueOnce(staleResponse)
+    vi.mocked(resourcesApi.listRouteSummaries).mockReturnValueOnce(staleResponse)
     vi.mocked(resourcesApi.createRoute).mockResolvedValueOnce(newEastRoute)
     const store = useRouteStore()
 
@@ -99,7 +99,7 @@ describe('路线列表加载', () => {
   })
 
   it('列表刷新未返回新建路线时仍保留创建结果', async () => {
-    vi.mocked(resourcesApi.listRoutes).mockResolvedValueOnce(page([]))
+    vi.mocked(resourcesApi.listRouteSummaries).mockResolvedValueOnce(page([]))
     vi.mocked(resourcesApi.createRoute).mockResolvedValueOnce(newEastRoute)
     const store = useRouteStore()
 
@@ -112,7 +112,7 @@ describe('路线列表加载', () => {
   })
 
   it('normalizes incomplete legacy routes returned by the API', async () => {
-    vi.mocked(resourcesApi.listRoutes).mockResolvedValueOnce(page([legacyEastRoute]))
+    vi.mocked(resourcesApi.listRouteSummaries).mockResolvedValueOnce(page([legacyEastRoute]))
     const store = useRouteStore()
 
     await expect(store.load('site-east')).resolves.toBe(true)

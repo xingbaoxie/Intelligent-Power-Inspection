@@ -31,15 +31,16 @@ describe('实时通信', () => {
     vi.unstubAllGlobals()
   })
 
-  it('使用生产 WSS 地址并发送无 payload 的 DISCONNECT 帧', () => {
+  it('使用页面的同源 WSS 地址并发送无 payload 的 DISCONNECT 帧', () => {
     vi.stubGlobal('WebSocket', MockWebSocket)
     vi.stubGlobal('localStorage', {
       getItem: () => JSON.stringify({ token: 'test-token' }),
     })
 
+    vi.stubGlobal('location', { protocol: 'https:', host: 'console.local:9443' })
     connectRealtime()
     const socket = MockWebSocket.instances[0]
-    expect(socket?.url).toBe('wss://waang.top/ws')
+    expect(socket?.url).toBe('wss://console.local:9443/ws')
 
     socket?.onopen?.()
     disconnectRealtime()

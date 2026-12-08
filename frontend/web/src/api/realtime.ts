@@ -12,7 +12,6 @@ interface TopicSubscription {
   handler: MessageHandler<unknown>
 }
 
-const WS_URL = import.meta.env.VITE_WS_URL || 'wss://waang.top/ws'
 const SESSION_KEY = 'pi_session'
 
 let socket: WebSocket | null = null
@@ -39,7 +38,7 @@ export function connectRealtime() {
     return
   }
 
-  socket = new WebSocket(WS_URL)
+  socket = new WebSocket(import.meta.env.VITE_WS_URL || `${location.protocol === 'https:' ? 'wss:' : 'ws:'}//${location.host}/ws`)
   socket.onopen = () => {
     const token = accessToken()
     if (!token) {

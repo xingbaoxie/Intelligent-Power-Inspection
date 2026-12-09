@@ -6,10 +6,7 @@
       :breadcrumbs="[{ label: '巡检业务' }, { label: '巡检规划' }]"
     >
       <template #actions>
-        <el-select v-model="selectedSiteId" placeholder="选择站点" class="site-select" :disabled="savingRoute" @change="onSiteChange">
-          <el-option v-for="s in siteStore.sites" :key="s.id" :label="s.name" :value="s.id" />
-        </el-select>
-        <el-button v-if="can('route:edit')" type="primary" :disabled="!selectedSiteId || savingRoute" :loading="creatingRoute" @click="createRoute">
+        <el-button v-if="can('route:edit')" type="primary" :disabled="savingRoute" :loading="creatingRoute" @click="createRoute">
           <el-icon><Plus /></el-icon>
           新建路线
         </el-button>
@@ -26,7 +23,7 @@
             <h2>{{ currentRoute.name }}</h2>
             <el-tag size="small" effect="plain">草稿 v{{ draftState?.draft?.version ?? 1 }}</el-tag>
           </div>
-          <p>{{ currentRouteSiteName }} <span /> {{ targetCount(currentRoute) }} 个巡检点</p>
+          <p>{{ targetCount(currentRoute) }} 个巡检点</p>
         </div>
 
         <dl class="context-facts">
@@ -85,7 +82,7 @@
     <el-card shadow="never" class="workspace-card">
       <div class="route-workspace">
         <aside class="route-nav">
-          <div class="nav-heading"><strong>路线列表</strong><span>{{ siteRoutes.length }}</span></div>
+          <div class="nav-heading"><strong>路线列表</strong><span>{{ routes.length }}</span></div>
           <el-input v-model="routeKeyword" placeholder="搜索路线名称" clearable class="nav-search">
             <template #prefix>
               <el-icon><Search /></el-icon>
@@ -99,7 +96,7 @@
           </div>
           <div class="nav-list">
             <button
-              v-for="r in filteredSiteRoutes"
+              v-for="r in filteredRoutes"
               :key="r.id"
               type="button"
               class="nav-item"
@@ -115,13 +112,13 @@
               </span>
               <el-icon class="nav-more"><MoreFilled /></el-icon>
             </button>
-            <div v-if="!filteredSiteRoutes.length" class="nav-empty">
-              {{ siteRoutes.length ? '无匹配路线' : '暂无路线，请先新建' }}
+            <div v-if="!filteredRoutes.length" class="nav-empty">
+              {{ routes.length ? '无匹配路线' : '暂无路线，请先新建' }}
             </div>
           </div>
           <ListPagination :total="routeStore.total" :page="routePage" @change="loadRoutePage" />
           <div v-if="can('route:edit')" class="nav-footer">
-            <el-button type="primary" plain :disabled="!selectedSiteId || savingRoute" :loading="creatingRoute" @click="createRoute"><el-icon><Plus /></el-icon>新建路线</el-button>
+            <el-button type="primary" plain :disabled="savingRoute" :loading="creatingRoute" @click="createRoute"><el-icon><Plus /></el-icon>新建路线</el-button>
             <div class="nav-footer-secondary">
               <el-button :disabled="!currentRoute || savingRoute || creatingCopy" :loading="creatingCopy" @click="copyRoute"><el-icon><CopyDocument /></el-icon>复制路线</el-button>
               <el-button :disabled="!currentRoute || savingRoute" @click="openRouteImport"><el-icon><Download /></el-icon>导入路线</el-button>
@@ -186,29 +183,29 @@
                 <template #title>
                   <div class="panel-title">
                     <span class="table-title">机器人部署</span>
-                    <el-tag size="small" effect="plain" type="info">{{ currentSiteRobots.length }} 台已绑定</el-tag>
+                    <el-tag size="small" effect="plain" type="info">{{ deploymentRobots.length }} 台机器人</el-tag>
                   </div>
                 </template>
                 <div v-loading="deploymentLoading">
-                  <div v-if="currentSiteRobots.length" class="site-robot-list" aria-label="当前站点机器人状态">
-                    <article v-for="robot in currentSiteRobots" :key="robot.id" class="site-robot-item">
-                      <div class="site-robot-heading">
+                  <div v-if="deploymentRobots.length" class="deployment-robot-list" aria-label="机器人状态">
+                    <article v-for="robot in deploymentRobots" :key="robot.id" class="deployment-robot-item">
+                      <div class="deployment-robot-heading">
                         <div><strong>{{ robot.name }}</strong><span>{{ robot.model || '型号未登记' }} · {{ robot.serialNo || '序列号未登记' }}</span></div>
-                        <div class="site-robot-tags">
+                        <div class="deployment-robot-tags">
                           <el-tag size="small" :type="heartbeatVisual(robot.status)">{{ robot.status.online ? '在线' : connectionLabel(robot.status.connectionStatus) }}</el-tag>
                           <el-tag size="small" effect="plain" :type="robot.eligibility.eligible ? 'success' : 'warning'">{{ robot.eligibility.reason }}</el-tag>
                         </div>
                       </div>
-                      <dl class="site-robot-details">
+                      <dl class="deployment-robot-details">
                         <div><dt>平台状态</dt><dd>{{ robot.platformStatus || '-' }}</dd></div>
                         <div><dt>Bridge 配置</dt><dd>{{ robot.status.source?.bridgeConfigured ? '已配置' : '未配置' }}</dd></div>
                         <div><dt>最近心跳</dt><dd>{{ formatTime(robot.status.lastHeartbeatAt) }}</dd></div>
                         <div><dt>状态原因</dt><dd>{{ robot.status.online ? '心跳正常' : offlineReasonLabel(robot.status.offlineReason) }}</dd></div>
-                        <div v-if="robot.status.diagnosticSummary" class="site-robot-diagnostic"><dt>诊断摘要</dt><dd>{{ robot.status.diagnosticSummary }}</dd></div>
+                        <div v-if="robot.status.diagnosticSummary" class="deployment-robot-diagnostic"><dt>诊断摘要</dt><dd>{{ robot.status.diagnosticSummary }}</dd></div>
                       </dl>
                     </article>
                   </div>
-                  <el-empty v-else-if="!deploymentLoading" description="当前站点尚未绑定机器人，请先在机器人管理中完成站点绑定。" :image-size="48" />
+                  <el-empty v-else-if="!deploymentLoading" description="暂无可部署的机器人" :image-size="48" />
                 </div>
                 <div class="deployment-diagnosis-actions">
                   <el-button link type="primary" @click="router.push('/robots/status')">查看在线状态</el-button>
@@ -222,7 +219,7 @@
                       <el-option v-for="revision in revisions" :key="revision.id" :label="`r${revision.revisionNo} · ${shortHash(revision.contentSha256)}`" :value="revision.id" />
                     </el-select>
                     <el-select v-model="selectedDeploymentRobotId" placeholder="选择符合条件的机器人" :loading="deploymentLoading" class="deployment-select">
-                      <el-option v-for="robot in currentSiteRobots" :key="robot.id" :label="`${robot.name} · ${robot.eligibility.reason}`" :value="robot.id" :disabled="!robot.eligibility.eligible" />
+                      <el-option v-for="robot in deploymentRobots" :key="robot.id" :label="`${robot.name} · ${robot.eligibility.reason}`" :value="robot.id" :disabled="!robot.eligibility.eligible" />
                     </el-select>
                     <el-button v-if="can('robot:manage')" :disabled="!selectedRevisionId || !selectedDeploymentRobotId" :loading="checkingLoadedMap" @click="checkLoadedMap">核对车端地图</el-button>
                     <el-button v-if="can('task:dispatch')" type="primary" :loading="creatingDeployment" :disabled="!canCreateDeployment" @click="createDeployment">发起部署</el-button>
@@ -271,7 +268,7 @@
           <div>
             <small>可用二维地图</small>
             <strong>{{ planningHandoffAsset.yamlName }}</strong>
-            <p>{{ currentHandoffSiteName }} · {{ planningHandoffAsset.width }}×{{ planningHandoffAsset.height }} px · {{ planningHandoffAsset.resolution }} m/px</p>
+            <p>{{ planningHandoffAsset.width }}×{{ planningHandoffAsset.height }} px · {{ planningHandoffAsset.resolution }} m/px</p>
           </div>
           <el-tag type="success" effect="light">可用于规划</el-tag>
         </div>
@@ -280,7 +277,7 @@
           <el-radio value="__new__" border>
             <span class="route-option-copy"><strong>新建路线</strong><small>创建空白路线并从该地图开始标注</small></span>
           </el-radio>
-          <el-radio v-for="routeOption in siteRoutes" :key="routeOption.id" :value="routeOption.id" border>
+          <el-radio v-for="routeOption in routes" :key="routeOption.id" :value="routeOption.id" border>
             <span class="route-option-copy"><strong>{{ routeOption.name }}</strong><small>{{ targetCount(routeOption) }} 个巡检点 · {{ routeLifecycleLabel(routeOption) }}</small></span>
           </el-radio>
         </el-radio-group>
@@ -305,7 +302,6 @@ import ListPagination from '@/components/ListPagination.vue'
 import RosMapRouteEditor from '@/components/RosMapRouteEditor.vue'
 import { usePermission } from '@/composables/usePermission'
 import { useRouteStore } from '@/stores/route'
-import { useSiteStore } from '@/stores/site'
 import type { MapAsset, MapAssetUploadFiles, Route, RouteRevision } from '@/types'
 import type { RouteDeployment } from '@/types/routeDeployment'
 import type { PersistedRouteDraftReport, RouteDraftValidationReport, RouteExecutorDocument } from '@/types/routeExecutor'
@@ -316,14 +312,12 @@ import { useRobotStore } from '@/stores/robot'
 import { connectionLabel, heartbeatVisual, offlineReasonLabel } from '@/utils/robotHeartbeatStatus'
 import { availableMapAssets } from '@/utils/mapAssetQuery'
 
-const siteStore = useSiteStore()
 const routeStore = useRouteStore()
 const { can } = usePermission()
 const robotStore = useRobotStore()
 const pageRoute = useRoute()
 const router = useRouter()
 
-const selectedSiteId = ref(siteStore.sites[0]?.id ?? '')
 const routePage = ref(0)
 const selectedRouteId = ref('')
 const pendingDoc = shallowRef<RouteExecutorDocument | null>(null)
@@ -341,7 +335,6 @@ const draftState = shallowRef<PersistedRouteDraftReport | null>(null)
 const draftSaveState = ref<DraftSaveState>('unsaved')
 const hasUnsavedChanges = ref(false)
 const persistedDocument = shallowRef<string | null>(null)
-const switchingSite = ref(false)
 const revisions = ref<RouteRevision[]>([])
 const deployments = ref<RouteDeployment[]>([])
 const deploymentRobotStatuses = ref<RobotHeartbeatStatus[]>([])
@@ -397,22 +390,20 @@ const routeStatusFilter = ref<'all' | 'draft' | 'published'>('all')
 const routeSort = ref<'time' | 'name'>('time')
 const bottomPanels = ref<string[]>(['validation'])
 
-const siteRoutes = computed<Route[]>(() => routeStore.getRoutesBySite(selectedSiteId.value))
-const filteredSiteRoutes = computed(() => {
+const routes = computed<Route[]>(() => routeStore.routes)
+const filteredRoutes = computed(() => {
   const keyword = routeKeyword.value.trim().toLowerCase()
-  return [...siteRoutes.value]
+  return [...routes.value]
     .filter((route) => !keyword || route.name.toLowerCase().includes(keyword))
     .filter((route) => routeStatusFilter.value === 'all' || (routeStatusFilter.value === 'published' ? routeLifecycleLabel(route) === '已发布' : routeLifecycleLabel(route) !== '已发布'))
     .sort((left, right) => routeSort.value === 'name' ? left.name.localeCompare(right.name, 'zh-CN') : right.createdAt.localeCompare(left.createdAt))
 })
-const currentRoute = computed<Route | null>(() => siteRoutes.value.find((route) => route.id === selectedRouteId.value) ?? null)
-const availableAssets = computed(() => availableMapAssets(mapAssets.value, selectedSiteId.value))
+const currentRoute = computed<Route | null>(() => routes.value.find((route) => route.id === selectedRouteId.value) ?? null)
+const availableAssets = computed(() => availableMapAssets(mapAssets.value))
 const effectiveMapAssetId = computed(() => selectedMapAssetId.value || draftState.value?.mapAssetId || currentRoute.value?.mapId)
 const draftSaveLabel = computed(() => ({ unsaved: '未保存', saving: '保存中', saved: '已保存', failed: '保存失败' })[draftSaveState.value])
 const publishBlockReason = computed(() => routePublishBlockReason(Boolean(currentRoute.value), hasUnsavedChanges.value, draftState.value))
 const canCreateRevision = computed(() => Boolean(can('route:edit') && !publishBlockReason.value))
-const currentRouteSiteName = computed(() => currentRoute.value ? siteStore.getSiteById(currentRoute.value.siteId)?.name ?? currentRoute.value.siteId : '-')
-const currentHandoffSiteName = computed(() => planningHandoffAsset.value ? siteStore.getSiteById(planningHandoffAsset.value.siteId)?.name ?? planningHandoffAsset.value.siteId : '-')
 const currentSavedAt = computed(() => draftState.value?.draft?.updatedAt ? `最近保存 ${formatTime(draftState.value.draft.updatedAt)}` : '尚未保存')
 const validationLabel = computed(() => {
   if (!draftValidation.value) return '待校验'
@@ -434,9 +425,9 @@ const workflowStage = computed(() => {
   if (effectiveMapAssetId.value || pendingMapFiles.value) return 2
   return 1
 })
-const currentSiteRobots = computed(() => deploymentRobotStatuses.value.flatMap((status) => {
+const deploymentRobots = computed(() => deploymentRobotStatuses.value.flatMap((status) => {
   const robot = robotStore.getRobotById(status.robotId)
-  if (!robot || robot.siteId !== currentRoute.value?.siteId) return []
+  if (!robot || !currentRoute.value) return []
   return [{
     id: status.robotId,
     name: robot?.name || status.displayName || status.robotId,
@@ -444,30 +435,20 @@ const currentSiteRobots = computed(() => deploymentRobotStatuses.value.flatMap((
     serialNo: robot.serialNo || status.serialNo,
     platformStatus: robot.status,
     status,
-    eligibility: deploymentEligibility(status, true),
+    eligibility: deploymentEligibility(status),
   }]
 }))
-const selectedDeploymentRobot = computed(() => currentSiteRobots.value.find((robot) => robot.id === selectedDeploymentRobotId.value) ?? null)
+const selectedDeploymentRobot = computed(() => deploymentRobots.value.find((robot) => robot.id === selectedDeploymentRobotId.value) ?? null)
 const canCreateDeployment = computed(() => Boolean(
   can('task:dispatch') && selectedRevisionId.value && selectedDeploymentRobot.value?.eligibility.eligible && !creatingDeployment.value,
 ))
 
 watch(
-  () => siteStore.sites.map((site) => site.id),
-  (ids) => {
-    if (ids.length > 0 && !ids.includes(selectedSiteId.value)) {
-      selectedSiteId.value = ids[0]
-    }
-  },
-  { immediate: true },
-)
-
-watch(
-  siteRoutes,
+  routes,
   (routes) => {
     if (initializing.value) return
     if (routes.length && !routes.some((route) => route.id === selectedRouteId.value)) {
-      if (!switchingSite.value) void selectRoute(routes[0].id)
+      void selectRoute(routes[0].id)
     } else if (!routes.length) {
       selectedRouteId.value = ''
       pendingDoc.value = null
@@ -476,14 +457,6 @@ watch(
   },
   { immediate: true },
 )
-
-watch(selectedSiteId, (siteId) => {
-  if (!siteId) {
-    mapAssets.value = []
-    return
-  }
-  void loadAvailableMapAssets(siteId)
-}, { immediate: true })
 
 watch(
   [selectedRouteId, () => bottomPanels.value.includes('deployment')],
@@ -518,25 +491,18 @@ async function initializeRoutePlan() {
   selectedRouteId.value = ''
   routeStore.clear()
   try {
-    await siteStore.loadSites()
-    if (requestId !== initializeRequest) return
-
-    const handoffSiteId = queryText(pageRoute.query.siteId)
+    void loadAvailableMapAssets()
     const handoffMapAssetId = queryText(pageRoute.query.mapAssetId)
-    if (handoffMapAssetId && !handoffSiteId) throw new Error('路线规划链接缺少站点信息，请从建图管理重新进入')
-    if (handoffSiteId && !siteStore.sites.some(site => site.id === handoffSiteId)) throw new Error('目标地图所属站点不存在或当前账号不可访问')
 
-    selectedSiteId.value = handoffSiteId || siteStore.sites[0]?.id || ''
-    if (!selectedSiteId.value) return
 
-    const applied = await routeStore.load(selectedSiteId.value, { page: 0, size: 20 })
+    const applied = await routeStore.load({ page: 0, size: 20 })
     if (!applied || requestId !== initializeRequest) return
 
-    const firstRouteId = siteRoutes.value[0]?.id ?? ''
+    const firstRouteId = routes.value[0]?.id ?? ''
     selectedRouteId.value = firstRouteId
     initialLoading.value = false
     await loadDraft(firstRouteId)
-    if (handoffMapAssetId) await preparePlanningHandoff(handoffSiteId, handoffMapAssetId)
+    if (handoffMapAssetId) await preparePlanningHandoff(handoffMapAssetId)
   } catch (error) {
     if (requestId === initializeRequest) {
       initialLoadError.value = errorMessage(error, '请检查网络连接、登录状态和后端服务')
@@ -550,28 +516,10 @@ async function initializeRoutePlan() {
   }
 }
 
-async function onSiteChange() {
-  const previousSiteId = routeStore.getRouteById(selectedRouteId.value)?.siteId ?? selectedSiteId.value
-  switchingSite.value = true
-  try {
-    if (!(await confirmDiscardChanges())) {
-      selectedSiteId.value = previousSiteId
-      return
-    }
-    routePage.value = 0
-    const applied = await routeStore.load(selectedSiteId.value, { page: 0, size: 20 })
-    if (!applied) return
-    selectedRouteId.value = siteRoutes.value[0]?.id ?? ''
-    await loadDraft(selectedRouteId.value)
-  } finally {
-    switchingSite.value = false
-  }
-}
-
 async function loadRoutePage(page: number) {
   if (!(await confirmDiscardChanges())) return
   routePage.value = page
-  const applied = await routeStore.load(selectedSiteId.value, { page, size: 20 })
+  const applied = await routeStore.load({ page, size: 20 })
   if (!applied) return
 }
 
@@ -627,11 +575,11 @@ async function loadDraft(routeId: string) {
   }
 }
 
-async function loadAvailableMapAssets(siteId: string) {
+async function loadAvailableMapAssets() {
   mapAssetsLoading.value = true
   try {
-    const assets = await resourcesApi.listMapAssets({ status: 'AVAILABLE', siteId })
-    mapAssets.value = availableMapAssets(assets, siteId)
+    const assets = await resourcesApi.listMapAssets({ status: 'AVAILABLE' })
+    mapAssets.value = availableMapAssets(assets)
   } catch (error) {
     mapAssets.value = []
     ElMessage.error(errorMessage(error, '可用地图列表加载失败'))
@@ -654,15 +602,13 @@ async function createRoute() {
   if (!(await confirmDiscardChanges())) return null
   creatingRoute.value = true
   try {
-    const siteId = selectedSiteId.value
-    const route = await routeStore.createRoute(siteId, `巡检路线 ${siteRoutes.value.length + 1}`)
+    const route = await routeStore.createRoute(`巡检路线 ${routes.value.length + 1}`)
     routePage.value = 0
     try {
-      const applied = await routeStore.load(siteId, { page: 0, size: 20 })
-      if (!applied || selectedSiteId.value !== siteId) return
+      const applied = await routeStore.load({ page: 0, size: 20 })
+      if (!applied) return
       routeStore.ensureRoute(route)
     } catch (error) {
-      if (selectedSiteId.value !== siteId) return
       ElMessage.warning(errorMessage(error, '路线已创建，但列表刷新失败，请稍后重试'))
     }
     selectedRouteId.value = route.id
@@ -714,7 +660,6 @@ async function saveDraft() {
   try {
     if (pendingMapFiles.value) {
       const form = new FormData()
-      form.append('siteId', route.siteId)
       form.append('yaml', pendingMapFiles.value.yaml)
       form.append('pgm', pendingMapFiles.value.pgm)
       uploadedAsset = await resourcesApi.uploadMapAsset(form)
@@ -737,7 +682,7 @@ async function saveDraft() {
     persistedDocument.value = serializeRouteDocument(normalizedDocument)
     pendingMapFiles.value = null
     selectedMapAssetId.value = mapId
-    void loadAvailableMapAssets(route.siteId)
+    void loadAvailableMapAssets()
     hasUnsavedChanges.value = false
     draftSaveState.value = 'saved'
     ElMessage[saved.publishable ? 'success' : 'warning'](saved.publishable ? '草稿已保存，可创建路线修订' : '草稿已保存，但存在 ERROR，暂不可发布')
@@ -766,9 +711,8 @@ async function copyRoute() {
   }
   creatingCopy.value = true
   try {
-    const siteId = sourceRoute.siteId
     const copyName = `${sourceRoute.name} 副本`
-    const created = await routeStore.createRoute(siteId, copyName, sourceRoute.description)
+    const created = await routeStore.createRoute(copyName, sourceRoute.description)
     const sourceDocument = pendingDoc.value ?? sourceRoute.executorJson ?? null
     const mapId = effectiveMapAssetId.value
 
@@ -785,8 +729,8 @@ async function copyRoute() {
 
     routePage.value = 0
     try {
-      const applied = await routeStore.load(siteId, { page: 0, size: 20 })
-      if (!applied || selectedSiteId.value !== siteId) return
+      const applied = await routeStore.load({ page: 0, size: 20 })
+      if (!applied) return
       routeStore.ensureRoute(created)
     } catch (error) {
       ElMessage.warning(errorMessage(error, '路线已复制，但列表刷新失败，请稍后重试'))
@@ -810,18 +754,17 @@ function queryText(value: unknown) {
   return typeof value === 'string' ? value : ''
 }
 
-async function preparePlanningHandoff(siteId: string, mapAssetId: string) {
-  const asset = await requireUsableMapAsset(mapAssetId, siteId)
-  mapAssets.value = availableMapAssets([...mapAssets.value.filter(item => item.id !== asset.id), asset], siteId)
+async function preparePlanningHandoff(mapAssetId: string) {
+  const asset = await requireUsableMapAsset(mapAssetId)
+  mapAssets.value = availableMapAssets([...mapAssets.value.filter(item => item.id !== asset.id), asset])
   planningHandoffAsset.value = asset
   planningHandoffRouteId.value = '__new__'
   planningHandoffVisible.value = true
 }
 
 function clearPlanningHandoffQuery() {
-  if (!pageRoute.query.siteId && !pageRoute.query.mapAssetId) return
+  if (!pageRoute.query.mapAssetId) return
   const query = { ...pageRoute.query }
-  delete query.siteId
   delete query.mapAssetId
   void router.replace({ query })
 }
@@ -847,10 +790,9 @@ async function applyPlanningHandoff() {
   }
 }
 
-async function requireUsableMapAsset(mapAssetId: string, siteId: string) {
+async function requireUsableMapAsset(mapAssetId: string) {
   const asset = await resourcesApi.getMapAsset(mapAssetId)
   if (asset.status !== 'AVAILABLE') throw new Error('目标地图已不再是可用状态，请返回建图管理确认')
-  if (asset.siteId !== siteId) throw new Error('目标地图不属于当前站点，已拒绝加载')
   if (asset.filesReady === false) throw new Error('目标地图文件不完整，请让机器人重新上传')
   return asset
 }
@@ -863,13 +805,13 @@ async function applyMapAssetSelection(mapAssetId: string) {
   if (mapAssetId === selectedMapAssetId.value) return true
   mapSwitching.value = true
   try {
-    const asset = await requireUsableMapAsset(mapAssetId, currentRoute.value.siteId)
+    const asset = await requireUsableMapAsset(mapAssetId)
     if (!(await confirmUnsavedMapSwitch())) return false
     const annotationMode = await chooseAnnotationModeForMapSwitch()
     if (!annotationMode) return false
     if (annotationMode === 'clear') editorRef.value?.clearRouteAnnotations()
 
-    mapAssets.value = availableMapAssets([...mapAssets.value.filter(item => item.id !== asset.id), asset], currentRoute.value.siteId)
+    mapAssets.value = availableMapAssets([...mapAssets.value.filter(item => item.id !== asset.id), asset])
     pendingMapFiles.value = null
     selectedMapAssetId.value = asset.id
     draftValidation.value = null
@@ -959,7 +901,7 @@ async function deleteRoute() {
   deletingRoute.value = true
   try {
     const result = await routeStore.removeRoute(currentRoute.value.id)
-    const nextRouteId = siteRoutes.value[0]?.id ?? ''
+    const nextRouteId = routes.value[0]?.id ?? ''
     selectedRouteId.value = nextRouteId
     await loadDraft(nextRouteId)
     ElMessage.success(result.archived ? '路线已归档，历史任务和发布记录已保留' : '路线已删除')
@@ -1168,9 +1110,6 @@ onBeforeRouteLeave(() => confirmDiscardChanges())
 </script>
 
 <style scoped>
-.site-select {
-  width: 220px;
-}
 
 .planning-handoff {
   display: grid;
@@ -1562,13 +1501,13 @@ onBeforeRouteLeave(() => confirmDiscardChanges())
   margin-bottom: 12px;
 }
 
-.site-robot-list {
+.deployment-robot-list {
   display: grid;
   gap: 8px;
   margin-bottom: 12px;
 }
 
-.site-robot-item {
+.deployment-robot-item {
   display: grid;
   gap: 10px;
   padding: 12px 14px;
@@ -1577,49 +1516,49 @@ onBeforeRouteLeave(() => confirmDiscardChanges())
   background: #fbfdff;
 }
 
-.site-robot-heading {
+.deployment-robot-heading {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
 }
 
-.site-robot-heading strong,
-.site-robot-heading span {
+.deployment-robot-heading strong,
+.deployment-robot-heading span {
   display: block;
 }
 
-.site-robot-heading span,
-.site-robot-details dt {
+.deployment-robot-heading span,
+.deployment-robot-details dt {
   margin-top: 3px;
   color: var(--pi-muted);
   font-size: 13px;
 }
 
-.site-robot-tags {
+.deployment-robot-tags {
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: 6px;
 }
 
-.site-robot-details {
+.deployment-robot-details {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 8px 16px;
   margin: 0;
 }
 
-.site-robot-details div {
+.deployment-robot-details div {
   min-width: 0;
 }
 
-.site-robot-details dt,
-.site-robot-details dd {
+.deployment-robot-details dt,
+.deployment-robot-details dd {
   margin: 0;
 }
 
-.site-robot-details dd {
+.deployment-robot-details dd {
   overflow: hidden;
   color: var(--pi-text);
   font-size: 13px;
@@ -1628,11 +1567,11 @@ onBeforeRouteLeave(() => confirmDiscardChanges())
   white-space: nowrap;
 }
 
-.site-robot-diagnostic {
+.deployment-robot-diagnostic {
   grid-column: 1 / -1;
 }
 
-.site-robot-diagnostic dd {
+.deployment-robot-diagnostic dd {
   white-space: normal;
 }
 
@@ -1754,15 +1693,15 @@ onBeforeRouteLeave(() => confirmDiscardChanges())
     width: 100%;
   }
 
-  .site-robot-heading {
+  .deployment-robot-heading {
     flex-direction: column;
   }
 
-  .site-robot-tags {
+  .deployment-robot-tags {
     justify-content: flex-start;
   }
 
-  .site-robot-details {
+  .deployment-robot-details {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 

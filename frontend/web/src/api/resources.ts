@@ -3,7 +3,6 @@ import { openapiClient } from '@/generated/api-client'
 import type {
   Alarm,
   AlarmWorkOrderPolicy,
-  Area,
   Checkpoint,
   DetectionTemplate,
   DetectionItem,
@@ -46,7 +45,6 @@ import type {
   StartAgentRunRequest,
 } from '@/types/agent'
 import type { WorkOrder, WorkOrderReviewInput, WorkOrderStatus } from '@/types/workOrder'
-import type { Site } from '@/types'
 import type { RobotHeartbeatStatus, RobotHeartbeatStatusPage, RobotHeartbeatStatusQuery } from '@/types/robotHeartbeat'
 import type {
   RobotLocation,
@@ -60,14 +58,6 @@ import type { DashboardOverview, ListQuery, PageResult } from '@/types/paginatio
 import { listQueryString } from '@/types/pagination'
 
 export const resourcesApi = {
-  listSites: (query: ListQuery = {}) => http.get<PageResult<Site>>(`/sites${listQueryString(query)}`),
-  getSite: (id: string) => http.get<Site>(`/sites/${encodeURIComponent(id)}`),
-  createSite: (site: Site) => http.post<Site>('/sites', site),
-  updateSite: (id: string, patch: Partial<Site>) => http.patch<Site>(`/sites/${id}`, patch),
-  removeSite: (id: string) => http.delete<void>(`/sites/${id}`),
-  listAreas: (query: ListQuery = {}) => http.get<PageResult<Area>>(`/sites/areas${listQueryString(query)}`),
-  createArea: (area: Area) => http.post<Area>(`/sites/${area.siteId}/areas`, area),
-  removeArea: (id: string) => http.delete<void>(`/sites/areas/${id}`),
 
   listRoutes: (query: ListQuery = {}) => http.get<PageResult<Route>>(`/routes${listQueryString(query)}`),
   listRouteSummaries: (query: ListQuery = {}) => http.get<PageResult<Route>>(`/routes/summary${listQueryString(query)}`),
@@ -173,7 +163,6 @@ export const resourcesApi = {
   getRobotLocation: (robotId: string) => http.get<RobotLocation>(`/robots/${encodeURIComponent(robotId)}/location`),
   listRobotLocations: (query: RobotLocationQuery = {}) => {
     const params = new URLSearchParams()
-    if (query.siteId) params.set('siteId', query.siteId)
     if (query.online !== undefined) params.set('online', String(query.online))
     const suffix = params.size ? `?${params.toString()}` : ''
     return http.get<RobotLocation[]>(`/robots/locations${suffix}`)

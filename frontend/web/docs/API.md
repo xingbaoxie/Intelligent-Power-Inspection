@@ -68,7 +68,6 @@ type Permission =
   | 'task:dispatch'      // 下发任务 / Agent 研判（调度员）
   | 'task:control'       // 暂停/恢复/接管/取消（调度员）
   | 'task:estop'         // 远程急停（管理员应急）
-  | 'site:edit'          // 站点管理
   | 'route:edit'         // 巡检规划
   | 'alarm:ack'          // 告警确认（调度员）
   | 'robot:manage'       // 机器人管理（管理员）
@@ -90,7 +89,7 @@ type Permission =
 | task:view | ✅ | ✅ | ✅ |
 | task:create / dispatch / control | ❌ | ✅ | ❌ |
 | task:estop（应急急停） | ✅ | ❌ | ❌ |
-| site:edit / route:edit | ✅ | ✅ | ❌ |
+| route:edit | ✅ | ✅ | ❌ |
 | alarm:ack | ❌ | ✅ | ❌ |
 | record:export | ✅ | ✅ | ❌ |
 | robot / detection / user:manage | ✅ | ❌ | ❌ |
@@ -191,7 +190,6 @@ interface UserPreferences {
   notifyAlarm: boolean
   notifyTask: boolean
   notifySystem: boolean
-  defaultSiteId?: string
   sidebarCollapsed: boolean
 }
 ```
@@ -261,36 +259,6 @@ interface ChangePasswordForm {
 
 ---
 
-### 5.4 站点 — `useSiteStore`
-
-**数据来源**：后端 `/api/v1/sites`，Store 仅保存内存缓存。
-
-| 方法 | 说明 |
-|------|------|
-| `addSite(site)` | 创建站点 |
-| `updateSite(id, patch)` | 更新站点 |
-| `removeSite(id)` | 删除站点及下属区域 |
-| `addArea(area)` | 添加区域 |
-| `removeArea(id)` | 删除区域 |
-| `getSiteById(id)` | 查询站点 |
-| `getAreasBySite(siteId)` | 查询站点下区域 |
-
-**Site 模型**：
-
-```typescript
-interface Site {
-  id: string
-  name: string
-  address: string
-  description: string
-  center: { lat: number; lng: number }
-  lingbotMapId?: string    // 关联三维建图 ID
-  createdAt: string
-}
-```
-
----
-
 ### 5.5 巡检路线 — `useRouteStore`
 
 **数据来源**：后端 `/api/v1/routes`，Store 仅保存内存缓存。
@@ -300,20 +268,18 @@ interface Site {
 | 方法 | 说明 |
 |------|------|
 | `load()` | 从后端加载路线列表 |
-| `createRoute(siteId, name, description?)` | 创建空路线 |
+| `createRoute(name, description?)` | 创建空路线 |
 | `updateRoute(id, patch)` | 更新路线（含 `executorJson`、`checkpoints`、`path` 等） |
 | `saveExecutorRoute(routeId, doc, mapId?)` | **推荐**：保存 ROS 标注结果；写入 `executorJson`、`mapId`（可选），并同步 `name`、`checkpoints`、`path` |
 | `removeRoute(id)` | 删除路线 |
 | `addCheckpoint` / `updateCheckpoint` / `removeCheckpoint` | 检查点 CRUD（Store 仍保留；`/routes` 页面不再直接调用） |
 | `getRouteById(id)` | 查询路线 |
-| `getRoutesBySite(siteId)` | 按站点查路线 |
 
 **Route 模型**：
 
 ```typescript
 interface Route {
   id: string
-  siteId: string
   name: string
   description: string
   path: LatLng[]                    // 保存时由巡检点 position 同步，供监控/任务页兼容展示
@@ -367,7 +333,7 @@ y = origin_y + (image_height - pixel_y) * resolution
 
 **`/routes` 页面流程**：
 
-1. 选择站点 → 新建/选择路线  
+1. 新建/选择路线
 2. 上传 `.yaml` + `.pgm`（支持拖拽），可选导入已有 `.json`  
 3. 模式：**起点** / **巡检点** / **方向** / **拖动**  
 4. 点击 **保存到平台** → 若本地加载了新 YAML/PGM，先 `POST /map-assets` 上传地图资产，再 `PATCH /routes/{id}`（含 `mapId` 与 `executorJson`）  
@@ -477,7 +443,7 @@ interface Alarm {
 **WorkOrderStatus**：`PENDING → PROCESSING → REVIEW → CLOSED`（或 `CANCELLED`）  
 **WorkOrderPriority**：`LOW | MEDIUM | HIGH | URGENT`
 
-**具体地点**：`locationDescription`，格式为“站点 / 区域 / 设备或检查点 / 补充位置”；告警转工单时由路线和检查点自动生成初始值。
+**具体地点**：`locationDescription`，格式为“路线 / 设备或检查点 / 补充位置”；告警转工单时由路线和检查点自动生成初始值。
 
 **提交复核**：仅允许 `PROCESSING → REVIEW`，请求体的 `review` 必须包含 `conclusion`（`RESOLVED | PARTIALLY_RESOLVED | UNRESOLVED | FALSE_ALARM`）、`onsiteFinding`、`handlingMeasures` 和可选的 `followUpPlan`。前两项长度为 10–500 字；部分消缺和未消缺时必须填写后续计划。服务端自动记录提交人和提交时间。
 
@@ -538,7 +504,7 @@ app:
 
 | 方法 | 说明 |
 |------|------|
-| `createJob(siteId, siteName, name)` | 创建建图任务（状态 `PENDING`） |
+| `createJob(name)` | 创建建图任务（状态 `PENDING`） |
 | `simulateProgress(id)` | **演示**：进度 +15%，点云数假增 |
 
 **LingBotMapJob**：
@@ -546,7 +512,6 @@ app:
 ```typescript
 interface LingBotMapJob {
   id: string
-  siteId: string
   siteName: string
   name: string
   status: 'PENDING' | 'PROCESSING' | 'COMPLETED' | 'FAILED'
@@ -584,7 +549,7 @@ interface LingBotMapJob {
 |-----|------|
 | `pi_session` | 登录会话，包含 JWT token、当前用户和可选过期时间 |
 
-核心业务数据（用户、站点、路线、任务、告警、工单、机器人、检测模板、建图任务、通知、记录）由后端数据库持久化。
+核心业务数据（用户、路线、任务、告警、工单、机器人、检测模板、建图任务、通知、记录）由后端数据库持久化。
 
 ---
 
@@ -600,7 +565,6 @@ interface LingBotMapJob {
 | `/bigscreen` | 集控大屏 | 登录 |
 | `/workorders` | 工单管理 | `task:dispatch` |
 | `/notifications` | 消息中心 | 登录 |
-| `/sites` | 站点管理 | `site:edit` |
 | `/routes` | ROS 地图路线标注（YAML/PGM + route.json v2） | `route:edit` |
 | `/tasks` | 任务调度 | `task:view` |
 | `/tasks/:id` | 任务详情 | `task:view` |
@@ -661,7 +625,6 @@ Content-Type: application/json
 | 用户 | PATCH | `/users/me` | `updateProfileApi` |
 | 用户 | GET | `/users/me/activities` | `getUserActivitiesApi` |
 | 用户 | GET/PUT | `/users/me/preferences` | 偏好设置 |
-| 站点 | CRUD | `/sites`, `/sites/{id}/areas` | `useSiteStore` |
 | 路线 | CRUD | `/routes`, `/routes/{id}/checkpoints` | `useRouteStore` |
 | 路线 | PATCH | `/routes/{id}`（body 含 `executorJson`、`mapId`） | `saveExecutorRoute` |
 | 地图资产 | POST/GET/DELETE | `/map-assets`, `/map-assets/{id}/yaml`, `/map-assets/{id}/pgm` | `resourcesApi.uploadMapAsset` 等 |

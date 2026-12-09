@@ -75,7 +75,7 @@ public class SceneAssetService {
     this.stagingTimeout = Duration.ofSeconds(Math.max(60, stagingTimeoutSeconds));
   }
 
-  public RobotSceneUploadResult createForRobot(String siteId, String robotId, String bridgeRobotId,
+  public RobotSceneUploadResult createForRobot(String robotId, String bridgeRobotId,
       String idempotencyKey, MultipartFile model, MultipartFile metadata, String expectedModelSha256,
       String assetKind, String format, String sourceSessionId, String capturedAt,
       String reconstructedAt, String coordinateSystem, String unit, Long reportedPointCount) throws IOException {
@@ -114,7 +114,7 @@ public class SceneAssetService {
 
         SceneAssetEntity asset = null;
         try {
-          asset = storeAsset(siteId, normalizedRobotId, bridgeRobotId, model, prepared);
+          asset = storeAsset(normalizedRobotId, bridgeRobotId, model, prepared);
           upload.sceneAssetId = asset.id;
           upload.status = "SUCCEEDED";
           upload.updatedAt = Instant.now().toString();
@@ -140,9 +140,9 @@ public class SceneAssetService {
     }
   }
 
-  public List<Map<String, Object>> list(String source, String status, String siteId, String robotId,
+  public List<Map<String, Object>> list(String source, String status, String robotId,
       String assetKind) {
-    return assetRepository.search(normalize(source), normalize(status), normalize(siteId),
+    return assetRepository.search(normalize(source), normalize(status),
       normalize(robotId), normalize(assetKind)).stream().map(this::toView).toList();
   }
 
@@ -260,7 +260,7 @@ public class SceneAssetService {
       text(metadataNode, "referenceFrame", 100), transform);
   }
 
-  private SceneAssetEntity storeAsset(String siteId, String robotId, String bridgeRobotId,
+  private SceneAssetEntity storeAsset(String robotId, String bridgeRobotId,
       MultipartFile model, PreparedScene prepared) throws IOException {
     String id = Ids.next("scene");
     Path staging = assetDirectory("." + id + ".staging");
@@ -296,7 +296,6 @@ public class SceneAssetService {
       String now = Instant.now().toString();
       SceneAssetEntity asset = new SceneAssetEntity();
       asset.id = id;
-      asset.siteId = siteId;
       asset.status = "AVAILABLE";
       asset.source = "ROBOT";
       asset.sourceRobotId = robotId;
@@ -362,7 +361,6 @@ public class SceneAssetService {
       && Files.isRegularFile(assetDirectory(asset.id).resolve(METADATA_FILE));
     Map<String, Object> view = new LinkedHashMap<>();
     view.put("id", asset.id);
-    view.put("siteId", asset.siteId);
     view.put("status", asset.status);
     view.put("source", asset.source);
     view.put("sourceRobotId", asset.sourceRobotId);

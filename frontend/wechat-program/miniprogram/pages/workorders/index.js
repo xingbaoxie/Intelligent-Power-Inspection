@@ -144,11 +144,8 @@ Page({
 
       const isDispatcherRole = role === 'DISPATCHER'
       const isViewerRole = role === 'VIEWER'
-      const [sites, allAlarms] = await Promise.all([
-        api.getSites().catch(() => []),
-        isDispatcherRole ? Promise.resolve([]) : api.getAlarms().catch(() => []),
-      ])
-      const locationContext = buildLocationContext(allAlarms, sites)
+      const allAlarms = isDispatcherRole ? [] : await api.getAlarms().catch(() => [])
+      const locationContext = buildLocationContext(allAlarms)
 
       if (canCreate) {
         const snapshot = await api.tryAutoConvertPendingAlarms().catch(() => ({

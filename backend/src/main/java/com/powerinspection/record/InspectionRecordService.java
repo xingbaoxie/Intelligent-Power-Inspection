@@ -42,18 +42,14 @@ public class InspectionRecordService {
     }
 
     Map<String, Object> robot = dataStore.find(DataCategory.ROBOT, text(task.get("robotId")));
-    String siteId = text(route.get("siteId"));
-    Map<String, Object> site = siteId == null ? null : dataStore.find(DataCategory.SITE, siteId);
     long alarmCount =
         dataStore.count(DataCategory.ALARM, null, null, Map.of("taskId", taskId));
     String routeName = fallback(route.get("name"), "-");
     String robotName = robot == null ? "-" : fallback(robot.get("name"), "-");
-    String siteName = site == null ? "未知站点" : fallback(site.get("name"), "未知站点");
 
     Map<String, Object> record = new LinkedHashMap<>();
     record.put("id", recordId(executionId));
     record.put("taskId", taskId);
-    record.put("siteId", siteId);
     record.put("routeId", text(route.get("id")));
     record.put("robotId", text(task.get("robotId")));
     record.put("taskName", fallback(task.get("name"), taskId));
@@ -64,7 +60,7 @@ public class InspectionRecordService {
     record.put("duration", duration(startedAt, completedAt));
     record.put(
         "summary",
-        "完成 " + siteName + " 巡检，共 " + checkpointCount + " 个检查点，触发 " + alarmCount + " 条告警");
+        "完成 " + routeName + " 巡检，共 " + checkpointCount + " 个检查点，触发 " + alarmCount + " 条告警");
     record.put("status", status);
     if (!"COMPLETED".equals(status)) {
       record.put("summary", status + (reason == null || reason.isBlank() ? "" : " · " + reason));

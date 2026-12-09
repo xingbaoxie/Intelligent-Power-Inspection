@@ -11,20 +11,15 @@ import type {
   WorkOrderReviewInput,
   WorkOrderStatus,
 } from '@/types/workOrder'
-import { useSiteStore } from '@/stores/site'
 import { uid } from '@/utils/storage'
 import { normalizeWorkOrder } from '@/utils/workOrder'
 import type { ListQuery } from '@/types/pagination'
 
 function buildLocationFromAlarm(alarm: Alarm): WorkOrderLocation {
-  const siteStore = useSiteStore()
-  const site = siteStore.sites[0]
   return {
-    siteName: site?.name,
     routeName: alarm.routeName,
     checkpointName: alarm.checkpointName,
     areaName: alarm.checkpointName ? `${alarm.routeName} · ${alarm.checkpointName}` : alarm.routeName,
-    address: site?.address,
   }
 }
 

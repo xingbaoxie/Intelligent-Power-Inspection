@@ -1,6 +1,6 @@
 {
   "source": "backend",
-  "generatedAt": "2026-07-24T15:20:04.599Z",
+  "generatedAt": "2026-12-09T01:28:43.079Z",
   "permissions": [
     "agent:admin",
     "agent:approve",
@@ -14,7 +14,6 @@
     "robot:manage",
     "robot:track:view",
     "route:edit",
-    "site:edit",
     "task:control",
     "task:create",
     "task:dispatch",
@@ -41,7 +40,6 @@
       "robot:manage",
       "robot:track:view",
       "route:edit",
-      "site:edit",
       "task:estop",
       "task:view",
       "user:manage",
@@ -58,7 +56,6 @@
       "robot:location:view",
       "robot:track:view",
       "route:edit",
-      "site:edit",
       "task:control",
       "task:create",
       "task:dispatch",

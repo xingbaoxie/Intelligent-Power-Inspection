@@ -1,4 +1,4 @@
-import type { Alarm, InspectionTask, Robot, Site } from '@/types'
+import type { Alarm, InspectionTask, Robot } from '@/types'
 
 export interface ListQuery {
   page?: number
@@ -7,7 +7,6 @@ export interface ListQuery {
   direction?: 'asc' | 'desc'
   updatedAfter?: string
   q?: string
-  siteId?: string
   routeId?: string
   robotId?: string
   taskId?: string
@@ -35,7 +34,7 @@ export interface PageResult<T> {
 
 export interface DashboardOverview {
   counts: {
-    sites: number; routes: number; robots: number; onlineRobots: number
+    routes: number; robots: number; onlineRobots: number
     tasks: number; completedTasks: number; activeTasks: number
     alarms: number; unacknowledgedAlarms: number
   }
@@ -45,7 +44,6 @@ export interface DashboardOverview {
   recentAlarms: Alarm[]
   activeTaskItems: InspectionTask[]
   robotItems: Robot[]
-  siteItems: Site[]
 }
 
 export interface ResourceChangeEvent {

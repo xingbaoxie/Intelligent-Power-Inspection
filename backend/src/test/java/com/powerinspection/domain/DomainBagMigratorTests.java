@@ -30,15 +30,15 @@ class DomainBagMigratorTests {
   @Test
   void preservesLegacyTaskWhenReferencedRouteIsMissing() throws Exception {
     String suffix = Long.toUnsignedString(System.nanoTime());
-    String siteId = "legacy-site-" + suffix;
+    String routeId = "legacy-route-" + suffix;
     String taskId = "legacy-task-" + suffix;
     String now = Instant.now().toString();
     try {
       dataRecordRepository.save(
           legacyRecord(
-              DataCategory.SITE,
-              siteId,
-              "{\"id\":\"" + siteId + "\",\"name\":\"Legacy Site\"}",
+              DataCategory.ROUTE,
+              routeId,
+              "{\"id\":\"" + routeId + "\",\"name\":\"Legacy Route\"}",
               now));
       dataRecordRepository.save(
           legacyRecord(
@@ -52,8 +52,8 @@ class DomainBagMigratorTests {
 
       migrator.run(new DefaultApplicationArguments());
 
-      assertNotNull(domainStore.find(DataCategory.SITE, siteId));
-      assertFalse(dataRecordRepository.existsByCategoryAndRecordId(DataCategory.SITE, siteId));
+      assertNotNull(domainStore.find(DataCategory.ROUTE, routeId));
+      assertFalse(dataRecordRepository.existsByCategoryAndRecordId(DataCategory.ROUTE, routeId));
       assertTrue(dataRecordRepository.existsByCategoryAndRecordId(DataCategory.TASK, taskId));
       assertTrue(domainStore.find(DataCategory.TASK, taskId) == null);
     } finally {
@@ -61,8 +61,8 @@ class DomainBagMigratorTests {
           .executeWithoutResult(
               status -> {
                 dataRecordRepository.deleteByCategoryAndRecordId(DataCategory.TASK, taskId);
-                dataRecordRepository.deleteByCategoryAndRecordId(DataCategory.SITE, siteId);
-                domainStore.delete(DataCategory.SITE, siteId);
+                dataRecordRepository.deleteByCategoryAndRecordId(DataCategory.ROUTE, routeId);
+                domainStore.delete(DataCategory.ROUTE, routeId);
               });
     }
   }

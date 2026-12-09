@@ -116,7 +116,7 @@ public class TaskService {
         query.getDirection(),
         query.getUpdatedAfter(),
         query.getQ(),
-        query.filters("siteId", "routeId", "robotId", "status"));
+        query.filters("routeId", "robotId", "status"));
   }
 
   public Map<String, Object> task(String id) {
@@ -212,7 +212,6 @@ public class TaskService {
     Map<String, Object> robot = requireRobot(task);
     validateRouteReady(route);
     validateRobotCanRun(robot, id);
-    validateRouteAndRobotSite(route, robot);
     robotGateway.dispatchTask(robot, task, route);
     task.put("status", "DISPATCHED");
     task.putIfAbsent("startedAt", Instant.now().toString());
@@ -514,15 +513,8 @@ public class TaskService {
   }
 
   private void validateTaskBinding(Map<String, Object> task) {
-    Map<String, Object> route = requireRoute(task);
-    Map<String, Object> robot = requireRobot(task);
-    validateRouteAndRobotSite(route, robot);
-    String routeSiteId = text(route.get("siteId"));
-    if (routeSiteId != null && !routeSiteId.isBlank()) {
-      task.put("siteId", routeSiteId);
-    } else {
-      task.remove("siteId");
-    }
+    requireRoute(task);
+    requireRobot(task);
   }
 
   private void requireFreshTaskId(String taskId) {
@@ -704,14 +696,6 @@ public class TaskService {
     List<Map<String, Object>> path = RouteExecutorSupport.compatiblePath(route);
     if (path.isEmpty()) {
       throw ApiException.badRequest("Route has no path or executor targets");
-    }
-  }
-
-  private void validateRouteAndRobotSite(Map<String, Object> route, Map<String, Object> robot) {
-    String routeSiteId = text(route.get("siteId"));
-    String robotSiteId = text(robot.get("siteId"));
-    if (routeSiteId == null || robotSiteId == null || !routeSiteId.equals(robotSiteId)) {
-      throw ApiException.badRequest("机器人与巡检路线不属于同一站点");
     }
   }
 

@@ -116,12 +116,11 @@ public class RobotLocationService {
     return toView(robotId, heartbeat.online(), telemetry);
   }
 
-  public List<RobotLocationView> listLocations(String siteId, Boolean online) {
+  public List<RobotLocationView> listLocations(Boolean online) {
     List<Map<String, Object>> robots = dataStore.list(DataCategory.ROBOT);
     List<RobotLocationView> views = new ArrayList<>();
     for (Map<String, Object> robot : robots) {
       String robotId = String.valueOf(robot.get("id"));
-      if (StringUtils.hasText(siteId) && !siteId.equals(String.valueOf(robot.get("siteId")))) continue;
       RobotHeartbeatStatusView heartbeat = heartbeatService.detail(robotId);
       if (online != null && heartbeat.online() != online) continue;
       RobotTelemetryEntity telemetry = telemetryRepository.findById(robotId).orElse(null);

@@ -71,11 +71,10 @@ public final class AuthDtos {
       boolean notifyAlarm,
       boolean notifyTask,
       boolean notifySystem,
-      String defaultSiteId,
       boolean sidebarCollapsed) {
     public UserPreferencesDto toDto() {
       return new UserPreferencesDto(
-          notifyAlarm, notifyTask, notifySystem, defaultSiteId, sidebarCollapsed);
+          notifyAlarm, notifyTask, notifySystem, sidebarCollapsed);
     }
   }
 }

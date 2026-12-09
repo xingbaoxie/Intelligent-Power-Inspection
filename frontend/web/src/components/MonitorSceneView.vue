@@ -29,7 +29,7 @@
       </template>
       <template v-else-if="!loading">
         <strong>暂无可用三维场景</strong>
-        <span>当前站点尚无可用且文件完整的点云资产</span>
+        <span>当前机器人尚无可用且文件完整的点云资产</span>
       </template>
     </div>
 
@@ -47,12 +47,10 @@ import { loadScenePointCloud, type PointCloudData } from '@/utils/pointCloud'
 
 const props = withDefaults(defineProps<{
   active: boolean
-  siteId?: string
   robotId?: string
   robotPose?: { x: number; y: number; yaw: number } | null
   compact?: boolean
 }>(), {
-  siteId: '',
   robotId: '',
   robotPose: null,
   compact: false,
@@ -111,8 +109,8 @@ async function loadPreview(forceOriginal = false, forceReload = false) {
 }
 
 async function loadScene(force = false) {
-  if (!props.active || !props.siteId) return
-  const key = `${props.siteId}:${props.robotId}`
+  if (!props.active || !props.robotId) return
+  const key = props.robotId
   if (!force && loadedKey === key && (asset.value || loadError.value)) return
   loadedKey = key
   const version = ++requestVersion
@@ -124,7 +122,6 @@ async function loadScene(force = false) {
     const assets = await resourcesApi.listSceneAssets({
       source: 'ROBOT',
       status: 'AVAILABLE',
-      siteId: props.siteId,
       robotId: props.robotId || undefined,
       assetKind: 'POINT_CLOUD',
     })
@@ -170,7 +167,7 @@ function refresh() {
 }
 
 watch(
-  () => [props.active, props.siteId, props.robotId],
+  () => [props.active, props.robotId],
   () => void loadScene(),
   { immediate: true },
 )

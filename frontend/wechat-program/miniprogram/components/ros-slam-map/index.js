@@ -82,7 +82,6 @@ function drawRobotIcon(ctx, x, y, yaw, scale, options) {
 Component({
   properties: {
     route: { type: Object, value: null },
-    siteId: { type: String, value: '' },
     robotPosition: { type: Object, value: null },
     trackPoints: { type: Array, value: [] },
     showTrack: { type: Boolean, value: true },
@@ -95,7 +94,7 @@ Component({
   },
 
   observers: {
-    'route, siteId'() {
+    'route'() {
       if (!this._initialized) return
       this.reloadMap()
     },
@@ -308,9 +307,8 @@ Component({
 
     async reloadMap() {
       const route = this.properties.route
-      const siteId = this.properties.siteId
       const token = ++this._reloadToken
-      if (!route && !siteId) {
+      if (!route) {
         this._mapMeta = null
         this._mapImage = null
         this._resolvedRoute = null
@@ -328,7 +326,7 @@ Component({
       }
       this.setData({ mapLoading: true, mapReady: false })
       try {
-        const { meta, resolvedRoute } = await loadMapMetaForRoute(route, siteId)
+        const { meta, resolvedRoute } = await loadMapMetaForRoute(route)
         if (token !== this._reloadToken) return
         if (!meta) {
           this._mapMeta = null

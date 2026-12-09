@@ -70,7 +70,7 @@
   },
   "permission": {
     "scope.userLocation": {
-      "desc": "用于在地图上展示巡检站点、路线与机器人位置"
+      "desc": "用于在地图上展示巡检路线与机器人位置"
     }
   },
   "style": "v2",

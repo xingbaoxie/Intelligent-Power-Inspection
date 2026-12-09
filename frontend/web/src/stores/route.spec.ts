@@ -11,13 +11,13 @@ import { resourcesApi } from '@/api/resources'
 import { useRouteStore } from '@/stores/route'
 
 const eastRoute: Route = {
-  id: 'route-east', siteId: 'site-east', name: '城东巡检路线', description: '', path: [],
+  id: 'route-east', name: '城东巡检路线', description: '', path: [],
   routeDetections: [], checkpoints: [], mapMode: '2d', createdAt: '2026-07-20T00:00:00Z',
 }
-const westRoute: Route = { ...eastRoute, id: 'route-west', siteId: 'site-west', name: '城西巡检路线' }
+const westRoute: Route = { ...eastRoute, id: 'route-west', name: '城西巡检路线' }
 const newEastRoute: Route = { ...eastRoute, id: 'route-east-new', name: '新建城东巡检路线' }
 const legacyEastRoute = {
-  id: 'route-east-legacy', siteId: 'site-east', name: 'Legacy east route', description: '', createdAt: '2026-07-16T00:00:00Z',
+  id: 'route-east-legacy', name: 'Legacy east route', description: '', createdAt: '2026-07-16T00:00:00Z',
 } as Route
 
 
@@ -31,7 +31,7 @@ describe('路线列表加载', () => {
     vi.clearAllMocks()
   })
 
-  it('忽略晚于新请求返回的旧站点结果', async () => {
+  it('忽略晚于新请求返回的旧分页结果', async () => {
     let resolveEast: (value: PageResult<Route>) => void = () => {}
     const eastResponse = new Promise<PageResult<Route>>((resolve) => { resolveEast = resolve })
     vi.mocked(resourcesApi.listRouteSummaries)
@@ -39,8 +39,8 @@ describe('路线列表加载', () => {
       .mockResolvedValueOnce(page([westRoute]))
     const store = useRouteStore()
 
-    const eastLoad = store.load('site-east')
-    const westLoad = store.load('site-west')
+    const eastLoad = store.load({ page: 0 })
+    const westLoad = store.load({ page: 1 })
 
     await expect(westLoad).resolves.toBe(true)
     resolveEast(page([eastRoute]))
@@ -55,7 +55,7 @@ describe('路线列表加载', () => {
     vi.mocked(resourcesApi.listRouteSummaries).mockReturnValueOnce(response)
     const store = useRouteStore()
 
-    const loading = store.load('site-east')
+    const loading = store.load({ page: 0 })
     store.clear()
     resolveResponse(page([eastRoute]))
 
@@ -73,9 +73,9 @@ describe('路线列表加载', () => {
     vi.mocked(resourcesApi.createRoute).mockResolvedValueOnce(newEastRoute)
     const store = useRouteStore()
 
-    const staleLoad = store.load('site-east')
-    await store.createRoute('site-east', newEastRoute.name)
-    const refreshedLoad = store.load('site-east')
+    const staleLoad = store.load({ page: 0 })
+    await store.createRoute(newEastRoute.name)
+    const refreshedLoad = store.load({ page: 0 })
     resolveStale(page([eastRoute]))
 
     await expect(staleLoad).resolves.toBe(false)
@@ -90,8 +90,8 @@ describe('路线列表加载', () => {
     vi.mocked(resourcesApi.createRoute).mockResolvedValueOnce(newEastRoute)
     const store = useRouteStore()
 
-    const staleLoad = store.load('site-east')
-    await store.createRoute('site-east', newEastRoute.name)
+    const staleLoad = store.load({ page: 0 })
+    await store.createRoute(newEastRoute.name)
     resolveStale(page([eastRoute]))
 
     await expect(staleLoad).resolves.toBe(false)
@@ -103,8 +103,8 @@ describe('路线列表加载', () => {
     vi.mocked(resourcesApi.createRoute).mockResolvedValueOnce(newEastRoute)
     const store = useRouteStore()
 
-    const created = await store.createRoute('site-east', newEastRoute.name)
-    await store.load('site-east')
+    const created = await store.createRoute(newEastRoute.name)
+    await store.load({ page: 0 })
     store.ensureRoute(created)
 
     expect(store.routes).toEqual([newEastRoute])
@@ -115,7 +115,7 @@ describe('路线列表加载', () => {
     vi.mocked(resourcesApi.listRouteSummaries).mockResolvedValueOnce(page([legacyEastRoute]))
     const store = useRouteStore()
 
-    await expect(store.load('site-east')).resolves.toBe(true)
+    await expect(store.load({ page: 0 })).resolves.toBe(true)
 
     expect(store.routes[0]).toMatchObject({
       path: [],
@@ -129,7 +129,7 @@ describe('路线列表加载', () => {
     vi.mocked(resourcesApi.createRoute).mockImplementationOnce(async (route) => route)
     const store = useRouteStore()
 
-    await store.createRoute('site-east', '风险契约路线')
+    await store.createRoute('风险契约路线')
 
     const payload = vi.mocked(resourcesApi.createRoute).mock.calls[0][0]
     expect(payload.routeDetections.length).toBeGreaterThan(0)

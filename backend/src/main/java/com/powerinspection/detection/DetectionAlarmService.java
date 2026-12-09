@@ -45,7 +45,7 @@ public class DetectionAlarmService {
       if (alarmRepository.existsByFindingKey(findingKey)) continue;
       Map<String, Object> alarm = new LinkedHashMap<>();
       alarm.put("id", Ids.next("alarm"));
-      copy(context, alarm, "siteId", "routeId", "robotId", "taskId", "routeName", "checkpointName",
+      copy(context, alarm, "routeId", "robotId", "taskId", "routeName", "checkpointName",
           "checkpointId", "imageId");
       alarm.put("type", text(item.get("type")) == null ? finding.type() : text(item.get("type")));
       alarm.put("severity", severity(item.get("alarmSeverity")));

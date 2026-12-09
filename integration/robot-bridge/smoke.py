@@ -192,7 +192,7 @@ def main() -> None:
         environment = {
             **os.environ,
             "ROBOT_BRIDGE_STORAGE_PATH": db_path,
-            "ROBOT_AUTH_TOKENS_JSON": json.dumps({"robot-001": "token-placeholder"}),
+            "ROBOT_AUTH_TOKENS_JSON": json.dumps({"robot-001": "token-placeholder", "robot-002": "second-token-placeholder"}),
             "BRIDGE_API_TOKEN": "admin-placeholder",
             "PLATFORM_BASE_URL": platform.base_url,
             "PLATFORM_BEARER_TOKEN": "platform-placeholder",
@@ -306,6 +306,8 @@ def run_smoke(base_url, store, platform) -> None:
     assert request(base_url, "POST", f"/robot-api/v1/commands/{command['commandId']}/ack", ack, "token-placeholder")[0] == 200
     assert request(base_url, "POST", f"/robot-api/v1/commands/{command['commandId']}/ack", ack, "token-placeholder")[1]["state"] == "ACKED"
     assert request(base_url, "POST", "/robot-api/v1/heartbeat", heartbeat, "token-placeholder")[1]["command"] is None
+    for part in ("manifest", "route", "yaml", "pgm"):
+        assert request(base_url, "GET", f"/robot-api/v1/deployments/deploy-1/{part}", token="second-token-placeholder")[0] == 404
     assert request(base_url, "GET", "/robot-api/v1/deployments/deploy-1/manifest", token="token-placeholder")[1]["yamlName"] == "site.yaml"
     events = [{"schema_version": "1.0", "robot_id": "robot-001", "boot_id": "boot-1", "sequence": 2, "event": "route_started", "execution_id": "execution-1", "deployment_id": "deploy-1", "request_id": "request-1", "command_id": command["commandId"], "occurred_at": "2026-01-01T00:00:00Z"}]
     required_event_fields = {

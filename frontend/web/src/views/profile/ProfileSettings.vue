@@ -22,11 +22,6 @@
 
       <div class="settings-group">
         <h4 class="group-title">界面偏好</h4>
-        <el-form-item label="默认站点">
-          <el-select v-model="form.defaultSiteId" clearable placeholder="进入总览时默认站点" style="width: 280px">
-            <el-option v-for="s in siteStore.sites" :key="s.id" :label="s.name" :value="s.id" />
-          </el-select>
-        </el-form-item>
         <el-form-item label="侧边栏折叠">
           <el-switch v-model="form.sidebarCollapsed" />
           <span class="item-hint">默认收起左侧菜单</span>
@@ -55,13 +50,11 @@ import { usePermission } from '@/composables/usePermission'
 import { useAlarmStore } from '@/stores/alarm'
 import { useAuthStore } from '@/stores/auth'
 import { useProfileStore } from '@/stores/profile'
-import { useSiteStore } from '@/stores/site'
 import type { UserPreferences } from '@/types/auth'
 import type { AlarmSeverity, AlarmWorkOrderMode } from '@/types'
 
 const authStore = useAuthStore()
 const profileStore = useProfileStore()
-const siteStore = useSiteStore()
 const alarmStore = useAlarmStore()
 const { can } = usePermission()
 const saving = ref(false)
@@ -70,7 +63,6 @@ const form = reactive<UserPreferences>({
   notifyAlarm: true,
   notifyTask: true,
   notifySystem: true,
-  defaultSiteId: undefined,
   sidebarCollapsed: false,
 })
 

@@ -56,11 +56,10 @@ public class MapAssetController {
 
   @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
   public ResponseEntity<ApiResponse<Map<String, Object>>> upload(
-      @RequestParam("siteId") String siteId,
       @RequestPart("yaml") MultipartFile yaml,
       @RequestPart("pgm") MultipartFile pgm) throws IOException {
     permissionService.require(currentUser.get(), Permission.ROUTE_EDIT);
-    Map<String, Object> asset = mapAssetService.create(siteId, yaml, pgm);
+    Map<String, Object> asset = mapAssetService.create(yaml, pgm);
     var location = ServletUriComponentsBuilder.fromCurrentRequest()
       .path("/{id}")
       .buildAndExpand(asset.get("id"))
@@ -71,10 +70,9 @@ public class MapAssetController {
   @GetMapping
   public ApiResponse<List<Map<String, Object>>> list(
       @RequestParam(required = false) String source,
-      @RequestParam(required = false) String status,
-      @RequestParam(required = false) String siteId) {
+      @RequestParam(required = false) String status) {
     currentUser.get();
-    return ApiResponse.ok(mapAssetService.listForManagement(source, status, siteId));
+    return ApiResponse.ok(mapAssetService.listForManagement(source, status));
   }
 
   @GetMapping("/{id}")

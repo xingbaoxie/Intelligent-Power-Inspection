@@ -36,7 +36,6 @@ export interface UserPreferences {
   notifyAlarm: boolean
   notifyTask: boolean
   notifySystem: boolean
-  defaultSiteId?: string
   sidebarCollapsed: boolean
 }
 
@@ -75,9 +74,7 @@ export interface AuthSession {
   expiresAt?: number
 }
 
-export interface AuthScopes {
-  siteIds: string[]
-}
+export type AuthScopes = Record<string, unknown>
 
 export interface AuthFeatures {
   robotRegistration: boolean

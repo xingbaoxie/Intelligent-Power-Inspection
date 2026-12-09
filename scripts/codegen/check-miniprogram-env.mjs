@@ -38,7 +38,7 @@ try {
     path.join(repoRoot, 'frontend/wechat-program/miniprogram/pages'),
     path.join(repoRoot, 'frontend/wechat-program/miniprogram/components'),
     path.join(repoRoot, 'frontend/wechat-program/miniprogram/app.js'),
-    path.join(repoRoot, 'frontend/wechat-program/miniprogram/utils/slam-map.js'),
+    path.join(repoRoot, 'frontend/wechat-program/miniprogram/utils/route-map-loader.js'),
   ]
   const apiCalls = new Set()
   function scanApiCalls(filePath) {

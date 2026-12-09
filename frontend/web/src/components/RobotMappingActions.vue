@@ -6,7 +6,7 @@
     <el-input v-model="name" size="small" placeholder="地图名称" aria-label="地图名称" maxlength="64" />
     <el-button size="small" type="primary" :disabled="busy || !summary.ready || !validName || !summary.mode.endsWith('MAPPING')" @click="submit('MAP_SAVE')">保存地图</el-button>
     <el-button size="small" :disabled="busy || summary.mode !== 'MANAGED_MAPPING'" @click="submit('MAP_STOP')">结束建图</el-button>
-    <el-select v-model="mapChoice" size="small" placeholder="选择本站点地图版本" aria-label="选择本站点地图版本" style="width:220px" @change="deploymentId = ''" @visible-change="$event && loadMaps()">
+    <el-select v-model="mapChoice" size="small" placeholder="选择地图版本" aria-label="选择地图版本" style="width:220px" @change="deploymentId = ''" @visible-change="$event && loadMaps()">
       <el-option v-for="asset in maps" :key="asset.id" :label="asset.yamlName + ' · ' + asset.id" :value="asset.id" />
     </el-select>
     <el-button size="small" :disabled="busy || !mapChoice || summary.mode !== 'IDLE'" @click="submit('MAP_STAGE')">暂存所选版本</el-button>
@@ -32,7 +32,7 @@ import type { MapAsset } from '@/types/mapAsset'
 interface Operation { kind: string; opId: string; goalId?: string; state: string; reason: string; mapAssetId: string; savedLocally: boolean }
 interface Summary { filterReady?:boolean; keepout?: {deploymentId:string; zones:number}; patrolActive?: boolean; singleGoalEnabled?: boolean; goalWindow?: string; mode: string; sessionId: string; ready: boolean; navigationMap?: { assetId: string; name: string; displayName?: string }; lastOperation: Operation | null }
 type PoseRequest = { sessionId: string; revision: string; x: number; y: number; yaw: number }
-const props = defineProps<{ robotId: string; siteId?: string; requestedDeployment?: string; requestedMap?: string }>()
+const props = defineProps<{ robotId: string; requestedDeployment?: string; requestedMap?: string }>()
 const maps = ref<MapAsset[]>([])
 const mapChoice = ref('')
 const deploymentId = ref('')
@@ -42,12 +42,10 @@ watch(() => [props.robotId, props.requestedDeployment, props.requestedMap], () =
   deploymentId.value = props.requestedDeployment || ''
 }, { immediate: true })
 async function loadMaps() {
-  const siteId = props.siteId
-  if (!siteId) return
   try {
-    const assets = await resourcesApi.listMapAssets({ siteId, status: 'AVAILABLE' })
-    if (props.siteId === siteId) maps.value = assets.filter(asset => asset.filesReady)
-  } catch { message.value = '本站点地图列表读取失败' }
+    const assets = await resourcesApi.listMapAssets({ status: 'AVAILABLE' })
+    maps.value = assets.filter(asset => asset.filesReady)
+  } catch { message.value = '地图列表读取失败' }
 }
 const name = ref('')
 const summary = ref<Summary>()

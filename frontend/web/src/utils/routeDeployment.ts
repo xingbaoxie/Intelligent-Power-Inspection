@@ -14,8 +14,7 @@ export const DEPLOYMENT_STATE_LABELS: Record<RouteDeploymentState, string> = {
   UNKNOWN: '待对账',
 }
 
-export function deploymentEligibility(status: RobotHeartbeatStatus, belongsToRouteSite: boolean): DeploymentEligibility {
-  if (!belongsToRouteSite) return { eligible: false, reason: '机器人不属于当前路线站点' }
+export function deploymentEligibility(status: RobotHeartbeatStatus): DeploymentEligibility {
   if (!status.source?.bridgeConfigured) return { eligible: false, reason: 'Bridge 未配置该机器人' }
   if (status.connectionStatus === 'BRIDGE_UNREACHABLE') return { eligible: false, reason: 'Bridge 不可达' }
   if (!status.online) return { eligible: false, reason: '机器人离线，等待心跳恢复' }

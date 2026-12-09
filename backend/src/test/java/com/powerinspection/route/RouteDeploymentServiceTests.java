@@ -96,13 +96,13 @@ class RouteDeploymentServiceTests {
   }
 
   @Test
-  void robotWithoutSiteBindingIsRejected() {
+  void deploymentTargetsRequestedRobotWithoutSiteBinding() {
     Fixture fixture = fixture();
     Map<String, Object> robot = dataStore.get(DataCategory.ROBOT, fixture.robotId());
     robot.remove("siteId");
     dataStore.upsert(DataCategory.ROBOT, robot);
 
-    assertThrows(ApiException.class, () -> deploymentService.request(fixture.revisionId(), fixture.robotId(), "unbound-" + fixture.revisionId()));
+    assertEquals(fixture.robotId(), deploymentService.request(fixture.revisionId(), fixture.robotId(), "unbound-" + fixture.revisionId()).get("robotId"));
   }
 
   @Test
@@ -238,7 +238,6 @@ class RouteDeploymentServiceTests {
     String routeSha = "a".repeat(64);
     String mapSha = "b".repeat(64);
     String mapAssetId = "map-deploy-" + suffix;
-    dataStore.upsert(DataCategory.SITE, map("id", siteId, "name", "部署测试站点"));
     dataStore.upsert(DataCategory.ROUTE, map("id", routeId, "siteId", siteId, "name", "部署测试路线"));
     dataStore.upsert(DataCategory.ROBOT, map("id", robotId, "siteId", siteId, "name", "部署测试机器人", "serialNo", robotId, "status", "ONLINE"));
     RouteRevisionEntity revision = new RouteRevisionEntity();

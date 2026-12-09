@@ -2,7 +2,7 @@
   <div class="robot-page">
     <PageHeader
       title="机器人管理"
-      description="机器人资产、站点绑定与运行状态管理"
+      description="机器人资产与运行状态管理"
       :breadcrumbs="[{ label: '资产感知' }, { label: '机器人管理' }]"
     >
       <template #actions>
@@ -32,7 +32,6 @@
               <span class="nav-dot" :class="robotDotClass(item)" />
               <span class="nav-body">
                 <span class="nav-name">{{ item.name }}</span>
-                <span class="nav-meta">{{ siteName(item.siteId) }}</span>
               </span>
             </button>
             <div v-if="!filteredRobots.length" class="nav-empty">无匹配机器人</div>
@@ -50,10 +49,8 @@
               <div class="toolbar-tags">
                 <el-tag size="small" effect="light" :type="statusType(robot.status)">{{ platformStatusLabel(robot.status) }}</el-tag>
                 <el-tag size="small" effect="plain" :type="heartbeatTagType">{{ heartbeatConnectionLabel }}</el-tag>
-                <span class="site-tag">{{ siteName(robot.siteId) }}</span>
               </div>
               <div class="toolbar-actions">
-                <el-button plain size="small" class="action-btn action-detail" @click="openBindingDialog">重新绑定站点</el-button>
               </div>
             </div>
 
@@ -96,7 +93,6 @@
                 <el-descriptions-item label="名称">{{ robot.name }}</el-descriptions-item>
                 <el-descriptions-item label="型号">{{ robot.model }}</el-descriptions-item>
                 <el-descriptions-item label="序列号">{{ robot.serialNo }}</el-descriptions-item>
-                <el-descriptions-item label="绑定站点">{{ siteName(robot.siteId) }}</el-descriptions-item>
                 <el-descriptions-item label="系统模式">{{ robot.telemetry?.systemMode || '-' }}</el-descriptions-item>
                 <el-descriptions-item label="建图状态">{{ mappingStatusLabel(robot.telemetry?.mappingStatus) }}</el-descriptions-item>
                 <el-descriptions-item label="CAN 状态">{{ robot.telemetry?.canStatus || '-' }}</el-descriptions-item>
@@ -215,6 +211,7 @@
                   :show-track="trackPoints.length > 0"
                   :follow-robot="followRobot"
                 />
+                <el-empty v-else description="等待机器人定位或轨迹数据" />
               </div>
             </el-card>
           </template>
@@ -223,33 +220,6 @@
       </div>
     </el-card>
 
-    <el-dialog v-model="bindingDialogVisible" title="重新绑定机器人站点" width="480px" :close-on-click-modal="false">
-      <el-alert
-        type="warning"
-        :closable="false"
-        show-icon
-        title="仅空闲机器人可以重新绑定；执行中、暂停或人工接管的任务会被服务端拒绝。"
-        style="margin-bottom: 16px"
-      />
-      <el-form label-width="96px">
-        <el-form-item label="机器人">
-          <span>{{ robot?.name || '-' }}</span>
-        </el-form-item>
-        <el-form-item label="当前站点">
-          <span>{{ robot ? siteName(robot.siteId) : '-' }}</span>
-        </el-form-item>
-        <el-form-item label="新绑定站点" required>
-          <el-select v-model="bindingSiteId" placeholder="请选择站点" style="width: 100%">
-            <el-option v-for="site in siteStore.sites" :key="site.id" :label="site.name" :value="site.id" />
-          </el-select>
-        </el-form-item>
-      </el-form>
-      <p class="binding-hint">重新绑定只改变平台中的站点归属，不会修改 Bridge 地址、设备身份或历史巡检记录。</p>
-      <template #footer>
-        <el-button :disabled="bindingSaving" @click="bindingDialogVisible = false">取消</el-button>
-        <el-button type="primary" :loading="bindingSaving" @click="saveSiteBinding">确认重新绑定</el-button>
-      </template>
-    </el-dialog>
   </div>
 </template>
 
@@ -264,10 +234,9 @@ import Map2D from '@/components/Map2D.vue'
 import { resourcesApi } from '@/api/resources'
 import { useRobotStore } from '@/stores/robot'
 import { useRobotLocationStore } from '@/stores/robotLocation'
-import { useSiteStore } from '@/stores/site'
 import type { Robot } from '@/types'
 import type { RobotLocation, RobotTrackPoint } from '@/types/robotLocation'
-import { GNSS_FIX_TYPE_LABELS, locationModeLabel } from '@/utils/robotLocation'
+import { GNSS_FIX_TYPE_LABELS, locationModeLabel, locationLatLng, trackPointLatLng } from '@/utils/robotLocation'
 import type { RobotHeartbeatStatus } from '@/types/robotHeartbeat'
 import {
   mappingStatusLabel,
@@ -280,7 +249,6 @@ import { connectionLabel, heartbeatVisual } from '@/utils/robotHeartbeatStatus'
 
 const robotStore = useRobotStore()
 const locationStore = useRobotLocationStore()
-const siteStore = useSiteStore()
 const router = useRouter()
 const route = useRoute()
 
@@ -288,9 +256,6 @@ const selectedRobotId = ref('')
 const robotPage = ref(0)
 const robotKeyword = ref('')
 const robotStatusFilter = computed(() => queryText(route.query.status))
-const bindingDialogVisible = ref(false)
-const bindingSaving = ref(false)
-const bindingSiteId = ref('')
 const heartbeatStatus = ref<RobotHeartbeatStatus>()
 const heartbeatLoading = ref(false)
 const heartbeatLoadFailed = ref(false)
@@ -310,7 +275,7 @@ function defaultTrackRange(): [Date, Date] {
 
 function loadRobotPage(page: number) {
   robotPage.value = page
-  void robotStore.load(undefined, { page, size: 20 })
+  void robotStore.load({ page, size: 20 })
 }
 
 const robot = computed(() => robotStore.getRobotById(selectedRobotId.value))
@@ -319,8 +284,8 @@ const selectedRobotLocation = computed<RobotLocation | null>(() => {
   return robotId ? locationStore.getLocation(robotId) ?? null : null
 })
 const mapCenter = computed(() => {
-  const siteCenter = robot.value?.siteId ? siteStore.getSiteById(robot.value.siteId)?.center : undefined
-  return siteCenter ?? siteStore.sites[0]?.center ?? { lat: 30.27, lng: 120.15 }
+  const point = trackPoints.value[0]
+  return locationLatLng(selectedRobotLocation.value) ?? (point ? trackPointLatLng(point) : null)
 })
 
 const filteredRobots = computed(() => {
@@ -435,9 +400,6 @@ function robotDotClass(item: Robot) {
   return 'idle'
 }
 
-function siteName(id?: string) {
-  return id ? siteStore.getSiteById(id)?.name ?? '-' : '未绑定'
-}
 
 function statusType(s: Robot['status']) {
   return { ONLINE: 'success', BUSY: 'warning', OFFLINE: 'danger' }[s] as 'success' | 'warning' | 'danger'
@@ -502,47 +464,6 @@ function fitMapToRobot() {
 
 function fitMapToTrack() {
   mapRef.value?.fitToTrack()
-}
-
-function openBindingDialog() {
-  if (!robot.value) return
-  bindingSiteId.value = robot.value.siteId || ''
-  bindingDialogVisible.value = true
-}
-
-async function saveSiteBinding() {
-  const currentRobot = robot.value
-  if (!currentRobot) return
-  if (!bindingSiteId.value) {
-    ElMessage.warning('请选择目标站点')
-    return
-  }
-  if (bindingSiteId.value === currentRobot.siteId) {
-    ElMessage.info('机器人已绑定到该站点')
-    bindingDialogVisible.value = false
-    return
-  }
-  const targetSiteName = siteName(bindingSiteId.value)
-  try {
-    await ElMessageBox.confirm(
-      `确认将“${currentRobot.name}”从“${siteName(currentRobot.siteId)}”重新绑定到“${targetSiteName}”吗？`,
-      '确认重新绑定',
-      { type: 'warning', confirmButtonText: '确认绑定', cancelButtonText: '取消' },
-    )
-  } catch {
-    return
-  }
-  bindingSaving.value = true
-  try {
-    const updated = await resourcesApi.updateRobot(currentRobot.id, { siteId: bindingSiteId.value })
-    robotStore.applyRemoteRobot(updated)
-    bindingDialogVisible.value = false
-    ElMessage.success(`已绑定到${targetSiteName}`)
-  } catch (error) {
-    ElMessage.error(error instanceof Error && error.message ? error.message : '重新绑定失败，请稍后重试')
-  } finally {
-    bindingSaving.value = false
-  }
 }
 
 async function updateLocalConfirmPolicy(value: string | number | boolean) {
@@ -731,10 +652,6 @@ function fmt(iso?: string | null) {
   flex-wrap: wrap;
 }
 
-.site-tag {
-  font-size: 12px;
-  color: var(--pi-muted);
-}
 
 .toolbar-actions {
   display: flex;
@@ -809,12 +726,6 @@ function fmt(iso?: string | null) {
   background: #fafbfc;
 }
 
-.binding-hint {
-  margin: 0;
-  color: var(--pi-muted);
-  font-size: 13px;
-  line-height: 1.6;
-}
 
 .location-card {
   margin-top: 14px;

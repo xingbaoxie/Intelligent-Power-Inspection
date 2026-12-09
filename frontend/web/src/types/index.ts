@@ -157,21 +157,8 @@ export interface LatLng {
   yaw?: number
 }
 
-export interface Site {
-  id: string
-  name: string
-  address: string
-  description: string
-  center: LatLng
-  lingbotMapId?: string
-  /** 设备端建图是否已上传（由设备推送地图数据后标记） */
-  deviceMapUploaded?: boolean
-  createdAt: string
-}
-
 export interface Area {
   id: string
-  siteId: string
   name: string
   polygon: LatLng[]
 }
@@ -206,7 +193,6 @@ export interface Checkpoint {
 
 export interface Route {
   id: string
-  siteId: string
   name: string
   description: string
   path: LatLng[]
@@ -282,7 +268,6 @@ export interface Robot {
   name: string
   model: string
   serialNo: string
-  siteId?: string
   status: 'ONLINE' | 'OFFLINE' | 'BUSY'
   position?: LatLng & { x?: number; y?: number; yaw?: number }
   currentTaskId?: string
@@ -342,8 +327,6 @@ export interface LingBotMapArtifacts {
 
 export interface LingBotMapJob {
   id: string
-  siteId: string
-  siteName: string
   name: string
   status: LingBotMapStatus
   progress: number

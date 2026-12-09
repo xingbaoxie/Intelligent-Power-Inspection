@@ -29,8 +29,6 @@ public class RobotEntity {
   private String model;
   @Column(name = "serial_no")
   private String serialNo;
-  @Column(name = "site_id")
-  private String siteId;
   @Column(nullable = false)
   private String status;
   @Column(name = "local_confirm_start_enabled", nullable = false)
@@ -59,7 +57,6 @@ public class RobotEntity {
     name = first(map.get("name"), id);
     model = text(map.get("model"));
     serialNo = text(map.get("serialNo"));
-    siteId = text(map.get("siteId"));
     status = first(map.get("status"), "OFFLINE");
     localConfirmStartEnabled = bool(map.get("localConfirmStartEnabled"));
     Object position = map.get("position");
@@ -78,7 +75,6 @@ public class RobotEntity {
     map.put("name", name);
     if (model != null) map.put("model", model);
     if (serialNo != null) map.put("serialNo", serialNo);
-    if (siteId != null) map.put("siteId", siteId);
     map.put("status", status);
     map.put("localConfirmStartEnabled", localConfirmStartEnabled);
     if (positionLat != null || positionLng != null) {

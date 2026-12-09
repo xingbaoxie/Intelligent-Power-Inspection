@@ -75,7 +75,6 @@ public class WorkOrderCommandService {
       order.put("locationDescription", locationDescription);
     }
     order.put("alarmId", alarmId);
-    putIfPresent(order, "siteId", text(alarm.get("siteId")));
     order.put("source", conversionSource.name());
     order.put("status", "PENDING");
     order.put("priority", priority);

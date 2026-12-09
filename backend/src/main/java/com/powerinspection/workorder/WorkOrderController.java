@@ -86,9 +86,9 @@ public class WorkOrderController {
               query.getDirection(),
               query.getUpdatedAfter(),
               query.getQ(),
-              query.filters("status", "siteId", "type")));
+              query.filters("status", "type")));
     }
-    Map<String, String> filters = new LinkedHashMap<>(query.filters("status", "siteId", "type"));
+    Map<String, String> filters = new LinkedHashMap<>(query.filters("status", "type"));
     filters.put("_viewerId", user.getId());
     filters.put("_viewerName", user.getDisplayName());
     return ApiResponse.ok(

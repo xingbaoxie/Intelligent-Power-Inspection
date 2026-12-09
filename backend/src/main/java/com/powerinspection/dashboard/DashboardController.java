@@ -41,7 +41,6 @@ public class DashboardController {
   public ApiResponse<Map<String, Object>> overview() {
     permissionService.require(currentUser.get(), Permission.TASK_VIEW);
     Map<String, Object> result = new LinkedHashMap<>();
-    long siteCount = count(DataCategory.SITE, Map.of());
     long routeCount = count(DataCategory.ROUTE, Map.of());
     long robotCount = count(DataCategory.ROBOT, Map.of());
     long onlineRobots = robotHeartbeatService.countOnline();
@@ -54,8 +53,6 @@ public class DashboardController {
     result.put(
         "counts",
         Map.of(
-            "sites",
-            siteCount,
             "routes",
             routeCount,
             "robots",
@@ -108,7 +105,6 @@ public class DashboardController {
         page(DataCategory.TASK, 10, Map.of("status", "DISPATCHED,RUNNING,PAUSED,MANUAL_TAKEOVER"))
             .items());
     result.put("robotItems", page(DataCategory.ROBOT, 20, Map.of()).items());
-    result.put("siteItems", page(DataCategory.SITE, 50, Map.of()).items());
     return ApiResponse.ok(result);
   }
 

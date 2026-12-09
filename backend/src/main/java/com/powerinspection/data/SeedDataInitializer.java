@@ -115,61 +115,6 @@ public class SeedDataInitializer implements ApplicationRunner {
   }
 
   private void seedBusinessData() {
-    if (dataStore.list(DataCategory.SITE).isEmpty()) {
-      site(
-          "site_001",
-          "城东 220kV 变电站",
-          "浙江省杭州市余杭区",
-          "主变 2 台，户外 GIS 设备区",
-          30.2741,
-          120.1551,
-          "2026-01-15T08:00:00Z");
-      site(
-          "site_002",
-          "城西 110kV 变电站",
-          "浙江省杭州市西湖区",
-          "室内开关室 + 室外电容器组",
-          30.2599,
-          120.12,
-          "2026-02-01T08:00:00Z");
-      site(
-          "site_003",
-          "城南 500kV 变电站",
-          "浙江省杭州市萧山区",
-          "特高压枢纽站，户外设备规模大",
-          30.185,
-          120.265,
-          "2026-03-10T08:00:00Z");
-    }
-    if (dataStore.list(DataCategory.AREA).isEmpty()) {
-      area(
-          "area_001",
-          "site_001",
-          "主变区域",
-          List.of(
-              latLng(30.2745, 120.1545),
-              latLng(30.2745, 120.1558),
-              latLng(30.2738, 120.1558),
-              latLng(30.2738, 120.1545)));
-      area(
-          "area_002",
-          "site_001",
-          "GIS 设备区",
-          List.of(
-              latLng(30.2737, 120.1546),
-              latLng(30.2737, 120.1556),
-              latLng(30.2732, 120.1556),
-              latLng(30.2732, 120.1546)));
-      area(
-          "area_003",
-          "site_002",
-          "开关室",
-          List.of(
-              latLng(30.2602, 120.1195),
-              latLng(30.2602, 120.1205),
-              latLng(30.2596, 120.1205),
-              latLng(30.2596, 120.1195)));
-    }
     ensureSingleRobot();
     if (dataStore.list(DataCategory.DETECTION_TEMPLATE).isEmpty()) {
       template(
@@ -211,7 +156,6 @@ public class SeedDataInitializer implements ApplicationRunner {
    * operational data created during a demo.
    */
   private void seedDemoScenarios() {
-    seedDemoAreas();
     seedDemoRobots();
     seedDemoRoutes();
     seedDemoTasksAndEvents();
@@ -223,60 +167,6 @@ public class SeedDataInitializer implements ApplicationRunner {
     ensureSingleRobot();
   }
 
-  private void seedDemoAreas() {
-    insertIfMissing(
-        DataCategory.AREA,
-        map(
-            "id",
-            "area_demo_004",
-            "siteId",
-            "site_002",
-            "name",
-            "户外电容器组",
-            "polygon",
-            List.of(
-                latLng(30.2595, 120.1194),
-                latLng(30.2595, 120.1200),
-                latLng(30.2590, 120.1200),
-                latLng(30.2590, 120.1194)),
-            "createdAt",
-            daysAgo(20)));
-    insertIfMissing(
-        DataCategory.AREA,
-        map(
-            "id",
-            "area_demo_005",
-            "siteId",
-            "site_003",
-            "name",
-            "500kV 主变区",
-            "polygon",
-            List.of(
-                latLng(30.1854, 120.2644),
-                latLng(30.1854, 120.2656),
-                latLng(30.1846, 120.2656),
-                latLng(30.1846, 120.2644)),
-            "createdAt",
-            daysAgo(18)));
-    insertIfMissing(
-        DataCategory.AREA,
-        map(
-            "id",
-            "area_demo_006",
-            "siteId",
-            "site_003",
-            "name",
-            "500kV GIS 区",
-            "polygon",
-            List.of(
-                latLng(30.1845, 120.2645),
-                latLng(30.1845, 120.2655),
-                latLng(30.1839, 120.2655),
-                latLng(30.1839, 120.2645)),
-            "createdAt",
-            daysAgo(18)));
-  }
-
   private void seedDemoRobots() {
     insertIfMissing(
         DataCategory.ROBOT,
@@ -285,7 +175,6 @@ public class SeedDataInitializer implements ApplicationRunner {
             "巡检机器人 D4",
             "Unitree B2-W",
             "UT-B2W-2025-014",
-            "site_002",
             "BUSY",
             68,
             latLng(30.2598, 120.1198),
@@ -297,7 +186,6 @@ public class SeedDataInitializer implements ApplicationRunner {
             "巡检机器人 E5",
             "DeepRobotics X30",
             "DR-X30-2025-021",
-            "site_003",
             "BUSY",
             76,
             latLng(30.1851, 120.2650),
@@ -309,7 +197,6 @@ public class SeedDataInitializer implements ApplicationRunner {
             "巡检机器人 F6",
             "Unitree Go2 Pro",
             "UT-G2P-2025-032",
-            "site_003",
             "OFFLINE",
             12,
             null,
@@ -321,7 +208,6 @@ public class SeedDataInitializer implements ApplicationRunner {
             "巡检机器人 G7",
             "DeepRobotics Lite3",
             "DR-L3-2026-006",
-            "site_003",
             "ONLINE",
             93,
             latLng(30.1849, 120.2649),
@@ -333,7 +219,6 @@ public class SeedDataInitializer implements ApplicationRunner {
       String name,
       String model,
       String serialNo,
-      String siteId,
       String status,
       int battery,
       Map<String, Object> position,
@@ -348,8 +233,6 @@ public class SeedDataInitializer implements ApplicationRunner {
             model,
             "serialNo",
             serialNo,
-            "siteId",
-            siteId,
             "status",
             status,
             "battery",
@@ -379,7 +262,6 @@ public class SeedDataInitializer implements ApplicationRunner {
         DataCategory.ROUTE,
         demoRoute(
             "route_demo_002",
-            "site_002",
             "城西开关室日常巡检",
             "覆盖开关室、母线与户外电容器组",
             switchyardPath,
@@ -426,7 +308,6 @@ public class SeedDataInitializer implements ApplicationRunner {
         DataCategory.ROUTE,
         demoRoute(
             "route_demo_003",
-            "site_003",
             "城南 500kV 户外设备巡检",
             "主变、避雷器与 GIS 设备红外巡检",
             outdoorPath,
@@ -466,7 +347,6 @@ public class SeedDataInitializer implements ApplicationRunner {
 
   private Map<String, Object> demoRoute(
       String id,
-      String siteId,
       String name,
       String description,
       List<Map<String, Object>> path,
@@ -475,8 +355,6 @@ public class SeedDataInitializer implements ApplicationRunner {
     return map(
         "id",
         id,
-        "siteId",
-        siteId,
         "name",
         name,
         "description",
@@ -1697,47 +1575,6 @@ public class SeedDataInitializer implements ApplicationRunner {
     return Instant.now().minusSeconds(minutes * 60L).toString();
   }
 
-  private void site(
-      String id,
-      String name,
-      String address,
-      String description,
-      double lat,
-      double lng,
-      String createdAt) {
-    Map<String, Object> item =
-        map(
-            "id",
-            id,
-            "name",
-            name,
-            "address",
-            address,
-            "description",
-            description,
-            "center",
-            latLng(lat, lng),
-            "createdAt",
-            createdAt);
-    dataStore.upsert(DataCategory.SITE, item);
-  }
-
-  private void area(String id, String siteId, String name, List<Map<String, Object>> polygon) {
-    dataStore.upsert(
-        DataCategory.AREA,
-        map(
-            "id",
-            id,
-            "siteId",
-            siteId,
-            "name",
-            name,
-            "polygon",
-            polygon,
-            "createdAt",
-            "2026-01-15T08:00:00Z"));
-  }
-
   private void ensureSingleRobot() {
     String robotId = robotProperties.getRobotId();
     if (dataStore.find(DataCategory.ROBOT, robotId) != null) return;
@@ -1748,7 +1585,6 @@ public class SeedDataInitializer implements ApplicationRunner {
         "智能巡检机器人",
         "Jetson Orin + ZLAC8015D",
         "YLHB-001",
-        "site_001",
         status,
         null,
         "ROS2 Humble");
@@ -1759,7 +1595,6 @@ public class SeedDataInitializer implements ApplicationRunner {
       String name,
       String model,
       String serialNo,
-      String siteId,
       String status,
       Map<String, Object> position,
       String firmware) {
@@ -1773,8 +1608,6 @@ public class SeedDataInitializer implements ApplicationRunner {
             model,
             "serialNo",
             serialNo,
-            "siteId",
-            siteId,
             "status",
             status,
             "firmware",
@@ -1890,8 +1723,6 @@ public class SeedDataInitializer implements ApplicationRunner {
         map(
             "id",
             "route_demo_001",
-            "siteId",
-            "site_001",
             "name",
             "Main transformer patrol",
             "description",

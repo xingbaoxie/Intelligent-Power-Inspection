@@ -1,7 +1,6 @@
 /** ROS 地图资产元数据（对应 POST/GET /api/v1/map-assets） */
 export interface MapAsset {
   id: string
-  siteId: string
   status: MapAssetStatus
   source: MapAssetSource
   sourceRobotId?: string | null
@@ -36,7 +35,6 @@ export type MapAssetSource = 'USER' | 'ROBOT'
 export interface MapAssetQuery {
   source?: MapAssetSource
   status?: MapAssetStatus
-  siteId?: string
 }
 
 

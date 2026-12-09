@@ -10,7 +10,6 @@ public class ListQuery {
   private String direction = "desc";
   private String updatedAfter;
   private String q;
-  private String siteId;
   private String routeId;
   private String robotId;
   private String taskId;
@@ -30,7 +29,6 @@ public class ListQuery {
     Map<String, String> values = new LinkedHashMap<>();
     for (String field : allowed) {
       String value = switch (field) {
-        case "siteId" -> siteId;
         case "routeId" -> routeId;
         case "robotId" -> robotId;
         case "taskId" -> taskId;
@@ -64,8 +62,6 @@ public class ListQuery {
   public void setUpdatedAfter(String updatedAfter) { this.updatedAfter = updatedAfter; }
   public String getQ() { return q; }
   public void setQ(String q) { this.q = q; }
-  public String getSiteId() { return siteId; }
-  public void setSiteId(String siteId) { this.siteId = siteId; }
   public String getRouteId() { return routeId; }
   public void setRouteId(String routeId) { this.routeId = routeId; }
   public String getRobotId() { return robotId; }

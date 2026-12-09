@@ -78,18 +78,16 @@ public class MapAssetService {
     this.processingTimeout = Duration.ofSeconds(Math.max(1, processingTimeoutSeconds));
   }
 
-  public Map<String, Object> create(String siteId, MultipartFile yaml, MultipartFile pgm) throws IOException {
-    ensureSiteExists(siteId);
+  public Map<String, Object> create(MultipartFile yaml, MultipartFile pgm) throws IOException {
     PreparedUpload prepared = prepare(yaml, pgm);
-    Map<String, Object> asset = createAsset(siteId, yaml, pgm, prepared, "AVAILABLE", "USER", null, null, null, null);
+    Map<String, Object> asset = createAsset(yaml, pgm, prepared, "AVAILABLE", "USER", null, null, null, null);
     publishChange(ResourceChangeEvent.created("mapAsset", asset.get("id")));
     return asset;
   }
 
-  public RobotMapUploadResult createForRobot(String siteId, String robotId, String bridgeRobotId,
+  public RobotMapUploadResult createForRobot(String robotId, String bridgeRobotId,
       String idempotencyKey, String expectedContentIdentity, Instant capturedAt,
       MultipartFile yaml, MultipartFile pgm) throws IOException {
-    ensureSiteExists(siteId);
     String normalizedKey = requiredText(idempotencyKey, "缺少 Idempotency-Key");
     if (normalizedKey.length() > 160) throw ApiException.badRequest("Idempotency-Key 长度不能超过 160");
     if (robotId == null || robotId.isBlank() || robotId.length() > 100) throw ApiException.badRequest("机器人 ID 无效");
@@ -127,8 +125,8 @@ public class MapAssetService {
         boolean repairing = repairAssetId != null;
         try {
           asset = repairing
-            ? repairAsset(repairAssetId, siteId, robotId, yaml, pgm, prepared)
-            : createAsset(siteId, yaml, pgm, prepared, "AVAILABLE", "ROBOT",
+            ? repairAsset(repairAssetId, robotId, yaml, pgm, prepared)
+            : createAsset(yaml, pgm, prepared, "AVAILABLE", "ROBOT",
               robotId, bridgeRobotId, normalizedKey, capturedAt);
           upload.setMapAssetId(String.valueOf(asset.get("id")));
           upload.setStatus("SUCCEEDED");
@@ -197,7 +195,7 @@ public class MapAssetService {
       sha256(yamlBytes), pgmSha256, sha256(identity.getBytes(StandardCharsets.UTF_8)));
   }
 
-  private Map<String, Object> createAsset(String siteId, MultipartFile yaml, MultipartFile pgm,
+  private Map<String, Object> createAsset(MultipartFile yaml, MultipartFile pgm,
       PreparedUpload prepared, String status, String source, String sourceRobotId, String sourceBridgeRobotId,
       String idempotencyKey, Instant capturedAt) throws IOException {
     String id = Ids.next("map");
@@ -215,7 +213,6 @@ public class MapAssetService {
       String now = Instant.now().toString();
       Map<String, Object> metadata = new LinkedHashMap<>();
       metadata.put("id", id);
-      metadata.put("siteId", siteId);
       metadata.put("status", status);
       metadata.put("source", source);
       metadata.put("sourceRobotId", sourceRobotId);
@@ -241,7 +238,9 @@ public class MapAssetService {
     if (!"AVAILABLE".equals(String.valueOf(asset.get("status")))) {
       throw ApiException.notFound("地图资产不可用");
     }
-    return asset;
+    Map<String, Object> result = new LinkedHashMap<>(asset);
+    result.remove("siteId");
+    return result;
   }
 
   public Map<String, Object> getForManagement(String id) {
@@ -253,12 +252,11 @@ public class MapAssetService {
     return new MapAssetFiles(asset, regularAssetFile(id, YAML_FILE), regularAssetFile(id, PGM_FILE));
   }
 
-  public List<Map<String, Object>> listForManagement(String source, String status, String siteId) {
+  public List<Map<String, Object>> listForManagement(String source, String status) {
     String effectiveStatus = status == null || status.isBlank() ? "AVAILABLE" : status.trim();
     Map<String, String> filters = new LinkedHashMap<>();
     if (source != null && !source.isBlank()) filters.put("source", source);
     filters.put("status", effectiveStatus);
-    if (siteId != null && !siteId.isBlank()) filters.put("siteId", siteId);
     return dataStore.list(DataCategory.MAP_ASSET, filters).stream()
       .map(this::managementView)
       .toList();
@@ -285,13 +283,6 @@ public class MapAssetService {
     return regularAssetFile(id, PGM_FILE);
   }
 
-  public void ensureAvailableForSite(String id, String siteId) {
-    Map<String, Object> asset = get(id);
-    if (!siteId.equals(String.valueOf(asset.get("siteId")))) {
-      throw ApiException.badRequest("地图资产不属于当前站点");
-    }
-  }
-
   public void delete(String id) throws IOException {
     get(id);
     if (isReferenced(id)) {
@@ -304,14 +295,13 @@ public class MapAssetService {
     publishChange(ResourceChangeEvent.deleted("mapAsset", id));
   }
 
-  private Map<String, Object> repairAsset(String id, String siteId, String robotId,
+  private Map<String, Object> repairAsset(String id, String robotId,
       MultipartFile yaml, MultipartFile pgm, PreparedUpload prepared) throws IOException {
     Map<String, Object> current = getForManagement(id);
     if (!"AVAILABLE".equals(String.valueOf(current.get("status")))) return current;
     if (!"ROBOT".equals(String.valueOf(current.get("source")))
-        || !siteId.equals(String.valueOf(current.get("siteId")))
         || !robotId.equals(String.valueOf(current.get("sourceRobotId")))) {
-      throw ApiException.conflict("待修复地图与当前机器人或站点不匹配");
+      throw ApiException.conflict("待修复地图与当前机器人不匹配");
     }
     Object identity = current.get("contentIdentitySha256");
     if (identity != null && !identity.toString().isBlank()
@@ -497,6 +487,7 @@ public class MapAssetService {
 
   private Map<String, Object> managementView(Map<String, Object> asset) {
     Map<String, Object> view = new LinkedHashMap<>(asset);
+    view.remove("siteId");
     view.put("filesReady", storedFilesReady(String.valueOf(asset.get("id"))));
     return view;
   }
@@ -545,12 +536,6 @@ public class MapAssetService {
       || routeDraftRepository.existsByMapAssetId(id)
       || dataStore.list(DataCategory.ROUTE).stream()
         .anyMatch(route -> id.equals(String.valueOf(route.get("mapId"))));
-  }
-
-  private void ensureSiteExists(String siteId) {
-    if (siteId == null || siteId.isBlank() || "null".equals(siteId) || dataStore.find(DataCategory.SITE, siteId) == null) {
-      throw ApiException.badRequest("站点不存在");
-    }
   }
 
   private String safeOriginalName(MultipartFile file, String fallback) {

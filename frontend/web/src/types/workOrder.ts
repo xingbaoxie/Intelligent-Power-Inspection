@@ -5,7 +5,6 @@ export type WorkOrderPriority = 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT'
 export type WorkOrderReviewConclusion = 'RESOLVED' | 'PARTIALLY_RESOLVED' | 'UNRESOLVED' | 'FALSE_ALARM'
 
 export interface WorkOrderLocation {
-  siteName?: string
   routeName?: string
   checkpointName?: string
   areaName?: string

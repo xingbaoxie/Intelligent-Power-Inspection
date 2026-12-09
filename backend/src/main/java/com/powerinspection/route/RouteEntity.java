@@ -21,8 +21,6 @@ public class RouteEntity {
 
   @Id
   private String id;
-  @Column(name = "site_id", nullable = false)
-  private String siteId;
   @Column(nullable = false)
   private String name;
   @Column(name = "map_id")
@@ -49,7 +47,6 @@ public class RouteEntity {
 
   public void apply(Map<String, Object> map) {
     id = text(map.get("id"));
-    siteId = first(map.get("siteId"), "");
     name = first(map.get("name"), id);
     mapId = text(map.get("mapId"));
     status = first(map.get("status"), "ACTIVE");
@@ -64,7 +61,6 @@ public class RouteEntity {
   public Map<String, Object> toMap() {
     Map<String, Object> map = new LinkedHashMap<>();
     map.put("id", id);
-    map.put("siteId", siteId);
     map.put("name", name);
     if (mapId != null) map.put("mapId", mapId);
     if (status != null) map.put("status", status);

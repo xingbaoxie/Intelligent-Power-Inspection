@@ -1,9 +1,6 @@
 <template>
   <PageHeader title="建图管理" :breadcrumbs="[{ label: '巡检作业' }, { label: '建图管理' }]">
     <template #actions>
-      <el-select v-if="activeTab === 'live'" v-model="siteFilter" clearable placeholder="全部站点" aria-label="筛选站点" style="width: 190px" @change="onSiteChange">
-        <el-option v-for="site in sites.sites" :key="site.id" :label="site.name" :value="site.id" />
-      </el-select>
       <el-select v-if="activeTab === 'live'" :model-value="selectedId" aria-label="选择机器人" placeholder="选择机器人" style="width: 220px" @change="selectRobot">
         <el-option v-for="robot in robots" :key="robot.id" :label="robot.name" :value="robot.id" />
       </el-select>
@@ -15,7 +12,7 @@
   </el-tabs>
   <RobotAssetLibrary v-if="activeTab === 'assets'" />
   <template v-else-if="selectedId">
-    <RobotMappingActions ref="actions" v-if="canOperate" :key="selectedId" :robot-id="selectedId" :requested-deployment="typeof route.query.deploymentId === 'string' ? route.query.deploymentId : ''" :requested-map="typeof route.query.mapAssetId === 'string' ? route.query.mapAssetId : ''" :site-id="robots.find(robot => robot.id === selectedId)?.siteId" />
+    <RobotMappingActions ref="actions" v-if="canOperate" :key="selectedId" :robot-id="selectedId" :requested-deployment="typeof route.query.deploymentId === 'string' ? route.query.deploymentId : ''" :requested-map="typeof route.query.mapAssetId === 'string' ? route.query.mapAssetId : ''" />
     <p v-if="!canOperate">当前账号可查看地图，执行作业需要路线编辑权限。</p>
     <el-descriptions v-if="state" class="localization-state" :column="3" border size="small">
       <el-descriptions-item label="车端电压">
@@ -54,19 +51,12 @@ import RobotMappingActions from '@/components/RobotMappingActions.vue'
 import RosSlamMonitorMap from '@/components/RosSlamMonitorMap.vue'
 import { useRobotLive } from '@/composables/useRobotLive'
 import { useAuthStore } from '@/stores/auth'
-import { useSiteStore } from '@/stores/site'
 import { useRobotStore } from '@/stores/robot'
 
 const route = useRoute()
 const router = useRouter()
 const store = useRobotStore()
-const sites = useSiteStore()
-const siteFilter = ref('')
-const robots = computed(() => store.robots.filter(robot => !siteFilter.value || robot.siteId === siteFilter.value))
-function onSiteChange() {
-  const current = robots.value.find(robot => robot.id === route.query.robotId)
-  void router.replace({ query: { ...route.query, deploymentId: undefined, mapAssetId: undefined, robotId: current?.id ?? (robots.value.length === 1 ? robots.value[0].id : undefined) } })
-}
+const robots = computed(() => store.robots)
 const auth = useAuthStore()
 const canManage = computed(() => auth.permissions.includes('robot:manage'))
 const canOperate = computed(() => auth.permissions.includes('route:edit'))

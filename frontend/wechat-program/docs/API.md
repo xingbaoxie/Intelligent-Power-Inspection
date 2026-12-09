@@ -141,7 +141,7 @@ type UserRole = 'ADMIN' | 'DISPATCHER' | 'VIEWER'
 
 type Permission =
   | 'task:view' | 'task:create' | 'task:dispatch' | 'task:control'
-  | 'site:edit' | 'route:edit' | 'alarm:ack'
+  | 'route:edit' | 'alarm:ack'
   | 'robot:manage' | 'detection:manage'
   | 'user:manage' | 'record:export'
   | 'workorder:view' | 'workorder:create' | 'workorder:assign'
@@ -158,28 +158,13 @@ type Permission =
 
 
 
-### 5.1 站点
-
-
-| 方法               | HTTP                         | 说明      |
-| ---------------- | ---------------------------- | ------- |
-| `getSites()`     | `GET /sites`                 | 站点列表    |
-| `getAreas()`     | `GET /sites/areas`           | 区域列表    |
-| `saveSite(site)` | `POST/PUT /sites`            | 新建/更新   |
-| `removeSite(id)` | `DELETE /sites/{id}`         | 删除站点及区域 |
-| `addArea(area)`  | `POST /sites/{siteId}/areas` | 添加区域    |
-| `removeArea(id)` | `DELETE /sites/areas/{id}`   | 删除区域    |
-
-
-
-
 ### 5.2 巡检路线
 
 
 | 方法                                 | HTTP                  | 说明           |
 | ---------------------------------- | --------------------- | ------------ |
 | `getRoutes()`                      | `GET /routes`         | 路线列表         |
-| `createRoute(siteId, name, desc?)` | `POST /routes`        | 创建空路线        |
+| `createRoute(name, desc?)` | `POST /routes`        | 创建空路线        |
 | `saveRoute(route)`                 | `PUT /routes/{id}`    | 更新路线/检查点/检测项 |
 | `removeRoute(id)`                  | `DELETE /routes/{id}` | 删除           |
 
@@ -244,7 +229,7 @@ type Permission =
 
 | 方法                 | 说明                            |
 | ------------------ | ----------------------------- |
-| `fetchDashboard()` | 并行拉取站点/路线/任务/告警/机器人/记录，供总览页使用 |
+| `fetchDashboard()` | 并行拉取路线/任务/告警/机器人/记录，供总览页使用 |
 
 
 ---

@@ -79,7 +79,6 @@
 
       <view class="section-title">具体地点</view>
       <block wx:if="{{detail.showLocationDetail}}">
-        <view class="detail-row"><text class="muted">站点</text><text class="detail-value detail-value-strong">{{detail.locationSite}}</text></view>
         <view class="detail-row"><text class="muted">区域/路线</text><text class="detail-value detail-value-strong">{{detail.locationArea}}</text></view>
         <view class="detail-row"><text class="muted">检查点</text><text class="detail-value detail-value-strong">{{detail.locationCheckpoint}}</text></view>
         <view class="detail-row"><text class="muted">地址</text><text class="detail-value detail-value-strong">{{detail.locationAddress}}</text></view>

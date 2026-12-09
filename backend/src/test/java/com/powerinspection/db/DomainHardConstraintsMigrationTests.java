@@ -2,6 +2,7 @@ package com.powerinspection.db;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.sql.Connection;
 import java.sql.DriverManager;
@@ -35,9 +36,16 @@ class DomainHardConstraintsMigrationTests {
         result.next();
         assertEquals("robot-1", result.getString(1));
       }
+      assertEquals(0, columnCount(url, "routes", "site_id"));
+      try (ResultSet history = statement.executeQuery(
+          "SELECT t.route_id, t.robot_id FROM inspection_records r JOIN inspection_tasks t ON t.id = r.task_id "
+              + "JOIN routes p ON p.id = t.route_id WHERE r.id = 'record-1'")) {
+        assertTrue(history.next());
+        assertEquals("route-1", history.getString(1));
+        assertEquals("robot-1", history.getString(2));
+      }
       assertThrows(SQLException.class, () -> statement.executeUpdate(
-        "INSERT INTO routes(id, site_id, name, created_at, updated_at) "
-          + "VALUES ('orphan-route', 'missing-site', 'Orphan', '" + NOW + "', '" + NOW + "')"
+        "UPDATE inspection_tasks SET route_id = 'missing-route' WHERE id = 'task-1'"
       ));
     }
   }

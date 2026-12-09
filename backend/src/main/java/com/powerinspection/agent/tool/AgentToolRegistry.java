@@ -76,17 +76,17 @@ public class AgentToolRegistry {
       case ALARM -> value.containsKey("items") ? Map.of("items", list(value.get("items"), Set.of("id", "taskId", "severity", "message", "imageUrl", "createdAt", "missing"))) : fields(value, Set.of("id", "taskId", "severity", "message", "imageUrl", "createdAt", "missing"));
       case WORK_ORDER -> Map.of("items", list(value.get("items"), Set.of("id", "alarmId", "taskId", "title", "status", "priority", "updatedAt")));
       case TASK_EVENT -> Map.of("items", list(value.get("items"), Set.of("id", "taskId", "type", "message", "createdAt", "status")));
-      case ROBOT -> fields(value, Set.of("id", "name", "status", "battery", "siteId", "updatedAt", "missing"));
-      case ROUTE -> fields(value, Set.of("id", "name", "siteId", "status", "checkpointCount", "updatedAt", "missing"));
+      case ROBOT -> fields(value, Set.of("id", "name", "status", "battery", "updatedAt", "missing"));
+      case ROUTE -> fields(value, Set.of("id", "name", "status", "checkpointCount", "updatedAt", "missing"));
       case VISION_RESULT -> Map.of("items", visionItems(value.get("items")));
       default -> fields(value, Set.of("reason", "text", "missing"));
     };
   }
   private Map<String, Object> taskSummary(Map<String, Object> value) {
     Map<String, Object> item = new LinkedHashMap<>();
-    if (value.get("task") instanceof Map<?, ?> task) item.put("task", fields(copy(task), Set.of("id", "name", "status", "routeId", "robotId", "siteId", "updatedAt")));
-    if (value.get("route") instanceof Map<?, ?> route) item.put("route", fields(copy(route), Set.of("id", "name", "siteId", "status", "checkpointCount")));
-    if (value.get("robot") instanceof Map<?, ?> robot) item.put("robot", fields(copy(robot), Set.of("id", "name", "status", "battery", "siteId")));
+    if (value.get("task") instanceof Map<?, ?> task) item.put("task", fields(copy(task), Set.of("id", "name", "status", "routeId", "robotId", "updatedAt")));
+    if (value.get("route") instanceof Map<?, ?> route) item.put("route", fields(copy(route), Set.of("id", "name", "status", "checkpointCount")));
+    if (value.get("robot") instanceof Map<?, ?> robot) item.put("robot", fields(copy(robot), Set.of("id", "name", "status", "battery")));
     item.put("eventCount", value.get("events") instanceof List<?> events ? Math.min(events.size(), 20) : 0);
     if (Boolean.TRUE.equals(value.get("missing"))) item.put("missing", true);
     return item;

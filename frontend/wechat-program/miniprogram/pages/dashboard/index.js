@@ -67,7 +67,6 @@ Page({
     isViewer: false,
     canAck: false,
     greeting: '',
-    currentSite: null,
     connectionHealthy: true,
     connectionLabel: '实时连接正常',
     onlineRobotText: '0 / 0 在线',
@@ -84,7 +83,7 @@ Page({
       abnormal: 0,
     },
     primaryRobot: null,
-    siteSummary: { online: '0 / 0', alarms: 0, activeTasks: 0, sites: 0, routes: 0 },
+    summary: { online: '0 / 0', alarms: 0, activeTasks: 0, routes: 0 },
     alarmTrendData: [],
     alarmTrendTotal: 0,
     alarmTrendDelta: 0,
@@ -127,7 +126,6 @@ Page({
       const counts = overview.counts || {}
       const rates = overview.rates || {}
       const activeTasks = overview.activeTaskItems || []
-      const siteItems = overview.siteItems || []
       const robotItems = overview.robotItems || []
       const alarms = alarmsResult.status === 'fulfilled'
         ? alarmsResult.value
@@ -198,7 +196,6 @@ Page({
       const today = weekly[6]?.value || 0
       const yesterday = weekly[5]?.value || 0
       const delta = today - yesterday
-      const currentSite = siteItems[0] || null
       const onlineRobots = robots.length
         ? robots.filter((robot) => robot.online).length
         : Number(counts.onlineRobots) || 0
@@ -206,7 +203,6 @@ Page({
       const connectionHealthy = abnormalRobots.length === 0
 
       this.setData({
-        currentSite,
         connectionHealthy,
         connectionLabel: totalRobots === 0 ? '暂无设备连接' : connectionHealthy ? '实时连接正常' : '设备连接异常',
         onlineRobotText: `${onlineRobots} / ${totalRobots} 在线`,
@@ -248,11 +244,10 @@ Page({
           abnormal: abnormalTasks,
         },
         primaryRobot,
-        siteSummary: {
+        summary: {
           online: `${onlineRobots} / ${totalRobots}`,
           alarms: unacknowledged.length || Number(counts.unacknowledgedAlarms) || 0,
           activeTasks: activeTaskCount,
-          sites: Number(counts.sites) || 0,
           routes: Number(counts.routes) || 0,
         },
         alarmTrendData: weekly,

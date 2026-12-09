@@ -19,7 +19,6 @@ public class PermissionService {
         EnumSet.of(
             Permission.TASK_VIEW,
             Permission.TASK_ESTOP,
-            Permission.SITE_EDIT,
             Permission.ROUTE_EDIT,
             Permission.ROBOT_MANAGE,
             Permission.ROBOT_LOCATION_VIEW,
@@ -44,7 +43,6 @@ public class PermissionService {
             Permission.TASK_START_REMOTE,
             Permission.TASK_CONTROL,
             Permission.TASK_TAKEOVER,
-            Permission.SITE_EDIT,
             Permission.ROUTE_EDIT,
             Permission.ALARM_ACK,
             Permission.RECORD_EXPORT,

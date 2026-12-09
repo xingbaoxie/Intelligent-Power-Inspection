@@ -35,9 +35,9 @@ export const useRouteStore = defineStore('route', () => {
   const total = shallowRef(0)
   let latestLoadRequest = 0
 
-  async function load(siteId?: string, query: ListQuery = { size: 20 }) {
+  async function load(query: ListQuery = { size: 20 }) {
     const requestId = ++latestLoadRequest
-    const result = await resourcesApi.listRouteSummaries({ ...query, siteId })
+    const result = await resourcesApi.listRouteSummaries(query)
     if (requestId !== latestLoadRequest) return false
     routes.value = result.items.map(normalizeRoute)
     total.value = result.total
@@ -56,10 +56,9 @@ export const useRouteStore = defineStore('route', () => {
     return route
   }
 
-  async function createRoute(siteId: string, name: string, description = '') {
+  async function createRoute(name: string, description = '') {
     const route: Route = {
       id: uid('route'),
-      siteId,
       name,
       description,
       path: [],
@@ -168,10 +167,6 @@ export const useRouteStore = defineStore('route', () => {
     return routes.value.find((r) => r.id === id)
   }
 
-  function getRoutesBySite(siteId: string) {
-    return routes.value.filter((r) => r.siteId === siteId)
-  }
-
   function updateLocalRoute(route: Route) {
     const idx = routes.value.findIndex((r) => r.id === route.id)
     if (idx >= 0) routes.value = routes.value.map((item) => (item.id === route.id ? route : item))
@@ -208,6 +203,5 @@ export const useRouteStore = defineStore('route', () => {
     saveExecutorRoute,
     ensureRoute,
     getRouteById,
-    getRoutesBySite,
   }
 })

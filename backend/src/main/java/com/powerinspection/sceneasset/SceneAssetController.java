@@ -42,10 +42,10 @@ public class SceneAssetController {
 
   @GetMapping
   public ApiResponse<List<Map<String, Object>>> list(@RequestParam(required = false) String source,
-      @RequestParam(required = false) String status, @RequestParam(required = false) String siteId,
+      @RequestParam(required = false) String status,
       @RequestParam(required = false) String robotId, @RequestParam(required = false) String assetKind) {
     currentUser.get();
-    return ApiResponse.ok(sceneAssetService.list(source, status, siteId, robotId, assetKind));
+    return ApiResponse.ok(sceneAssetService.list(source, status, robotId, assetKind));
   }
 
   @GetMapping("/{id}")

@@ -22,7 +22,6 @@ const bump = (ok) => { if (!ok) failed += 1 }
 const rosPages = [
   { name: '监控页', json: 'pages/monitor/index.json', wxml: 'pages/monitor/index.wxml', js: 'pages/monitor/index.js' },
   { name: '任务详情', json: 'pages/tasks/detail/index.json', wxml: 'pages/tasks/detail/index.wxml', js: 'pages/tasks/detail/index.js' },
-  { name: '任务调度', json: 'pages/tasks/index.json', wxml: 'pages/tasks/index.wxml', js: 'pages/tasks/index.js' },
 ]
 
 rosPages.forEach(({ name, json, wxml, js }) => {
@@ -38,6 +37,10 @@ rosPages.forEach(({ name, json, wxml, js }) => {
   bump(report(`${name} 对接 telemetry 位姿`, jsText.includes('getRobotTelemetry')))
   bump(report(`${name} 无 GPS track 接口`, !jsText.includes('fetchRobotGpsData')))
 })
+
+bump(report('任务调度通过任务 ID 打开地图详情',
+  read('pages/tasks/index.wxml').includes('bindtap="goDetail"') &&
+  read('pages/tasks/index.js').includes('/pages/tasks/detail/index?id=${e.currentTarget.dataset.id}')))
 
 const componentJs = read('components/ros-slam-map/index.js')
 bump(report('组件绘制规划路线', componentJs.includes('#2563eb')))

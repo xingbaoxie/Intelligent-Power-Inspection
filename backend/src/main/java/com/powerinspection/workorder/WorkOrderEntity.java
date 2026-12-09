@@ -31,8 +31,6 @@ public class WorkOrderEntity {
   private String alarmId;
   @Column(name = "task_id")
   private String taskId;
-  @Column(name = "site_id")
-  private String siteId;
   @Column(nullable = false)
   private String source;
   @Column(nullable = false)
@@ -81,7 +79,6 @@ public class WorkOrderEntity {
     locationDescription = text(map.get("locationDescription"));
     alarmId = text(map.get("alarmId"));
     taskId = text(map.get("taskId"));
-    siteId = text(map.get("siteId"));
     source = first(map.get("source"), "MANUAL");
     status = first(map.get("status"), "PENDING");
     priority = first(map.get("priority"), "MEDIUM");
@@ -108,7 +105,6 @@ public class WorkOrderEntity {
     if (locationDescription != null) map.put("locationDescription", locationDescription);
     if (alarmId != null) map.put("alarmId", alarmId);
     if (taskId != null) map.put("taskId", taskId);
-    if (siteId != null) map.put("siteId", siteId);
     map.put("source", source);
     map.put("status", status);
     map.put("priority", priority);

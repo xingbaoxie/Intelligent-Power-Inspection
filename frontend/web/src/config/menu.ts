@@ -42,7 +42,6 @@ export const menuGroups: MenuGroup[] = [
   {
     title: '基础资源',
     items: [
-      { path: '/sites', label: '站点管理', icon: 'OfficeBuilding', permission: 'site:edit' },
       { path: '/robots', label: '机器人管理', icon: 'Cpu', permission: 'robot:manage' },
       { path: '/detection', label: 'AI 检测', icon: 'View', permission: 'detection:manage' },
     ],

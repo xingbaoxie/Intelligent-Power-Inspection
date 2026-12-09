@@ -1,30 +1,24 @@
 package com.powerinspection.auth;
 
 import com.powerinspection.auth.AuthDtos.MeResponse;
-import com.powerinspection.data.DataCategory;
-import com.powerinspection.data.DataStoreService;
 import com.powerinspection.robot.RobotProperties;
 import com.powerinspection.user.PermissionService;
 import com.powerinspection.user.UserDto;
 import com.powerinspection.user.UserEntity;
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
 import org.springframework.stereotype.Service;
 
 @Service
 public class UserAccessService {
   private final PermissionService permissionService;
-  private final DataStoreService dataStore;
   private final RobotProperties robotProperties;
 
   public UserAccessService(
     PermissionService permissionService,
-    DataStoreService dataStore,
     RobotProperties robotProperties
   ) {
     this.permissionService = permissionService;
-    this.dataStore = dataStore;
     this.robotProperties = robotProperties;
   }
 
@@ -32,16 +26,9 @@ public class UserAccessService {
     return new MeResponse(
       UserDto.from(user),
       permissionService.permissionValuesFor(user.getRole()),
-      scopes(),
+      Map.of(),
       features()
     );
-  }
-
-  private Map<String, Object> scopes() {
-    List<String> siteIds = dataStore.ids(DataCategory.SITE);
-    Map<String, Object> scopes = new LinkedHashMap<>();
-    scopes.put("siteIds", siteIds);
-    return scopes;
   }
 
   private Map<String, Object> features() {

@@ -25,8 +25,6 @@ public class InspectionTaskEntity {
   private String id;
   @Column(nullable = false)
   private String name;
-  @Column(name = "site_id")
-  private String siteId;
   @Column(name = "route_id", nullable = false)
   private String routeId;
   @Column(name = "robot_id", nullable = false)
@@ -65,7 +63,6 @@ public class InspectionTaskEntity {
   public void apply(Map<String, Object> map) {
     id = text(map.get("id"));
     name = first(map.get("name"), id);
-    siteId = text(map.get("siteId"));
     routeId = first(map.get("routeId"), "");
     robotId = first(map.get("robotId"), "");
     routeRevisionId = text(map.get("routeRevisionId"));
@@ -85,7 +82,6 @@ public class InspectionTaskEntity {
     Map<String, Object> map = new LinkedHashMap<>();
     map.put("id", id);
     map.put("name", name);
-    if (siteId != null) map.put("siteId", siteId);
     map.put("routeId", routeId);
     map.put("robotId", robotId);
     if (routeRevisionId != null) map.put("routeRevisionId", routeRevisionId);

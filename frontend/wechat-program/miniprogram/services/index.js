@@ -256,60 +256,6 @@ async function getActivities() {
   return services.users.getActivities()
 }
 
-// ==================== Sites ====================
-async function getSites() {
-  return fetchAllPages(services.sites.list)
-}
-
-async function getAreas() {
-  return fetchAllPages(services.sites.listAreas)
-}
-
-async function saveSite(site) {
-  return site.id ? services.sites.update(site.id, site) : services.sites.create(site)
-}
-
-async function removeSite(id) {
-  await services.sites.remove(id)
-}
-
-async function addArea(area) {
-  return services.sites.createArea(area.siteId, area)
-}
-
-async function removeArea(id) {
-  await services.sites.removeArea(id)
-}
-
-/** 站点 SLAM 地图资源（yaml + png/pgm，与标注工具 / 机器人共用） */
-async function getSiteSlamMap(siteId) {
-  try {
-    return await services.sites.getSlamMap(siteId)
-  } catch (err) {
-    if (err?.statusCode === 404) return null
-    throw err
-  }
-}
-
-async function saveSiteSlamMap(siteId, payload) {
-  const { yamlText, pngBase64 } = payload
-  if (!yamlText || !pngBase64) throw new Error('yaml 与 png 数据不能为空')
-  const saved = await services.sites.saveSlamMap(siteId, { yamlText, pngBase64 })
-  const { clearSlamMapCache } = require('../utils/slam-map')
-  clearSlamMapCache(siteId)
-  return saved
-}
-
-async function removeSiteSlamMap(siteId) {
-  await services.sites.removeSlamMap(siteId)
-  const { clearSlamMapCache } = require('../utils/slam-map')
-  clearSlamMapCache(siteId)
-}
-
-async function listSiteSlamMaps() {
-  return services.sites.listSlamMaps()
-}
-
 // ==================== Routes ====================
 function defaultDetectionItems(types) {
   return types.map((type) => ({
@@ -326,11 +272,10 @@ async function saveRoute(route) {
   return route.id ? services.routes.update(route.id, route) : services.routes.create(route)
 }
 
-async function createRoute(siteId, name, description = '') {
+async function createRoute(name, description = '') {
   const id = uid('route')
   const route = {
     id,
-    siteId,
     name,
     description,
     path: [],
@@ -808,16 +753,6 @@ module.exports = {
   validateUsername,
   validatePassword,
   generateDefaultAvatar,
-  getSites,
-  getAreas,
-  saveSite,
-  removeSite,
-  addArea,
-  removeArea,
-  getSiteSlamMap,
-  saveSiteSlamMap,
-  removeSiteSlamMap,
-  listSiteSlamMaps,
   getRoutes,
   saveRoute,
   createRoute,

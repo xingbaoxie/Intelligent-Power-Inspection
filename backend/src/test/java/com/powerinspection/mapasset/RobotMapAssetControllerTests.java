@@ -64,7 +64,7 @@ class RobotMapAssetControllerTests {
   @Autowired RouteDeploymentRepository deploymentRepository;
 
   @Test
-  void bridgeCredentialMappingRobotAndSiteAreAllRequired() throws Exception {
+  void sharedMapsRequireBridgeCredentialAndRegisteredRobot() throws Exception {
     mockMvc.perform(upload("bad-key", "robot-001").header("Authorization", "Bearer wrong"))
       .andExpect(status().isUnauthorized());
 
@@ -79,8 +79,12 @@ class RobotMapAssetControllerTests {
 
     dataStore.upsert(DataCategory.ROBOT, new LinkedHashMap<>(Map.of(
       "id", "robot_unbound", "name", "未绑定机器人", "status", "OFFLINE")));
-    mockMvc.perform(upload("unbound", "bridge-unbound").header("Authorization", BRIDGE_AUTH))
-      .andExpect(status().isForbidden());
+    String uploaded = mockMvc.perform(upload(key(), "bridge-unbound").header("Authorization", BRIDGE_AUTH))
+      .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+    String assetId = objectMapper.readTree(uploaded).path("data").path("id").asText();
+    mockMvc.perform(get("/api/v1/internal/robot-map-assets/{id}/pgm", assetId)
+        .header("Authorization", BRIDGE_AUTH).header("X-Bridge-Robot-Id", "robot-001"))
+      .andExpect(status().isOk());
   }
 
   @Test
@@ -218,7 +222,7 @@ class RobotMapAssetControllerTests {
     CountDownLatch start = new CountDownLatch(1);
     Callable<RobotMapUploadResult> call = () -> {
       start.await();
-      return mapAssetService.createForRobot("site_001", "robot_001", "robot-001", key,
+      return mapAssetService.createForRobot("robot_001", "robot-001", key,
         null, Instant.parse("2026-07-17T00:00:00Z"), yaml(), pgm());
     };
     var executor = Executors.newFixedThreadPool(2);
@@ -243,14 +247,14 @@ class RobotMapAssetControllerTests {
     robotMapUploadRepository.saveAndFlush(uploadRecord(activeKey, Instant.now()));
 
     ApiException active = assertThrows(ApiException.class, () -> mapAssetService.createForRobot(
-      "site_001", "robot_001", "robot-001", activeKey, null,
+      "robot_001", "robot-001", activeKey, null,
       Instant.parse("2026-07-17T00:00:00Z"), yaml(), pgm()));
     assertEquals(503, active.status().value());
 
     String staleKey = key();
     robotMapUploadRepository.saveAndFlush(uploadRecord(staleKey, Instant.now().minus(10, ChronoUnit.MINUTES)));
     RobotMapUploadResult recovered = mapAssetService.createForRobot(
-      "site_001", "robot_001", "robot-001", staleKey, null,
+      "robot_001", "robot-001", staleKey, null,
       Instant.parse("2026-07-17T00:00:00Z"), yaml(), pgm());
 
     assertTrue(recovered.created());

@@ -182,7 +182,7 @@ class PowerInspectionApplicationTests {
     ensureTestRoute(routeId);
 
     mockMvc
-        .perform(get("/api/v1/sites").header("Authorization", bearer(token)))
+        .perform(get("/api/v1/robots").header("Authorization", bearer(token)))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.data.items[0].id").exists())
         .andExpect(jsonPath("$.data.total", greaterThanOrEqualTo(1)));
@@ -291,7 +291,7 @@ class PowerInspectionApplicationTests {
                         true)))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.data.notifyAlarm").value(false))
-        .andExpect(jsonPath("$.data.defaultSiteId").value("site_001"));
+        .andExpect(jsonPath("$.data.defaultSiteId").doesNotExist());
 
     mockMvc
         .perform(
@@ -317,62 +317,11 @@ class PowerInspectionApplicationTests {
     String adminToken = login("admin", "Admin@123");
     String dispatcherToken = login("dispatcher", "Disp@123");
 
-    mockMvc
-        .perform(
-            post("/api/v1/sites")
-                .header("Authorization", bearer(dispatcherToken))
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(
-                    json(
-                        "id", "site_test_api",
-                        "name", "接口测试站点",
-                        "address", "测试地址",
-                        "description", "测试站点描述",
-                        "center", Map.of("lat", 30.1, "lng", 120.1))))
-        .andExpect(status().isOk())
-        .andExpect(jsonPath("$.data.id").value("site_test_api"));
 
-    mockMvc
-        .perform(
-            get("/api/v1/sites/site_test_api").header("Authorization", bearer(dispatcherToken)))
-        .andExpect(status().isOk())
-        .andExpect(jsonPath("$.data.name").value("接口测试站点"));
 
-    mockMvc
-        .perform(
-            patch("/api/v1/sites/site_test_api")
-                .header("Authorization", bearer(dispatcherToken))
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(json("description", "已更新站点描述")))
-        .andExpect(status().isOk())
-        .andExpect(jsonPath("$.data.description").value("已更新站点描述"));
 
-    mockMvc
-        .perform(
-            post("/api/v1/sites/site_test_api/areas")
-                .header("Authorization", bearer(dispatcherToken))
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(
-                    json("id", "area_test_api", "name", "接口测试区域", "points", java.util.List.of())))
-        .andExpect(status().isOk())
-        .andExpect(jsonPath("$.data.siteId").value("site_test_api"));
 
-    mockMvc
-        .perform(
-            get("/api/v1/sites/site_test_api/areas")
-                .header("Authorization", bearer(dispatcherToken)))
-        .andExpect(status().isOk())
-        .andExpect(jsonPath("$.data.items[0].siteId").value("site_test_api"))
-        .andExpect(jsonPath("$.data.total").value(1));
 
-    mockMvc
-        .perform(
-            patch("/api/v1/sites/site_test_api/areas/area_test_api")
-                .header("Authorization", bearer(dispatcherToken))
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(json("name", "接口测试区域-更新")))
-        .andExpect(status().isOk())
-        .andExpect(jsonPath("$.data.name").value("接口测试区域-更新"));
 
     mockMvc
         .perform(
@@ -504,15 +453,6 @@ class PowerInspectionApplicationTests {
         .perform(
             delete("/api/v1/routes/route_test_api")
                 .header("Authorization", bearer(dispatcherToken)))
-        .andExpect(status().isOk());
-    mockMvc
-        .perform(
-            delete("/api/v1/sites/site_test_api/areas/area_test_api")
-                .header("Authorization", bearer(dispatcherToken)))
-        .andExpect(status().isOk());
-    mockMvc
-        .perform(
-            delete("/api/v1/sites/site_test_api").header("Authorization", bearer(dispatcherToken)))
         .andExpect(status().isOk());
   }
 

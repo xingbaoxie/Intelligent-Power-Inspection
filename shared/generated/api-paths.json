@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-08T09:02:42.773Z",
+  "generatedAt": "2026-12-09T01:26:08.455Z",
   "paths": [
     {
       "apiPath": "/api/v1/agent-actions/{actionId}",
@@ -237,6 +237,11 @@
       "name": "internalRobotMapAssets"
     },
     {
+      "apiPath": "/api/v1/internal/robot-map-assets/{assetId}/{part}",
+      "relPath": "/internal/robot-map-assets/{assetId}/{part}",
+      "name": "internalRobotMapAssetsAssetIdPart"
+    },
+    {
       "apiPath": "/api/v1/internal/robot-scene-assets",
       "relPath": "/internal/robot-scene-assets",
       "name": "internalRobotSceneAssets"
@@ -292,6 +297,16 @@
       "name": "records"
     },
     {
+      "apiPath": "/api/v1/records/executions/{id}",
+      "relPath": "/records/executions/{id}",
+      "name": "recordsExecutionsId"
+    },
+    {
+      "apiPath": "/api/v1/records/executions/{id}/export",
+      "relPath": "/records/executions/{id}/export",
+      "name": "recordsExecutionsIdExport"
+    },
+    {
       "apiPath": "/api/v1/records/export",
       "relPath": "/records/export",
       "name": "recordsExport"
@@ -332,9 +347,29 @@
       "name": "robotsId"
     },
     {
+      "apiPath": "/api/v1/robots/{id}/live",
+      "relPath": "/robots/{id}/live",
+      "name": "robotsIdLive"
+    },
+    {
       "apiPath": "/api/v1/robots/{id}/local-confirm-start-policy",
       "relPath": "/robots/{id}/local-confirm-start-policy",
       "name": "robotsIdLocalConfirmStartPolicy"
+    },
+    {
+      "apiPath": "/api/v1/robots/{id}/operations",
+      "relPath": "/robots/{id}/operations",
+      "name": "robotsIdOperations"
+    },
+    {
+      "apiPath": "/api/v1/robots/{id}/operations/{opId}",
+      "relPath": "/robots/{id}/operations/{opId}",
+      "name": "robotsIdOperationsOpId"
+    },
+    {
+      "apiPath": "/api/v1/robots/{id}/preview",
+      "relPath": "/robots/{id}/preview",
+      "name": "robotsIdPreview"
     },
     {
       "apiPath": "/api/v1/robots/{id}/telemetry",
@@ -445,46 +480,6 @@
       "apiPath": "/api/v1/scene-assets/{id}/preview",
       "relPath": "/scene-assets/{id}/preview",
       "name": "sceneAssetsIdPreview"
-    },
-    {
-      "apiPath": "/api/v1/sites",
-      "relPath": "/sites",
-      "name": "sites"
-    },
-    {
-      "apiPath": "/api/v1/sites/areas",
-      "relPath": "/sites/areas",
-      "name": "sitesAreas"
-    },
-    {
-      "apiPath": "/api/v1/sites/areas/{areaId}",
-      "relPath": "/sites/areas/{areaId}",
-      "name": "sitesAreasAreaId"
-    },
-    {
-      "apiPath": "/api/v1/sites/slam-maps",
-      "relPath": "/sites/slam-maps",
-      "name": "sitesSlamMaps"
-    },
-    {
-      "apiPath": "/api/v1/sites/{id}",
-      "relPath": "/sites/{id}",
-      "name": "sitesId"
-    },
-    {
-      "apiPath": "/api/v1/sites/{id}/areas",
-      "relPath": "/sites/{id}/areas",
-      "name": "sitesIdAreas"
-    },
-    {
-      "apiPath": "/api/v1/sites/{id}/slam-map",
-      "relPath": "/sites/{id}/slam-map",
-      "name": "sitesIdSlamMap"
-    },
-    {
-      "apiPath": "/api/v1/sites/{siteId}/areas/{areaId}",
-      "relPath": "/sites/{siteId}/areas/{areaId}",
-      "name": "sitesSiteIdAreasAreaId"
     },
     {
       "apiPath": "/api/v1/tasks",

@@ -15,12 +15,11 @@ const deployment: RouteDeployment = {
 }
 
 describe('路线部署管理端', () => {
-  it('只允许同站点、已配置、在线且 Bridge 可达的机器人部署', () => {
-    expect(deploymentEligibility(online, true)).toEqual({ eligible: true, reason: '可部署' })
-    expect(deploymentEligibility(online, false).eligible).toBe(false)
-    expect(deploymentEligibility({ ...online, online: false }, true).reason).toContain('离线')
-    expect(deploymentEligibility({ ...online, connectionStatus: 'BRIDGE_UNREACHABLE' }, true).reason).toBe('Bridge 不可达')
-    expect(deploymentEligibility({ ...online, source: { name: 'robot-bridge', bridgeConfigured: false } }, true).reason).toContain('未配置')
+  it('只允许已配置、在线且 Bridge 可达的机器人部署', () => {
+    expect(deploymentEligibility(online)).toEqual({ eligible: true, reason: '可部署' })
+    expect(deploymentEligibility({ ...online, online: false }).reason).toContain('离线')
+    expect(deploymentEligibility({ ...online, connectionStatus: 'BRIDGE_UNREACHABLE' }).reason).toBe('Bridge 不可达')
+    expect(deploymentEligibility({ ...online, source: { name: 'robot-bridge', bridgeConfigured: false } }).reason).toContain('未配置')
   })
 
   it('展示部署状态并只轮询尚未有确定结果的状态', () => {

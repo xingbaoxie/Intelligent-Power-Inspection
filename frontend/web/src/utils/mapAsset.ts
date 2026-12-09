@@ -108,9 +108,8 @@ export function resetMapAssetFileCacheForTests() {
   maxCacheBytes = DEFAULT_CACHE_BYTES
 }
 
-export async function uploadMapAsset(siteId: string, input: MapAssetUploadInput) {
+export async function uploadMapAsset(input: MapAssetUploadInput) {
   const form = new FormData()
-  form.append('siteId', siteId)
   form.append('yaml', new File([input.yamlText], input.yamlName, { type: 'application/yaml' }))
   form.append('pgm', new File([input.pgmBuffer], input.pgmName, { type: 'image/x-portable-graymap' }))
   return resourcesApi.uploadMapAsset(form)

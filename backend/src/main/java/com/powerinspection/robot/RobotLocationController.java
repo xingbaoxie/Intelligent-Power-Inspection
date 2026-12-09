@@ -30,10 +30,9 @@ public class RobotLocationController {
 
   @GetMapping("/locations")
   public ApiResponse<List<RobotLocationView>> listLocations(
-      @RequestParam(required = false) String siteId,
       @RequestParam(required = false) Boolean online) {
     permissionService.require(currentUser.get(), Permission.ROBOT_LOCATION_VIEW);
-    return ApiResponse.ok(locationService.listLocations(siteId, online));
+    return ApiResponse.ok(locationService.listLocations(online));
   }
 
   @GetMapping("/{robotId}/location")

@@ -21,22 +21,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/sites/{id}/slam-map": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["slamMap"];
-        put: operations["saveSlamMap"];
-        post?: never;
-        delete: operations["deleteSlamMap"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/routes/{routeId}/draft": {
         parameters: {
             query?: never;
@@ -293,38 +277,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/sites": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["sites"];
-        put?: never;
-        post: operations["createSite"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/sites/{id}/areas": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["areasBySite"];
-        put?: never;
-        post: operations["createArea"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/routes": {
         parameters: {
             query?: never;
@@ -335,22 +287,6 @@ export interface paths {
         get: operations["routes"];
         put?: never;
         post: operations["createRoute"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/routes/summary": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["routeSummaries"];
-        put?: never;
-        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -447,6 +383,22 @@ export interface paths {
         get: operations["listRobots"];
         put?: never;
         post: operations["createRobot"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/robots/{id}/operations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["active_1"];
+        put?: never;
+        post: operations["submit"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1045,38 +997,6 @@ export interface paths {
         patch: operations["updateTask"];
         trace?: never;
     };
-    "/api/v1/sites/{siteId}/areas/{areaId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete: operations["deleteAreaInSite"];
-        options?: never;
-        head?: never;
-        patch: operations["updateArea"];
-        trace?: never;
-    };
-    "/api/v1/sites/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["site"];
-        put?: never;
-        post?: never;
-        delete: operations["deleteSite"];
-        options?: never;
-        head?: never;
-        patch: operations["updateSite"];
-        trace?: never;
-    };
     "/api/v1/routes/{routeId}/checkpoints/{checkpointId}": {
         parameters: {
             query?: never;
@@ -1301,38 +1221,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/sites/slam-maps": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["slamMaps"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/sites/areas": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["areas"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/scene-assets": {
         parameters: {
             query?: never;
@@ -1421,6 +1309,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["getDraftCheck"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/routes/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["routeSummaries"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1525,6 +1429,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/robots/{id}/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["preview_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/robots/{id}/operations/{opId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["detail_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/robots/{id}/live": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["live"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/robots/status": {
         parameters: {
             query?: never;
@@ -1597,6 +1549,38 @@ export interface paths {
             cookie?: never;
         };
         get: operations["records"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/records/executions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["report"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/records/executions/{id}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["export"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1693,6 +1677,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["files"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/internal/robot-map-assets/{assetId}/{part}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["download"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1916,7 +1916,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["detail_1"];
+        get: operations["detail_2"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1957,22 +1957,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/sites/areas/{areaId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete: operations["deleteArea"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1981,7 +1965,6 @@ export interface components {
             notifyAlarm?: boolean;
             notifyTask?: boolean;
             notifySystem?: boolean;
-            defaultSiteId?: string;
             sidebarCollapsed?: boolean;
         };
         ApiResponseUserPreferencesDto: {
@@ -1994,9 +1977,9 @@ export interface components {
             notifyAlarm?: boolean;
             notifyTask?: boolean;
             notifySystem?: boolean;
-            defaultSiteId?: string;
             sidebarCollapsed?: boolean;
         };
+        JsonNode: Record<string, never>;
         ApiResponseMapStringObject: {
             /** Format: int32 */
             code?: number;
@@ -2005,7 +1988,6 @@ export interface components {
                 [key: string]: Record<string, never>;
             };
         };
-        JsonNode: Record<string, never>;
         ChangePasswordRequest: {
             oldPassword: string;
             newPassword: string;
@@ -2028,6 +2010,12 @@ export interface components {
         StartTaskRequest: {
             /** @enum {string} */
             startMode?: "REMOTE_IMMEDIATE" | "LOCAL_CONFIRM";
+        };
+        ApiResponseJsonNode: {
+            /** Format: int32 */
+            code?: number;
+            message?: string;
+            data?: components["schemas"]["JsonNode"];
         };
         RobotImageDetectionRequest: {
             imageId?: string;
@@ -2128,7 +2116,7 @@ export interface components {
             token?: string;
             user?: components["schemas"]["UserDto"];
             /** @description 当前用户拥有的权限集合 */
-            permissions?: ("agent:admin" | "agent:approve" | "agent:run" | "agent:view" | "alarm:ack" | "alarm:policy" | "detection:manage" | "record:export" | "robot:location:view" | "robot:manage" | "robot:track:view" | "route:edit" | "site:edit" | "task:control" | "task:create" | "task:dispatch" | "task:estop" | "task:start-local" | "task:start-remote" | "task:takeover" | "task:view" | "user:manage" | "workorder:create" | "workorder:process" | "workorder:review" | "workorder:view")[];
+            permissions?: ("agent:admin" | "agent:approve" | "agent:run" | "agent:view" | "alarm:ack" | "alarm:policy" | "detection:manage" | "record:export" | "robot:location:view" | "robot:manage" | "robot:track:view" | "route:edit" | "task:control" | "task:create" | "task:dispatch" | "task:estop" | "task:start-local" | "task:start-remote" | "task:takeover" | "task:view" | "user:manage" | "workorder:create" | "workorder:process" | "workorder:review" | "workorder:view")[];
             scopes?: {
                 [key: string]: Record<string, never>;
             };
@@ -2331,7 +2319,6 @@ export interface components {
             direction?: string;
             updatedAfter?: string;
             q?: string;
-            siteId?: string;
             routeId?: string;
             robotId?: string;
             taskId?: string;
@@ -2521,6 +2508,27 @@ export interface components {
             message?: string;
             data?: components["schemas"]["RobotLocationView"][];
         };
+        ApiResponseReport: {
+            /** Format: int32 */
+            code?: number;
+            message?: string;
+            data?: components["schemas"]["Report"];
+        };
+        Report: {
+            executionId?: string;
+            revisionId?: string;
+            status?: string;
+            reason?: string;
+            rows?: components["schemas"]["Row"][];
+        };
+        Row: {
+            time?: string;
+            type?: string;
+            checkpoint?: string;
+            result?: string;
+            evidence?: string;
+        };
+        StreamingResponseBody: Record<string, never>;
         ApiResponseMeResponse: {
             /** Format: int32 */
             code?: number;
@@ -2530,7 +2538,7 @@ export interface components {
         MeResponse: {
             user?: components["schemas"]["UserDto"];
             /** @description 当前用户拥有的权限集合 */
-            permissions?: ("agent:admin" | "agent:approve" | "agent:run" | "agent:view" | "alarm:ack" | "alarm:policy" | "detection:manage" | "record:export" | "robot:location:view" | "robot:manage" | "robot:track:view" | "route:edit" | "site:edit" | "task:control" | "task:create" | "task:dispatch" | "task:estop" | "task:start-local" | "task:start-remote" | "task:takeover" | "task:view" | "user:manage" | "workorder:create" | "workorder:process" | "workorder:review" | "workorder:view")[];
+            permissions?: ("agent:admin" | "agent:approve" | "agent:run" | "agent:view" | "alarm:ack" | "alarm:policy" | "detection:manage" | "record:export" | "robot:location:view" | "robot:manage" | "robot:track:view" | "route:edit" | "task:control" | "task:create" | "task:dispatch" | "task:estop" | "task:start-local" | "task:start-remote" | "task:takeover" | "task:view" | "user:manage" | "workorder:create" | "workorder:process" | "workorder:review" | "workorder:view")[];
             scopes?: {
                 [key: string]: Record<string, never>;
             };
@@ -2686,9 +2694,9 @@ export interface components {
          * @description 权限码，与 Permission 枚举一致
          * @enum {string}
          */
-        PermissionCode: "agent:admin" | "agent:approve" | "agent:run" | "agent:view" | "alarm:ack" | "alarm:policy" | "detection:manage" | "record:export" | "robot:location:view" | "robot:manage" | "robot:track:view" | "route:edit" | "site:edit" | "task:control" | "task:create" | "task:dispatch" | "task:estop" | "task:start-local" | "task:start-remote" | "task:takeover" | "task:view" | "user:manage" | "workorder:create" | "workorder:process" | "workorder:review" | "workorder:view";
+        PermissionCode: "agent:admin" | "agent:approve" | "agent:run" | "agent:view" | "alarm:ack" | "alarm:policy" | "detection:manage" | "record:export" | "robot:location:view" | "robot:manage" | "robot:track:view" | "route:edit" | "task:control" | "task:create" | "task:dispatch" | "task:estop" | "task:start-local" | "task:start-remote" | "task:takeover" | "task:view" | "user:manage" | "workorder:create" | "workorder:process" | "workorder:review" | "workorder:view";
         /** @description 当前用户拥有的权限集合 */
-        PermissionCodeList: ("agent:admin" | "agent:approve" | "agent:run" | "agent:view" | "alarm:ack" | "alarm:policy" | "detection:manage" | "record:export" | "robot:location:view" | "robot:manage" | "robot:track:view" | "route:edit" | "site:edit" | "task:control" | "task:create" | "task:dispatch" | "task:estop" | "task:start-local" | "task:start-remote" | "task:takeover" | "task:view" | "user:manage" | "workorder:create" | "workorder:process" | "workorder:review" | "workorder:view")[];
+        PermissionCodeList: ("agent:admin" | "agent:approve" | "agent:run" | "agent:view" | "alarm:ack" | "alarm:policy" | "detection:manage" | "record:export" | "robot:location:view" | "robot:manage" | "robot:track:view" | "route:edit" | "task:control" | "task:create" | "task:dispatch" | "task:estop" | "task:start-local" | "task:start-remote" | "task:takeover" | "task:view" | "user:manage" | "workorder:create" | "workorder:process" | "workorder:review" | "workorder:view")[];
     };
     responses: never;
     parameters: never;
@@ -2738,78 +2746,6 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseUserPreferencesDto"];
-                };
-            };
-        };
-    };
-    slamMap: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ApiResponseMapStringObject"];
-                };
-            };
-        };
-    };
-    saveSlamMap: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    [key: string]: Record<string, never>;
-                };
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ApiResponseMapStringObject"];
-                };
-            };
-        };
-    };
-    deleteSlamMap: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ApiResponseVoid"];
                 };
             };
         };
@@ -3405,106 +3341,6 @@ export interface operations {
             };
         };
     };
-    sites: {
-        parameters: {
-            query: {
-                query: components["schemas"]["ListQuery"];
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ApiResponsePageResultMapStringObject"];
-                };
-            };
-        };
-    };
-    createSite: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    [key: string]: Record<string, never>;
-                };
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ApiResponseMapStringObject"];
-                };
-            };
-        };
-    };
-    areasBySite: {
-        parameters: {
-            query: {
-                query: components["schemas"]["ListQuery"];
-            };
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ApiResponsePageResultMapStringObject"];
-                };
-            };
-        };
-    };
-    createArea: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    [key: string]: Record<string, never>;
-                };
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ApiResponseMapStringObject"];
-                };
-            };
-        };
-    };
     routes: {
         parameters: {
             query: {
@@ -3549,28 +3385,6 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseMapStringObject"];
-                };
-            };
-        };
-    };
-    routeSummaries: {
-        parameters: {
-            query: {
-                query: components["schemas"]["ListQuery"];
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ApiResponsePageResultMapStringObject"];
                 };
             };
         };
@@ -3817,6 +3631,54 @@ export interface operations {
             };
         };
     };
+    active_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseJsonNode"];
+                };
+            };
+        };
+    };
+    submit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JsonNode"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseJsonNode"];
+                };
+            };
+        };
+    };
     importImage: {
         parameters: {
             query: {
@@ -3874,7 +3736,6 @@ export interface operations {
             query?: {
                 source?: string;
                 status?: string;
-                siteId?: string;
             };
             header?: never;
             path?: never;
@@ -3895,9 +3756,7 @@ export interface operations {
     };
     upload: {
         parameters: {
-            query: {
-                siteId: string;
-            };
+            query?: never;
             header?: never;
             path?: never;
             cookie?: never;
@@ -4968,130 +4827,6 @@ export interface operations {
             };
         };
     };
-    deleteAreaInSite: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                siteId: string;
-                areaId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ApiResponseVoid"];
-                };
-            };
-        };
-    };
-    updateArea: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                siteId: string;
-                areaId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    [key: string]: Record<string, never>;
-                };
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ApiResponseMapStringObject"];
-                };
-            };
-        };
-    };
-    site: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ApiResponseMapStringObject"];
-                };
-            };
-        };
-    };
-    deleteSite: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ApiResponseVoid"];
-                };
-            };
-        };
-    };
-    updateSite: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    [key: string]: Record<string, never>;
-                };
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ApiResponseMapStringObject"];
-                };
-            };
-        };
-    };
     deleteCheckpoint: {
         parameters: {
             query?: never;
@@ -5550,54 +5285,11 @@ export interface operations {
             };
         };
     };
-    slamMaps: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ApiResponseListMapStringObject"];
-                };
-            };
-        };
-    };
-    areas: {
-        parameters: {
-            query: {
-                query: components["schemas"]["ListQuery"];
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ApiResponsePageResultMapStringObject"];
-                };
-            };
-        };
-    };
     list_1: {
         parameters: {
             query?: {
                 source?: string;
                 status?: string;
-                siteId?: string;
                 robotId?: string;
                 assetKind?: string;
             };
@@ -5750,6 +5442,28 @@ export interface operations {
             };
         };
     };
+    routeSummaries: {
+        parameters: {
+            query: {
+                query: components["schemas"]["ListQuery"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponsePageResultMapStringObject"];
+                };
+            };
+        };
+    };
     get_1: {
         parameters: {
             query?: never;
@@ -5891,6 +5605,75 @@ export interface operations {
             };
         };
     };
+    preview_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
+                };
+            };
+        };
+    };
+    detail_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                opId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseJsonNode"];
+                };
+            };
+        };
+    };
+    live: {
+        parameters: {
+            query?: {
+                known?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseJsonNode"];
+                };
+            };
+        };
+    };
     list_4: {
         parameters: {
             query?: {
@@ -5921,7 +5704,6 @@ export interface operations {
     listLocations: {
         parameters: {
             query?: {
-                siteId?: string;
                 online?: boolean;
             };
             header?: never;
@@ -6009,6 +5791,50 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponsePageResultMapStringObject"];
+                };
+            };
+        };
+    };
+    report: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseReport"];
+                };
+            };
+        };
+    };
+    export: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
                 };
             };
         };
@@ -6192,7 +6018,33 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "multipart/form-data": string;
+                    "*/*": components["schemas"]["StreamingResponseBody"];
+                };
+            };
+        };
+    };
+    download: {
+        parameters: {
+            query?: never;
+            header?: {
+                Authorization?: string;
+                "X-Bridge-Robot-Id"?: string;
+            };
+            path: {
+                assetId: string;
+                part: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": Record<string, never>;
                 };
             };
         };
@@ -6483,7 +6335,7 @@ export interface operations {
             };
         };
     };
-    detail_1: {
+    detail_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -6545,28 +6397,6 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseListApproverCandidate"];
-                };
-            };
-        };
-    };
-    deleteArea: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                areaId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ApiResponseVoid"];
                 };
             };
         };

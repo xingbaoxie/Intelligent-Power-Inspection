@@ -56,11 +56,7 @@ public class RobotSceneAssetController {
       .orElseThrow(() -> ApiException.notFound("Bridge 机器人 ID 未配置映射"));
     Map<String, Object> robot = dataStore.find(DataCategory.ROBOT, robotId);
     if (robot == null) throw ApiException.notFound("机器人不存在");
-    String siteId = text(robot.get("siteId"));
-    if (siteId == null || dataStore.find(DataCategory.SITE, siteId) == null) {
-      throw ApiException.forbidden("机器人未绑定有效站点");
-    }
-    RobotSceneUploadResult result = sceneAssetService.createForRobot(siteId, robotId, normalizedBridgeId,
+    RobotSceneUploadResult result = sceneAssetService.createForRobot(robotId, normalizedBridgeId,
       idempotencyKey, model, metadata, modelSha256, assetKind, format, sourceSessionId,
       capturedAt, reconstructedAt, coordinateSystem, unit, pointCount);
     ResponseEntity.BodyBuilder response = result.created()

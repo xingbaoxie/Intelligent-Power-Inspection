@@ -39,8 +39,8 @@ public class RobotMapAssetController {
       @org.springframework.web.bind.annotation.PathVariable String part,
       @RequestHeader(value = "Authorization", required = false) String authorization,
       @RequestHeader(value = "X-Bridge-Robot-Id", required = false) String bridgeRobotId) {
-    String siteId = deviceSite(authorization, bridgeRobotId);
-    mapAssetService.ensureAvailableForSite(assetId, siteId);
+    requireRobot(authorization, bridgeRobotId);
+    mapAssetService.get(assetId);
     if ("manifest".equals(part)) return ResponseEntity.ok(ApiResponse.ok(mapAssetService.getForManagement(assetId)));
     var path = switch (part) {
       case "yaml" -> mapAssetService.yamlPath(assetId);
@@ -60,12 +60,11 @@ public class RobotMapAssetController {
       @RequestPart("pgm") MultipartFile pgm,
       @RequestParam(value = "capturedAt", required = false) String capturedAt,
       @RequestParam(value = "contentIdentitySha256", required = false) String contentIdentitySha256) throws IOException {
-    String siteId = deviceSite(authorization, bridgeRobotId);
+    String robotId = requireRobot(authorization, bridgeRobotId);
     String normalizedBridgeId = bridgeRobotId.trim();
-    String robotId = robotBridgeIdMapper.toPlatformId(normalizedBridgeId);
 
     RobotMapUploadResult result = mapAssetService.createForRobot(
-      siteId, robotId, normalizedBridgeId, idempotencyKey, contentIdentitySha256,
+      robotId, normalizedBridgeId, idempotencyKey, contentIdentitySha256,
       parseCapturedAt(capturedAt), yaml, pgm);
     ResponseEntity.BodyBuilder response = result.created()
       ? ResponseEntity.created(URI.create("/api/v1/map-assets/" + result.asset().get("id")))
@@ -73,7 +72,7 @@ public class RobotMapAssetController {
     return response.body(ApiResponse.ok(result.asset()));
   }
 
-  private String deviceSite(String authorization, String bridgeRobotId) {
+  private String requireRobot(String authorization, String bridgeRobotId) {
     if (!robotBridgeIdMapper.isBridgePlatformRequest(authorization)) {
       throw ApiException.unauthorized("Bridge 服务凭据无效");
     }
@@ -82,12 +81,7 @@ public class RobotMapAssetController {
       .orElseThrow(() -> ApiException.notFound("Bridge 机器人 ID 未配置映射"));
     Map<String, Object> robot = dataStore.find(DataCategory.ROBOT, robotId);
     if (robot == null) throw ApiException.notFound("机器人不存在");
-    String siteId = text(robot.get("siteId"));
-    if (siteId == null || dataStore.find(DataCategory.SITE, siteId) == null) {
-      throw ApiException.forbidden("机器人未绑定有效站点");
-    }
-
-    return siteId;
+    return robotId;
   }
 
   private String requiredHeader(String value, String message) {

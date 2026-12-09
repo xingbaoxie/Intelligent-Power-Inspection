@@ -34,17 +34,16 @@
 
       <div class="bs-col bs-center">
         <div class="bs-panel map-panel">
-          <div class="panel-title">站点态势 · {{ activeSite?.name }}</div>
+          <div class="panel-title">机器人位置 · {{ displayRobotName }}</div>
           <div class="map-wrap">
             <Map2D
-              v-if="activeSite"
-              :center="activeSite.center"
-              :fallback-center="activeSite.center"
-              :areas="siteStore.getAreasBySite(selectedSiteId)"
-              :route="displayRoute"
+              v-if="mapCenter"
+              :center="mapCenter"
+              :fallback-center="mapCenter"
               :robot-location="displayRobotLocation"
               :robot-label="displayRobotName"
             />
+            <p v-else>等待机器人定位</p>
           </div>
         </div>
         <div class="bs-panel ticker-panel">
@@ -90,7 +89,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { locationLatLng } from '@/utils/robotLocation'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import ChartCard from '@/components/ChartCard.vue'
 import Map2D from '@/components/Map2D.vue'
@@ -99,16 +99,12 @@ import { useAlarmStore } from '@/stores/alarm'
 import { useRobotStore } from '@/stores/robot'
 import { useRobotHeartbeatStore } from '@/stores/robotHeartbeat'
 import { useRobotLocationStore } from '@/stores/robotLocation'
-import { useRouteStore } from '@/stores/route'
-import { useSiteStore } from '@/stores/site'
 import { useTaskStore } from '@/stores/task'
 import { useWorkOrderStore } from '@/stores/workOrder'
 import { ALARM_SEVERITY_LABELS } from '@/types'
 import { isRobotOnline, patrolStateLabel } from '@/utils/robotStatus'
 
 const router = useRouter()
-const siteStore = useSiteStore()
-const routeStore = useRouteStore()
 const taskStore = useTaskStore()
 const robotStore = useRobotStore()
 const heartbeatStore = useRobotHeartbeatStore()
@@ -118,37 +114,20 @@ const workOrderStore = useWorkOrderStore()
 const { weeklyAlarmCounts, completionRate, robotOnlineRate } = useAnalytics()
 
 const clock = ref('')
-const selectedSiteId = ref(siteStore.sites[0]?.id ?? '')
-watch(
-  () => siteStore.sites.map((site) => site.id),
-  (ids) => {
-    if (ids.length > 0 && !ids.includes(selectedSiteId.value)) {
-      selectedSiteId.value = ids[0]
-    }
-  },
-  { immediate: true },
-)
 let timer: ReturnType<typeof setInterval> | null = null
 
-const activeSite = computed(() => siteStore.getSiteById(selectedSiteId.value))
-const displayRoute = computed(() => routeStore.getRoutesBySite(selectedSiteId.value)[0] ?? null)
-const siteRobots = computed(() => robotStore.robots.filter((robot) => robot.siteId === selectedSiteId.value))
 const displayRobot = computed(() => {
-  const withLocation = siteRobots.value.find((robot) => locationStore.getLocation(robot.id)?.locationAvailable)
-  return withLocation ?? siteRobots.value[0] ?? null
+  const withLocation = robotStore.robots.find((robot) => locationStore.getLocation(robot.id)?.locationAvailable)
+  return withLocation ?? robotStore.robots[0] ?? null
 })
 const displayRobotLocation = computed(() => {
   const robot = displayRobot.value
   return robot ? locationStore.getLocation(robot.id) ?? null : null
 })
+const mapCenter = computed(() => locationLatLng(displayRobotLocation.value))
 const displayRobotName = computed(() => displayRobot.value?.name ?? '')
 
-watch(selectedSiteId, (siteId) => {
-  if (siteId) locationStore.updatePollingQuery({ siteId })
-}, { immediate: true })
-
 const kpis = computed(() => [
-  { label: '站点', value: siteStore.sites.length, color: '#64b5ff' },
   {
     label: '在线机器人',
     value: heartbeatStore.loaded
@@ -249,9 +228,7 @@ onMounted(() => {
   timer = setInterval(tickClock, 1000)
   document.body.style.overflow = 'hidden'
   void heartbeatStore.refresh()
-  if (selectedSiteId.value) {
-    locationStore.startPolling({ siteId: selectedSiteId.value })
-  }
+  locationStore.startPolling()
 })
 
 onUnmounted(() => {

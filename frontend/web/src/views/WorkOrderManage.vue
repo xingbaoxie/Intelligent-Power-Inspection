@@ -191,7 +191,6 @@
 
         <div class="section-title">具体地点</div>
         <el-descriptions :column="1" border size="small">
-          <el-descriptions-item label="站点">{{ detail.location?.siteName || '-' }}</el-descriptions-item>
           <el-descriptions-item label="区域/路线">{{ detail.location?.areaName || detail.location?.routeName || '-' }}</el-descriptions-item>
           <el-descriptions-item label="检查点">{{ detail.location?.checkpointName || '路线行进中' }}</el-descriptions-item>
           <el-descriptions-item label="地址">{{ detail.location?.address || '-' }}</el-descriptions-item>
@@ -525,7 +524,6 @@ function canProcessOrder(row: WorkOrder) {
 
 function locationLabel(row: WorkOrder) {
   return (
-    row.location?.siteName ||
     row.location?.address ||
     row.location?.areaName ||
     row.location?.routeName ||

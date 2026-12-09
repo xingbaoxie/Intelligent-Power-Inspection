@@ -5,7 +5,7 @@
         <p class="eyebrow">运行总览 / 实时调度</p>
         <h1>运行总览</h1>
         <p class="header-summary">
-          {{ overview?.counts.sites ?? 0 }} 个站点 · {{ overview?.counts.routes ?? 0 }} 条巡检路线 · 数据每 3 秒刷新
+          {{ overview?.counts.routes ?? 0 }} 条巡检路线 · 数据每 3 秒刷新
         </p>
       </div>
       <div class="header-state">
@@ -19,7 +19,7 @@
       <div class="welcome-inner">
         <div class="welcome-text">
           <h3>{{ greeting }}，{{ authStore.user.displayName }}</h3>
-          <p>查看站点、机器人、巡检任务与告警的运行状态</p>
+          <p>查看机器人、巡检任务与告警的运行状态</p>
         </div>
         <el-button class="welcome-online" aria-label="查看机器人管理" title="查看机器人管理" @click="go('/robots')">
           <el-icon><Cpu /></el-icon>
@@ -51,14 +51,11 @@
           <div class="panel-title">
             <span class="title-mark" />
             <div>
-              <h2>实时站点地图</h2>
-              <p>{{ activeSite?.name ?? '请选择站点' }}</p>
+              <h2>机器人位置</h2>
+              <p>{{ mapRobotName }}</p>
             </div>
           </div>
           <div class="map-tools">
-            <el-select v-model="selectedSiteId" size="small" aria-label="选择站点" style="width: 182px">
-              <el-option v-for="site in siteStore.sites" :key="site.id" :label="site.name" :value="site.id" />
-            </el-select>
             <el-select v-model="selectedRobotFilter" size="small" aria-label="筛选机器人" style="width: 112px">
               <el-option label="全部机器人" value="ALL" />
               <el-option v-for="robot in robotStore.robots" :key="robot.id" :label="robot.name" :value="robot.id" />
@@ -77,24 +74,21 @@
         </div>
         <div class="map-stage">
           <Map2D
-            v-if="activeSite"
-            :center="activeSite.center"
-            :fallback-center="activeSite.center"
-            :areas="siteStore.getAreasBySite(selectedSiteId)"
-            area-style="restricted"
+            v-if="mapCenter"
+            :center="mapCenter"
+            :fallback-center="mapCenter"
             :route="displayRoute"
             :robot-location="mapRobotLocation"
             :robot-label="mapRobotName"
             :alarms="mapAlarms"
           />
-          <div v-else class="map-empty">暂无可用站点</div>
+          <div v-else class="map-empty">等待机器人定位</div>
           <div v-if="showLegend" class="map-legend">
             <strong>地图图例</strong>
             <span><i class="legend-dot robot" />机器人位置</span>
             <span><i class="legend-line" />巡检路线</span>
             <span><i class="legend-dot checkpoint" />巡检点</span>
             <span><i class="legend-triangle" />告警点</span>
-            <span><i class="legend-area" />禁行区</span>
           </div>
           <div class="map-status">
             <span>最后更新 {{ lastUpdatedAt }}</span>
@@ -152,7 +146,7 @@
           <span><i class="dot gray" />待执行 <strong>{{ pendingTaskCount }}</strong></span>
           <span><i class="dot red" />异常 <strong>{{ abnormalTaskCount }}</strong></span>
         </div>
-        <div class="asset-summary"><span>站点资产 <strong>{{ overview?.counts.sites ?? 0 }}</strong></span><span>巡检路线 <strong>{{ overview?.counts.routes ?? 0 }}</strong></span><el-button text type="primary" @click="go('/sites')">查看资产 <el-icon><ArrowRight /></el-icon></el-button></div>
+        <div class="asset-summary"><span>巡检路线 <strong>{{ overview?.counts.routes ?? 0 }}</strong></span><el-button text type="primary" @click="go('/routes')">查看路线 <el-icon><ArrowRight /></el-icon></el-button></div>
       </article>
 
       <article class="timeline-panel compact-panel">
@@ -204,7 +198,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { locationLatLng } from '@/utils/robotLocation'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { ArrowRight, CircleCheckFilled, Close, Cpu, DataAnalysis, Document, FullScreen, MapLocation, MoreFilled, Tickets, User, VideoPlay, WarningFilled } from '@element-plus/icons-vue'
@@ -216,7 +211,6 @@ import { useRobotHeartbeatStore } from '@/stores/robotHeartbeat'
 import { useRobotLocationStore } from '@/stores/robotLocation'
 import { useAuthStore } from '@/stores/auth'
 import { useRouteStore } from '@/stores/route'
-import { useSiteStore } from '@/stores/site'
 import { useTaskStore } from '@/stores/task'
 import { setPageRealtimeResources } from '@/stores/bootstrap'
 import type { Alarm, InspectionTask, Robot } from '@/types'
@@ -226,7 +220,6 @@ import { isRobotOnline, nav2StatusLabel } from '@/utils/robotStatus'
 
 const router = useRouter()
 const authStore = useAuthStore()
-const siteStore = useSiteStore()
 const routeStore = useRouteStore()
 const taskStore = useTaskStore()
 const robotStore = useRobotStore()
@@ -235,7 +228,6 @@ const locationStore = useRobotLocationStore()
 const overview = ref<DashboardOverview | null>(null)
 const riskAlarms = ref<Alarm[]>([])
 const pendingOrders = ref<WorkOrder[]>([])
-const selectedSiteId = ref(siteStore.sites[0]?.id ?? '')
 const selectedRobotFilter = ref('ALL')
 const selectedAlarmFilter = ref('ALL')
 const showLegend = ref(true)
@@ -256,23 +248,14 @@ const onlineRobotSummary = computed(() => {
   return `${online} / ${total} 机器人在线`
 })
 
-watch(() => siteStore.sites.map((site) => site.id), (ids) => {
-  if (ids.length && !ids.includes(selectedSiteId.value)) selectedSiteId.value = ids[0]!
-}, { immediate: true })
-watch(selectedSiteId, (siteId) => {
-  if (!siteId) return
-  locationStore.updatePollingQuery({ siteId })
-  void resourcesApi.listAreas({ siteId, size: 100 }).then((page) => { siteStore.areas = page.items })
-}, { immediate: true })
-
-const activeSite = computed(() => siteStore.getSiteById(selectedSiteId.value))
 const activeTask = computed(() => taskStore.getActiveTask())
 const displayRoute = computed(() => {
   if (activeTask.value) return routeStore.getRouteById(activeTask.value.routeId) ?? null
-  return routeStore.getRoutesBySite(selectedSiteId.value)[0] ?? null
+  return null
 })
-const mapRobotId = computed(() => selectedRobotFilter.value === 'ALL' ? activeTask.value?.robotId ?? robotStore.robots.find((r) => r.status === 'BUSY')?.id ?? '' : selectedRobotFilter.value)
+const mapRobotId = computed(() => selectedRobotFilter.value === 'ALL' ? activeTask.value?.robotId ?? robotStore.robots.find((r) => r.status === 'BUSY')?.id ?? robotStore.robots.find(r => locationStore.getLocation(r.id)?.locationAvailable)?.id ?? '' : selectedRobotFilter.value)
 const mapRobotLocation = computed(() => mapRobotId.value ? locationStore.getLocation(mapRobotId.value) ?? null : null)
+const mapCenter = computed(() => locationLatLng(mapRobotLocation.value) ?? displayRoute.value?.path[0])
 const mapRobotName = computed(() => mapRobotId.value ? robotStore.getRobotById(mapRobotId.value)?.name ?? mapRobotId.value : '')
 const mapAlarms = computed(() => selectedAlarmFilter.value === 'CRITICAL' ? riskAlarms.value.filter((alarm) => alarm.severity === 'CRITICAL') : riskAlarms.value)
 
@@ -379,7 +362,6 @@ async function loadOverview() {
   overview.value = data
   riskAlarms.value = alarmsResult.status === 'fulfilled' ? alarmsResult.value.items : []
   pendingOrders.value = ordersResult.status === 'fulfilled' ? ordersResult.value.items : []
-  siteStore.sites = data.siteItems
   robotStore.robots = data.robotItems.map((robot) => ({ ...robot, status: isRobotOnline(robot, heartbeatStore.isOnline(robot.id)) ? (robot.status === 'BUSY' ? 'BUSY' : 'ONLINE') : 'OFFLINE' }))
   taskStore.tasks = data.activeTaskItems
   const routeIds = [...new Set(data.activeTaskItems.map((task) => task.routeId))]
@@ -408,7 +390,7 @@ function formatClock(iso: string) { return new Date(iso).toLocaleTimeString('zh-
 function elapsed(iso?: string) { if (!iso) return '未知'; const sec = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 1000)); if (sec < 60) return `${sec} 秒`; return `${Math.floor(sec / 60)} 分 ${String(sec % 60).padStart(2, '0')} 秒` }
 async function confirmAlarm(alarm: Alarm) { try { await resourcesApi.acknowledgeAlarm(alarm.id); riskAlarms.value = riskAlarms.value.filter((item) => item.id !== alarm.id); ElMessage.success('告警已确认') } catch { ElMessage.error('告警确认失败，请稍后重试') } }
 
-onMounted(async () => { clockTimer = setInterval(() => { currentTime.value = formatClock(new Date().toISOString()) }, 1000); await loadOverview(); if (selectedSiteId.value) locationStore.startPolling({ siteId: selectedSiteId.value }); setPageRealtimeResources(['task', 'robot', 'alarm'], scheduleOverviewRefresh) })
+onMounted(async () => { clockTimer = setInterval(() => { currentTime.value = formatClock(new Date().toISOString()) }, 1000); await loadOverview(); locationStore.startPolling(); setPageRealtimeResources(['task', 'robot', 'alarm'], scheduleOverviewRefresh) })
 onUnmounted(() => { locationStore.stopPolling(); if (refreshTimer) clearTimeout(refreshTimer); if (clockTimer) clearInterval(clockTimer) })
 </script>
 

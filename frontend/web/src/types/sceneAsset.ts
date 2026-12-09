@@ -4,7 +4,6 @@ export type SceneAssetFormat = 'PLY' | 'OBJ' | 'GLB'
 
 export interface SceneAsset {
   id: string
-  siteId: string
   status: SceneAssetStatus
   source: 'ROBOT'
   sourceRobotId?: string | null
@@ -41,7 +40,6 @@ export interface SceneAsset {
 export interface SceneAssetQuery {
   source?: 'ROBOT'
   status?: SceneAssetStatus
-  siteId?: string
   robotId?: string
   assetKind?: SceneAssetKind
 }

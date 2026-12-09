@@ -9,7 +9,6 @@ public enum Permission {
   TASK_CONTROL("task:control"),
   TASK_TAKEOVER("task:takeover"),
   TASK_ESTOP("task:estop"),
-  SITE_EDIT("site:edit"),
   ROUTE_EDIT("route:edit"),
   ALARM_ACK("alarm:ack"),
   ROBOT_MANAGE("robot:manage"),

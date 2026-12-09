@@ -9,7 +9,6 @@ import com.powerinspection.record.InspectionRecordEntity;
 import com.powerinspection.robot.RobotEntity;
 import com.powerinspection.robot.RobotTelemetryEntity;
 import com.powerinspection.route.RouteEntity;
-import com.powerinspection.site.SiteEntity;
 import com.powerinspection.task.InspectionTaskEntity;
 import com.powerinspection.task.TaskEventEntity;
 import com.powerinspection.workorder.WorkOrderEntity;
@@ -38,7 +37,6 @@ import org.springframework.transaction.annotation.Transactional;
 public class DomainStoreService {
   private static final Set<String> DOMAIN =
       Set.of(
-          DataCategory.SITE,
           DataCategory.ROUTE,
           DataCategory.ROBOT,
           DataCategory.TASK,
@@ -354,7 +352,7 @@ public class DomainStoreService {
   private List<Expression<String>> searchFields(Root<?> root, String category) {
     List<Expression<String>> fields = new ArrayList<>();
     switch (category) {
-      case DataCategory.SITE, DataCategory.ROUTE, DataCategory.ROBOT, DataCategory.TASK ->
+      case DataCategory.ROUTE, DataCategory.ROBOT, DataCategory.TASK ->
           addString(fields, root, "name");
       case DataCategory.ALARM -> {
         addString(fields, root, "message");
@@ -420,7 +418,6 @@ public class DomainStoreService {
 
   private Class<?> entityType(String category) {
     return switch (category) {
-      case DataCategory.SITE -> SiteEntity.class;
       case DataCategory.ROUTE -> RouteEntity.class;
       case DataCategory.ROBOT -> RobotEntity.class;
       case DataCategory.TASK -> InspectionTaskEntity.class;
@@ -435,7 +432,6 @@ public class DomainStoreService {
 
   private Object fromMap(String category, Map<String, Object> payload) {
     return switch (category) {
-      case DataCategory.SITE -> SiteEntity.fromMap(payload);
       case DataCategory.ROUTE -> RouteEntity.fromMap(payload);
       case DataCategory.ROBOT -> RobotEntity.fromMap(payload);
       case DataCategory.TASK -> InspectionTaskEntity.fromMap(payload);
@@ -450,7 +446,6 @@ public class DomainStoreService {
 
   private void applyExisting(String category, Object existing, Map<String, Object> payload) {
     switch (category) {
-      case DataCategory.SITE -> ((SiteEntity) existing).apply(payload);
       case DataCategory.ROUTE -> ((RouteEntity) existing).apply(payload);
       case DataCategory.ROBOT -> ((RobotEntity) existing).apply(payload);
       case DataCategory.TASK -> ((InspectionTaskEntity) existing).apply(payload);
@@ -466,7 +461,6 @@ public class DomainStoreService {
   private Map<String, Object> toMap(String category, Object entity) {
     Map<String, Object> map =
         switch (category) {
-          case DataCategory.SITE -> ((SiteEntity) entity).toMap();
           case DataCategory.ROUTE -> ((RouteEntity) entity).toMap();
           case DataCategory.ROBOT -> ((RobotEntity) entity).toMap();
           case DataCategory.TASK -> ((InspectionTaskEntity) entity).toMap();

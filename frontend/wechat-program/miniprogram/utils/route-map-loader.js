@@ -1,5 +1,4 @@
 const apiConfig = require('../config/api')
-const { loadSlamMapForSiteIfExists } = require('./slam-map')
 const { parseMapYaml } = require('./parse-map-yaml')
 const { pgmBufferToTempPng, pixelsToTempPng } = require('./pgm-to-image')
 const { isRouteMapSnapshot, decodeMapSnapshot, executorDoc, resolveRouteMapId } = require('./ros-map-snapshot')
@@ -153,9 +152,9 @@ function mergeMapMetaWithExecutorDoc(meta, route) {
   return { ...meta, origin, resolution, width, height }
 }
 
-/** mapId → map_snapshot → 站点 SLAM；返回 { meta, resolvedRoute } */
-async function loadMapMetaForRoute(route, siteId) {
-  if (!route && !siteId) return { meta: null, resolvedRoute: null }
+/** mapId → map_snapshot；返回 { meta, resolvedRoute } */
+async function loadMapMetaForRoute(route) {
+  if (!route) return { meta: null, resolvedRoute: null }
 
   const resolvedRoute = route ? await resolveRouteForMap(route) : null
   const mapId = resolveRouteMapId(resolvedRoute)
@@ -176,11 +175,6 @@ async function loadMapMetaForRoute(route, siteId) {
     } catch {
       // fall through
     }
-  }
-
-  if (!meta) {
-    const sid = siteId || resolvedRoute?.siteId
-    if (sid) meta = await loadSlamMapForSiteIfExists(sid)
   }
 
   if (meta && resolvedRoute) {

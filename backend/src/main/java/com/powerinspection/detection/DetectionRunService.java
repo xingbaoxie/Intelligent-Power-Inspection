@@ -152,7 +152,7 @@ public class DetectionRunService {
     DetectionRunEntity saved = repository.saveAndFlush(run);
 
     Map<String, Object> context = new LinkedHashMap<>();
-    copy(task, context, "siteId", "robotId", "taskId");
+    copy(task, context, "robotId", "taskId");
     context.put("taskId", run.getTaskId());
     context.put("routeId", text(route.get("id")));
     context.put("routeName", route.get("name"));
@@ -258,7 +258,7 @@ public class DetectionRunService {
       List<Map<String, Object>> detections,
       List<LocateAnythingFinding> findings) {
     Map<String, Object> alarmContext = new LinkedHashMap<>();
-    copy(context.task(), alarmContext, "siteId", "robotId", "taskId");
+    copy(context.task(), alarmContext, "robotId", "taskId");
     alarmContext.put("taskId", run.getTaskId());
     alarmContext.put("routeId", image.getRouteId());
     alarmContext.put("routeName", context.route().get("name"));

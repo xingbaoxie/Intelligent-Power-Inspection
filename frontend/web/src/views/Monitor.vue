@@ -84,7 +84,6 @@
           <MonitorSceneView
             v-else-if="viewMode === '3d'"
             :active="true"
-            :site-id="selectedRobot.siteId"
             :robot-id="selectedRobot.id"
             :robot-pose="selectedRobot.telemetry?.pose"
             @state-change="sceneMeta = $event"
@@ -110,7 +109,6 @@
               <MonitorSceneView
                 :active="true"
                 compact
-                :site-id="selectedRobot.siteId"
                 :robot-id="selectedRobot.id"
                 :robot-pose="selectedRobot.telemetry?.pose"
                 @state-change="sceneMeta = $event"
@@ -272,10 +270,7 @@ const displayRoute = computed(() => {
   if (liveId.value) return null
   const routeId = robotTask.value?.routeId
   if (routeId) return routeStore.getRouteById(routeId) ?? null
-  const siteId = selectedRobot.value?.siteId
-  if (!siteId) return null
-  const siteRoutes = routeStore.getRoutesBySite(siteId)
-  return siteRoutes.find(route => route.mapId || route.executorJson?.map_snapshot) ?? siteRoutes[0] ?? null
+  return null
 })
 
 const liveId = computed(() => heartbeatStatus.value?.robotId === selectedRobotId.value &&

@@ -57,11 +57,6 @@ public class RouteDeploymentService {
     if ("ARCHIVED".equals(text(route.get("status")))) {
       throw ApiException.conflict("路线已归档，不能创建新的部署");
     }
-    String routeSiteId = text(route.get("siteId"));
-    String robotSiteId = text(robot.get("siteId"));
-    if (routeSiteId == null || robotSiteId == null || !routeSiteId.equals(robotSiteId)) {
-      throw ApiException.badRequest("机器人与路线修订不属于同一站点");
-    }
     requireDeployableRobot(robotId);
     RouteDeploymentEntity active = repository.findFirstByRobotIdAndStateInOrderByCreatedAtDesc(robotId,
       List.of(RouteDeploymentState.PENDING.name(), RouteDeploymentState.INSTALLING.name(), RouteDeploymentState.UNKNOWN.name())).orElse(null);

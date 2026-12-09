@@ -71,13 +71,14 @@ assert.equal(bridgeReachable({ telemetry: { bridgeReachable: true, online: true 
 assert.equal(bridgeReachable({ bridgeReachable: true, online: false }), false)
 
 {
-  const robot = { id: 'r1', siteId: 's1' }
+  const robot = { id: 'r1' }
   const tasks = [{ robotId: 'r1', routeId: 'route-a', status: 'RUNNING' }]
   const routes = [
-    { id: 'route-a', siteId: 's1', executorJson: { targets: [] } },
-    { id: 'route-b', siteId: 's1', mapId: 'm1' },
+    { id: 'route-a', executorJson: { targets: [] } },
+    { id: 'route-b', mapId: 'm1' },
   ]
   assert.equal(resolveDisplayRoute(robot, tasks, routes).id, 'route-a')
+  assert.equal(resolveDisplayRoute(robot, [], routes), null)
 }
 
 {

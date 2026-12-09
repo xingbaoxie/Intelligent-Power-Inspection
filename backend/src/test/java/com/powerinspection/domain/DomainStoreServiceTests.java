@@ -22,22 +22,22 @@ class DomainStoreServiceTests {
 
   @Test
   void rejectsStaleExplicitVersion() {
-    String siteId = "site-version-" + suffix();
+    String routeId = "site-version-" + suffix();
     try {
       Map<String, Object> created = dataStore.upsert(
-        DataCategory.SITE, map("id", siteId, "name", "Version Site")
+        DataCategory.ROUTE, map("id", routeId, "name", "Version Route")
       );
       Object version = created.get("version");
 
-      dataStore.patch(DataCategory.SITE, siteId, map("name", "Updated Site", "version", version));
+      dataStore.patch(DataCategory.ROUTE, routeId, map("name", "Updated Route", "version", version));
       ApiException conflict = assertThrows(
         ApiException.class,
-        () -> dataStore.patch(DataCategory.SITE, siteId, map("name", "Stale Update", "version", version))
+        () -> dataStore.patch(DataCategory.ROUTE, routeId, map("name", "Stale Update", "version", version))
       );
 
       assertEquals(HttpStatus.CONFLICT, conflict.status());
     } finally {
-      dataStore.delete(DataCategory.SITE, siteId);
+      dataStore.delete(DataCategory.ROUTE, routeId);
     }
   }
 
@@ -50,7 +50,6 @@ class DomainStoreServiceTests {
     String firstTaskId = "task-active-a-" + token;
     String secondTaskId = "task-active-b-" + token;
     try {
-      dataStore.upsert(DataCategory.SITE, map("id", siteId, "name", "Active Site"));
       dataStore.upsert(DataCategory.ROUTE, map(
         "id", routeId, "siteId", siteId, "name", "Active Route"
       ));
@@ -72,7 +71,6 @@ class DomainStoreServiceTests {
       dataStore.delete(DataCategory.TASK, firstTaskId);
       dataStore.delete(DataCategory.ROBOT, robotId);
       dataStore.delete(DataCategory.ROUTE, routeId);
-      dataStore.delete(DataCategory.SITE, siteId);
     }
   }
 

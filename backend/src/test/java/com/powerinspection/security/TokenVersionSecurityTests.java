@@ -37,7 +37,7 @@ class TokenVersionSecurityTests {
     String viewerId = userRepository.findByUsername("viewer").orElseThrow().getId();
 
     mockMvc
-        .perform(get("/api/v1/sites").header("Authorization", "Bearer " + viewerToken))
+        .perform(get("/api/v1/robots").header("Authorization", "Bearer " + viewerToken))
         .andExpect(status().isOk());
 
     try {
@@ -50,7 +50,7 @@ class TokenVersionSecurityTests {
           .andExpect(status().isOk());
 
       mockMvc
-          .perform(get("/api/v1/sites").header("Authorization", "Bearer " + viewerToken))
+          .perform(get("/api/v1/robots").header("Authorization", "Bearer " + viewerToken))
           .andExpect(status().isUnauthorized());
       mockMvc
           .perform(get("/api/v1/auth/me").header("Authorization", "Bearer " + viewerToken))
@@ -113,7 +113,7 @@ class TokenVersionSecurityTests {
         .perform(get("/api/v1/auth/me").header("Authorization", "Bearer " + oldToken))
         .andExpect(status().isUnauthorized());
     mockMvc
-        .perform(get("/api/v1/sites").header("Authorization", "Bearer " + oldToken))
+        .perform(get("/api/v1/robots").header("Authorization", "Bearer " + oldToken))
         .andExpect(status().isUnauthorized());
 
     String newToken = login(username, "Tester456");
@@ -135,7 +135,7 @@ class TokenVersionSecurityTests {
     org.assertj.core.api.Assertions.assertThat(after).isEqualTo(before + 1);
 
     mockMvc
-        .perform(get("/api/v1/sites").header("Authorization", "Bearer " + token))
+        .perform(get("/api/v1/robots").header("Authorization", "Bearer " + token))
         .andExpect(status().isUnauthorized());
   }
 

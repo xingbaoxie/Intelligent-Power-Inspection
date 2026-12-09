@@ -47,7 +47,6 @@ class RouteRevisionControllerTests {
     String routeId = "route_archive_history";
     String robotId = "robot_route_archive";
     String taskId = "task_route_archive";
-    dataStore.upsert(DataCategory.SITE, map("id", siteId, "name", "路线归档测试站点"));
     dataStore.upsert(DataCategory.ROUTE, map("id", routeId, "siteId", siteId, "name", "历史任务路线"));
     dataStore.upsert(DataCategory.ROBOT, map(
       "id", robotId, "siteId", siteId, "name", "归档测试机器人", "status", "ONLINE"));
@@ -60,10 +59,10 @@ class RouteRevisionControllerTests {
       .andExpect(jsonPath("$.data.routeId").value(routeId))
       .andExpect(jsonPath("$.data.archived").value(true));
     assertEquals("ARCHIVED", dataStore.get(DataCategory.ROUTE, routeId).get("status"));
-    mockMvc.perform(get("/api/v1/routes").param("siteId", siteId).header("Authorization", bearer(token)))
+    mockMvc.perform(get("/api/v1/routes").param("q", "历史任务路线").header("Authorization", bearer(token)))
       .andExpect(status().isOk())
       .andExpect(jsonPath("$.data.items.length()").value(0));
-    mockMvc.perform(get("/api/v1/routes").param("siteId", siteId).param("status", "ARCHIVED")
+    mockMvc.perform(get("/api/v1/routes").param("q", "历史任务路线").param("status", "ARCHIVED")
         .header("Authorization", bearer(token)))
       .andExpect(status().isOk())
       .andExpect(jsonPath("$.data.items[0].id").value(routeId));
@@ -81,7 +80,6 @@ class RouteRevisionControllerTests {
       .andExpect(status().isOk())
       .andExpect(jsonPath("$.data.archived").value(false));
     dataStore.delete(DataCategory.ROBOT, robotId);
-    dataStore.delete(DataCategory.SITE, siteId);
   }
 
   @Test
@@ -89,14 +87,13 @@ class RouteRevisionControllerTests {
     String token = login("dispatcher", "Disp@123");
     String siteId = "site_route_summary";
     String routeId = "route_summary";
-    dataStore.upsert(DataCategory.SITE, map("id", siteId, "name", "路线摘要测试站点"));
     dataStore.upsert(DataCategory.ROUTE, map(
       "id", routeId, "siteId", siteId, "name", "路线摘要测试", "mapId", "map_summary",
       "executorJson", map("version", "3.0", "targets", List.of(map("id", "target_1"))),
       "checkpoints", List.of(map("id", "cp_1"), map("id", "cp_2"))
     ));
 
-    mockMvc.perform(get("/api/v1/routes/summary").param("siteId", siteId).header("Authorization", bearer(token)))
+    mockMvc.perform(get("/api/v1/routes/summary").param("q", "路线摘要测试").header("Authorization", bearer(token)))
       .andExpect(status().isOk())
       .andExpect(jsonPath("$.data.items[0].id").value(routeId))
       .andExpect(jsonPath("$.data.items[0].targetCount").value(2))
@@ -111,7 +108,6 @@ class RouteRevisionControllerTests {
       .andExpect(jsonPath("$.data.executor.version").value("3.0"));
 
     dataStore.delete(DataCategory.ROUTE, routeId);
-    dataStore.delete(DataCategory.SITE, siteId);
   }
 
   @Test
@@ -119,14 +115,6 @@ class RouteRevisionControllerTests {
     String token = login("dispatcher", "Disp@123");
     String siteId = "site_draft_validate";
     String routeId = "route_draft_validate";
-    mockMvc
-        .perform(
-            post("/api/v1/sites")
-                .header("Authorization", bearer(token))
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(json("id", siteId, "name", "草稿校验测试站点",
-                    "center", map("lat", 30.1, "lng", 120.1))))
-        .andExpect(status().isOk());
     mockMvc
         .perform(
             post("/api/v1/routes")
@@ -357,14 +345,6 @@ class RouteRevisionControllerTests {
     String token = login("dispatcher", "Disp@123");
     String siteId = "site_draft_persistence";
     String routeId = "route_draft_persistence";
-    mockMvc
-        .perform(
-            post("/api/v1/sites")
-                .header("Authorization", bearer(token))
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(json("id", siteId, "name", "草稿持久化测试站点",
-                    "center", map("lat", 30.1, "lng", 120.1))))
-        .andExpect(status().isOk());
     mockMvc
         .perform(
             post("/api/v1/routes")

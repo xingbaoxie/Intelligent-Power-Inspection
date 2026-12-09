@@ -10,7 +10,6 @@ import jakarta.persistence.Version;
 @Table(name = "scene_assets")
 public class SceneAssetEntity {
   @Id String id;
-  @Column(name = "site_id", nullable = false, length = 100) String siteId;
   @Column(nullable = false, length = 32) String status;
   @Column(nullable = false, length = 32) String source;
   @Column(name = "source_robot_id", length = 100) String sourceRobotId;

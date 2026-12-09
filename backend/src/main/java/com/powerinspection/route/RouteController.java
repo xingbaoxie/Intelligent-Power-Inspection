@@ -66,7 +66,7 @@ public class RouteController extends CrudSupport {
   @GetMapping
   public ApiResponse<PageResult<Map<String, Object>>> routes(ListQuery query) {
     permissionService.require(currentUser.get(), Permission.TASK_VIEW);
-    Map<String, String> filters = query.filters("siteId", "status");
+    Map<String, String> filters = query.filters("status");
     if (query.getStatus() == null || query.getStatus().isBlank()) filters.put("status", "ACTIVE");
     PageResult<Map<String, Object>> result = dataStore.page(
       DataCategory.ROUTE, query.getPage(), query.getSize(), query.getSort(), query.getDirection(),
@@ -85,7 +85,7 @@ public class RouteController extends CrudSupport {
     int page = Math.max(0, query.getPage());
     int size = Math.min(Math.max(query.getSize(), 1), 200);
     Page<RouteSummaryRow> result = routeRepository.findSummaries(
-      text(query.getSiteId()), status, text(query.getUpdatedAfter()), text(query.getQ()),
+      status, text(query.getUpdatedAfter()), text(query.getQ()),
       PageRequest.of(page, size, routeSummarySort(query))
     );
     Set<String> publishedRouteIds = result.isEmpty()
@@ -107,9 +107,7 @@ public class RouteController extends CrudSupport {
   @PostMapping
   public ApiResponse<Map<String, Object>> createRoute(@RequestBody Map<String, Object> body) {
     permissionService.require(currentUser.get(), Permission.ROUTE_EDIT);
-    String siteId = String.valueOf(body.get("siteId"));
-    ensureSiteExists(siteId);
-    validateMapAsset(body.get("mapId"), siteId);
+    validateMapAsset(body.get("mapId"));
     body.putIfAbsent("id", Ids.next("route"));
     body.putIfAbsent("path", List.of());
     body.putIfAbsent("checkpoints", List.of());
@@ -140,10 +138,8 @@ public class RouteController extends CrudSupport {
     Map<String, Object> current = dataStore.get(DataCategory.ROUTE, id);
     ensureRouteEditable(current);
     body.remove("status");
-    String siteId = body.containsKey("siteId") ? String.valueOf(body.get("siteId")) : String.valueOf(current.get("siteId"));
-    ensureSiteExists(siteId);
     Object mapId = body.containsKey("mapId") ? body.get("mapId") : current.get("mapId");
-    validateMapAsset(mapId, siteId);
+    validateMapAsset(mapId);
     String previousMapId = text(current.get("mapId"));
     body.put("id", id);
     RouteExecutorSupport.normalizeRoute(body);
@@ -241,15 +237,6 @@ public class RouteController extends CrudSupport {
     return new ArrayList<>();
   }
 
-  private void ensureSiteExists(String siteId) {
-    if (siteId == null || siteId.isBlank() || "null".equals(siteId)) {
-      throw ApiException.badRequest("请选择站点");
-    }
-    if (dataStore.find(DataCategory.SITE, siteId) == null) {
-      throw ApiException.badRequest("站点不存在");
-    }
-  }
-
   private Sort routeSummarySort(ListQuery query) {
     String property = switch (query.getSort() == null ? "" : query.getSort()) {
       case "id" -> "id";
@@ -267,7 +254,6 @@ public class RouteController extends CrudSupport {
       : 0;
     Map<String, Object> summary = new LinkedHashMap<>();
     summary.put("id", row.id());
-    summary.put("siteId", row.siteId());
     summary.put("name", row.name());
     summary.put("status", row.status());
     summary.put("targetCount", targetCount);
@@ -279,9 +265,9 @@ public class RouteController extends CrudSupport {
     return summary;
   }
 
-  private void validateMapAsset(Object rawMapId, String siteId) {
+  private void validateMapAsset(Object rawMapId) {
     String mapId = text(rawMapId);
-    if (mapId != null) mapAssetService.ensureAvailableForSite(mapId, siteId);
+    if (mapId != null) mapAssetService.get(mapId);
   }
 
   private String text(Object value) {

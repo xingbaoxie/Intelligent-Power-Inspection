@@ -4,14 +4,13 @@ export function buildMapAssetQuery(query: MapAssetQuery = {}) {
   const params = new URLSearchParams()
   if (query.source) params.set('source', query.source)
   if (query.status) params.set('status', query.status)
-  if (query.siteId) params.set('siteId', query.siteId)
   const value = params.toString()
   return value ? `?${value}` : ''
 }
 
 /** 前端再做一次可用性收敛，避免非 AVAILABLE 资产进入路线地图选择器。 */
-export function availableMapAssets(assets: MapAsset[], siteId?: string) {
-  return assets.filter(asset => asset.status === 'AVAILABLE' && asset.filesReady !== false && (!siteId || asset.siteId === siteId))
+export function availableMapAssets(assets: MapAsset[]) {
+  return assets.filter(asset => asset.status === 'AVAILABLE' && asset.filesReady !== false)
 }
 
 export function shortMapHash(value?: string | null) {

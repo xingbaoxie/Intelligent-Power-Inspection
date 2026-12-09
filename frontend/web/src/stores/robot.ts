@@ -9,8 +9,8 @@ export const useRobotStore = defineStore('robot', () => {
   const robots = ref<Robot[]>([])
   const total = ref(0)
 
-  async function load(siteId?: string, query: ListQuery = { size: 20 }) {
-    const result = await resourcesApi.listRobots({ ...query, siteId })
+  async function load(query: ListQuery = { size: 20 }) {
+    const result = await resourcesApi.listRobots(query)
     robots.value = result.items
     total.value = result.total
   }

@@ -54,7 +54,7 @@ describe('会话失效处理', () => {
       ))
     vi.stubGlobal('fetch', fetchMock)
 
-    await expect(http.get('/sites')).rejects.toMatchObject({ status: 401 })
+    await expect(http.get('/robots')).rejects.toMatchObject({ status: 401 })
 
     expect(fetchMock).toHaveBeenCalledTimes(2)
     expect(String(fetchMock.mock.calls[1]?.[0])).toContain('/auth/refresh')

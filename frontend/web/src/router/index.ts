@@ -81,12 +81,6 @@ const router = createRouter({
           meta: { title: '巡检处置 Agent', requiresAuth: true, permission: 'agent:view', breadcrumbs: [{ label: '运维中心' }, { label: '巡检处置 Agent' }] },
         },
         {
-          path: 'sites',
-          name: 'Sites',
-          component: () => import('@/views/SiteManage.vue'),
-          meta: { title: '站点管理', requiresAuth: true, permission: 'site:edit', breadcrumbs: [{ label: '巡检业务' }, { label: '站点管理' }] },
-        },
-        {
           path: 'robot-operations',
           name: 'RobotOperations',
           component: () => import('@/views/RobotOperations.vue'),

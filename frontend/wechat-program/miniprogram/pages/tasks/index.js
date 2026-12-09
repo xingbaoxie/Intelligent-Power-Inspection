@@ -44,7 +44,6 @@ function resolveTaskGroup(status) {
 function resolveDisplayName(task, route) {
   const rawName = String(task.name || '').trim()
   if (rawName && !/^(test|测试)([-_\s]*\d*)?$/i.test(rawName)) return rawName
-  if (route?.siteName && route?.name) return `${route.siteName}-${route.name}`
   return route?.name || '未命名巡检任务'
 }
 
@@ -177,16 +176,14 @@ Page({
 
   async load() {
     try {
-      const [rawTasks, routes, robots, sites] = await Promise.all([
-        api.getTasks(), api.getRoutes(), api.getRobots(), api.getSites(),
+      const [rawTasks, routes, robots] = await Promise.all([
+        api.getTasks(), api.getRoutes(), api.getRobots(),
       ])
       const withExecutions = await api.enrichTasksWithExecutions(rawTasks)
       const routeLabels = routes.map((r) => {
-        const site = sites.find((s) => s.id === r.siteId)
         return {
           ...r,
-          siteName: site?.name || '',
-          label: site ? `${site.name} / ${r.name}` : r.name,
+          label: r.name,
         }
       })
       const robotOptions = robots.map((r) => ({ ...r, label: `${r.name} (${r.status})` }))

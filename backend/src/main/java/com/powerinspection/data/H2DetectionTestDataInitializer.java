@@ -48,7 +48,6 @@ public class H2DetectionTestDataInitializer implements ApplicationRunner {
       );
       dataStore.upsert(DataCategory.ROUTE, map(
         "id", ROUTE_ID,
-        "siteId", "site_001",
         "name", "机器人图片检测测试路线",
         "description", "仅用于本地 H2 环境测试机器人图片检测",
         "mapMode", "2d",

@@ -56,7 +56,6 @@ export interface RobotTrackResponse {
 }
 
 export interface RobotLocationQuery {
-  siteId?: string
   online?: boolean
 }
 

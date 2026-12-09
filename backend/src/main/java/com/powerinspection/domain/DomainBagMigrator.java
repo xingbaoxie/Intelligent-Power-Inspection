@@ -27,7 +27,6 @@ public class DomainBagMigrator implements ApplicationRunner {
 
   private static final List<String> CATEGORIES =
       List.of(
-          DataCategory.SITE,
           DataCategory.ROUTE,
           DataCategory.ROBOT,
           DataCategory.TASK,

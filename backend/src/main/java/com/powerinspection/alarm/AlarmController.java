@@ -47,7 +47,7 @@ public class AlarmController {
       DataCategory.ALARM, query.getPage(), query.getSize(), query.getSort(), query.getDirection(),
       query.getUpdatedAfter(), query.getQ(),
       query.filters(
-        "siteId", "routeId", "robotId", "taskId", "status", "severity", "acknowledged", "type",
+        "routeId", "robotId", "taskId", "status", "severity", "acknowledged", "type",
         "sourceType", "detectionRunId", "imageId", "checkpointId", "itemId")
     ));
   }

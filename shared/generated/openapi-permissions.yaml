@@ -17,7 +17,6 @@ components:
         - robot:manage
         - robot:track:view
         - route:edit
-        - site:edit
         - task:control
         - task:create
         - task:dispatch
@@ -33,11 +32,7 @@ components:
         - workorder:view
     AuthScopes:
       type: object
-      properties:
-        siteIds:
-          type: array
-          items:
-            type: string
+      additionalProperties: false
     AuthFeatures:
       type: object
       properties:

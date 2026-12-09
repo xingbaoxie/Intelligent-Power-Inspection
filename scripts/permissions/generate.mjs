@@ -30,11 +30,7 @@ components:
 ${enumLines}
     AuthScopes:
       type: object
-      properties:
-        siteIds:
-          type: array
-          items:
-            type: string
+      additionalProperties: false
     AuthFeatures:
       type: object
       properties:

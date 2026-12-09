@@ -43,7 +43,6 @@
     <ros-slam-map
       id="rosSlamMap"
       route="{{route}}"
-      site-id="{{siteId}}"
       robot-position="{{robotPos}}"
       track-points="{{poseTrack}}"
       show-track="{{showTrack}}"

@@ -69,11 +69,12 @@
           <div class="active-map">
             <Map2D
               :center="mapCenter"
-              :fallback-center="fallbackCenter"
+              v-if="mapCenter"
               :route="activeRoute"
               :robot-location="activeRobotLocation"
               :robot-label="activeRobotName"
             />
+            <el-empty v-else description="暂无路线坐标或机器人定位" />
           </div>
         </el-col>
       </el-row>
@@ -204,7 +205,7 @@
             <el-option
               v-for="r in routeStore.routes"
               :key="r.id"
-              :label="`${siteName(r.siteId)} / ${r.name}`"
+              :label="r.name"
               :value="r.id"
             />
           </el-select>
@@ -244,11 +245,11 @@ import Map2D from '@/components/Map2D.vue'
 import PageHeader from '@/components/PageHeader.vue'
 import ListPagination from '@/components/ListPagination.vue'
 import TaskStatusTag from '@/components/TaskStatusTag.vue'
+import { locationLatLng } from '@/utils/robotLocation'
 import { usePermission } from '@/composables/usePermission'
 import { useRobotStore } from '@/stores/robot'
 import { useRobotLocationStore } from '@/stores/robotLocation'
 import { useRouteStore } from '@/stores/route'
-import { useSiteStore } from '@/stores/site'
 import { latestReadyRevision, useTaskStore } from '@/stores/task'
 import type { InspectionTask, RouteRevision, TaskStatus } from '@/types'
 import { DEPLOYMENT_STATE_LABELS } from '@/utils/routeDeployment'
@@ -272,7 +273,6 @@ const taskStore = useTaskStore()
 const routeStore = useRouteStore()
 const robotStore = useRobotStore()
 const locationStore = useRobotLocationStore()
-const siteStore = useSiteStore()
 
 const dialogVisible = ref(false)
 const form = reactive({ name: '', routeId: '', robotId: 'robot_001' })
@@ -291,11 +291,7 @@ const activeRoute = computed(() =>
 const mapCenter = computed(() => {
   const route = activeRoute.value
   if (route?.path[0]) return route.path[0]
-  return fallbackCenter.value ?? { lat: 30.27, lng: 120.15 }
-})
-const fallbackCenter = computed(() => {
-  const route = activeRoute.value
-  return route ? siteStore.getSiteById(route.siteId)?.center ?? siteStore.sites[0]?.center : siteStore.sites[0]?.center
+  return locationLatLng(activeRobotLocation.value)
 })
 const activeRobotLocation = computed(() => {
   const robotId = activeTask.value?.robotId
@@ -404,9 +400,6 @@ function robotName(id: string) {
   return robotStore.getRobotById(id)?.name ?? '-'
 }
 
-function siteName(siteId: string) {
-  return siteStore.getSiteById(siteId)?.name ?? '-'
-}
 
 function formatTime(iso: string) {
   return new Date(iso).toLocaleString('zh-CN')

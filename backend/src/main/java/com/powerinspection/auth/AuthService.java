@@ -335,7 +335,6 @@ public class AuthService {
     entity.setNotifyAlarm(dto.notifyAlarm());
     entity.setNotifyTask(dto.notifyTask());
     entity.setNotifySystem(dto.notifySystem());
-    entity.setDefaultSiteId(dto.defaultSiteId());
     entity.setSidebarCollapsed(dto.sidebarCollapsed());
     preferenceRepository.save(entity);
     logActivity(userId, "SETTINGS", "更新了偏好设置");

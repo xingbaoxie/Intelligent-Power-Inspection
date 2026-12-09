@@ -15,7 +15,6 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -56,7 +55,7 @@ public class RobotController extends CrudSupport {
   @GetMapping
   public ApiResponse<PageResult<Map<String, Object>>> listRobots(ListQuery query) {
     permissionService.require(currentUser.get(), Permission.TASK_VIEW);
-    PageResult<Map<String, Object>> result = page(DataCategory.ROBOT, query, "siteId", "status");
+    PageResult<Map<String, Object>> result = page(DataCategory.ROBOT, query, "status");
     return ApiResponse.ok(new PageResult<>(
       result.items().stream().map(localConfirmPolicyService::decorate).toList(),
       result.total(), result.page(), result.size(), result.hasMore(), result.nextCursor()));
@@ -74,7 +73,6 @@ public class RobotController extends CrudSupport {
       throw ApiException.badRequest("当前为单机器人管理模式，不支持注册新机器人");
     }
     rejectProtectedCapabilityFields(body);
-    validateSite(body.get("siteId"));
     body.putIfAbsent("status", "OFFLINE");
     body.put("localConfirmStartEnabled", false);
     Map<String, Object> robot = create(DataCategory.ROBOT, "robot", body);
@@ -86,17 +84,6 @@ public class RobotController extends CrudSupport {
   public ApiResponse<Map<String, Object>> updateRobot(@PathVariable String id, @RequestBody Map<String, Object> body) {
     permissionService.require(currentUser.get(), Permission.ROBOT_MANAGE);
     rejectProtectedCapabilityFields(body);
-    if (body.containsKey("siteId")) {
-      String requestedSiteId = text(body.get("siteId"));
-      if (requestedSiteId == null) {
-        throw ApiException.badRequest("机器人必须绑定到一个有效站点");
-      }
-      validateSite(requestedSiteId);
-      Map<String, Object> current = dataStore.get(DataCategory.ROBOT, id);
-      if (!Objects.equals(text(current.get("siteId")), requestedSiteId)) {
-        ensureRobotNotBusy(id, "变更绑定站点");
-      }
-    }
     Map<String, Object> robot = update(DataCategory.ROBOT, id, body);
     publishRobot(robot);
     return ApiResponse.ok(localConfirmPolicyService.decorate(robot));
@@ -125,15 +112,6 @@ public class RobotController extends CrudSupport {
   @GetMapping("/{id}/telemetry")
   public ApiResponse<Map<String, Object>> telemetry(@PathVariable String id) {
     return ApiResponse.ok(dataStore.get(DataCategory.ROBOT, id));
-  }
-
-  private void validateSite(Object siteId) {
-    if (siteId == null || String.valueOf(siteId).isBlank()) {
-      return;
-    }
-    if (dataStore.find(DataCategory.SITE, String.valueOf(siteId)) == null) {
-      throw ApiException.badRequest("站点不存在");
-    }
   }
 
   private void rejectProtectedCapabilityFields(Map<String, Object> body) {

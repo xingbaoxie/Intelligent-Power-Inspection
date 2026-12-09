@@ -24,8 +24,6 @@ public class AlarmEntity {
 
   @Id
   private String id;
-  @Column(name = "site_id")
-  private String siteId;
   @Column(name = "route_id")
   private String routeId;
   @Column(name = "robot_id")
@@ -89,7 +87,6 @@ public class AlarmEntity {
 
   public void apply(Map<String, Object> map) {
     id = text(map.get("id"));
-    siteId = text(map.get("siteId"));
     routeId = text(map.get("routeId"));
     robotId = text(map.get("robotId"));
     taskId = text(map.get("taskId"));
@@ -122,7 +119,6 @@ public class AlarmEntity {
   public Map<String, Object> toMap() {
     Map<String, Object> map = new LinkedHashMap<>();
     map.put("id", id);
-    put(map, "siteId", siteId);
     put(map, "routeId", routeId);
     put(map, "robotId", robotId);
     put(map, "taskId", taskId);

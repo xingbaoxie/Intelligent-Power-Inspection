@@ -37,20 +37,13 @@ class MapAssetControllerTests {
   @Test
   void mapAssetCanBeUploadedReferencedRestoredAndCleaned() throws Exception {
     String token = login("dispatcher", "Disp@123");
-    String siteId = "site_map_asset_test";
     String routeId = "route_map_asset_test";
 
-    mockMvc.perform(post("/api/v1/sites")
-        .header("Authorization", bearer(token))
-        .contentType(MediaType.APPLICATION_JSON)
-        .content(json("id", siteId, "name", "地图资产测试站点",
-          "center", Map.of("lat", 30.1, "lng", 120.1))))
-      .andExpect(status().isOk());
 
     mockMvc.perform(post("/api/v1/routes")
         .header("Authorization", bearer(token))
         .contentType(MediaType.APPLICATION_JSON)
-        .content(json("id", routeId, "siteId", siteId, "name", "地图资产测试路线")))
+        .content(json("id", routeId, "name", "地图资产测试路线")))
       .andExpect(status().isOk());
 
     String yamlText = """
@@ -69,7 +62,6 @@ class MapAssetControllerTests {
     String uploadResponse = mockMvc.perform(multipart("/api/v1/map-assets")
         .file(yaml)
         .file(pgm)
-        .param("siteId", siteId)
         .header("Authorization", bearer(token)))
       .andExpect(status().isCreated())
       .andExpect(header().string("Location", containsString("/api/v1/map-assets/")))
@@ -88,7 +80,9 @@ class MapAssetControllerTests {
       .andExpect(status().isOk())
       .andExpect(content().bytes(pgmBytes));
 
-    mockMvc.perform(get("/api/v1/map-assets/{id}/files", mapId).header("Authorization", bearer(token)))
+    var download = mockMvc.perform(get("/api/v1/map-assets/{id}/files", mapId).header("Authorization", bearer(token)))
+      .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.request().asyncStarted()).andReturn();
+    mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.asyncDispatch(download))
       .andExpect(status().isOk())
       .andExpect(content().contentTypeCompatibleWith(MediaType.MULTIPART_FORM_DATA))
       .andExpect(header().string("Cache-Control", containsString("max-age=31536000")))
@@ -117,8 +111,6 @@ class MapAssetControllerTests {
     mockMvc.perform(get("/api/v1/map-assets/{id}", mapId).header("Authorization", bearer(token)))
       .andExpect(status().isNotFound());
 
-    mockMvc.perform(delete("/api/v1/sites/{id}", siteId).header("Authorization", bearer(token)))
-      .andExpect(status().isOk());
   }
 
   @Test
@@ -133,7 +125,6 @@ class MapAssetControllerTests {
     mockMvc.perform(multipart("/api/v1/map-assets")
         .file(yaml)
         .file(pgm)
-        .param("siteId", "site_001")
         .header("Authorization", bearer(token)))
       .andExpect(status().isBadRequest())
       .andExpect(jsonPath("$.message").value("YAML 的 image 与上传的 PGM 文件名不匹配"));

@@ -19,7 +19,6 @@
       wx:if="{{selected}}"
       id="rosSlamMap"
       route="{{displayRoute}}"
-      site-id="{{siteId}}"
       robot-position="{{robotPos}}"
       track-points="{{poseTrack}}"
       show-track="{{showTrack}}"

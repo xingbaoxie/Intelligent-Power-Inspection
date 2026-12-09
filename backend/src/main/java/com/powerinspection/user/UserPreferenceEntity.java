@@ -21,9 +21,6 @@ public class UserPreferenceEntity {
   @Column(name = "notify_system", nullable = false)
   private boolean notifySystem = true;
 
-  @Column(name = "default_site_id")
-  private String defaultSiteId;
-
   @Column(name = "sidebar_collapsed", nullable = false)
   private boolean sidebarCollapsed;
 
@@ -57,14 +54,6 @@ public class UserPreferenceEntity {
 
   public void setNotifySystem(boolean notifySystem) {
     this.notifySystem = notifySystem;
-  }
-
-  public String getDefaultSiteId() {
-    return defaultSiteId;
-  }
-
-  public void setDefaultSiteId(String defaultSiteId) {
-    this.defaultSiteId = defaultSiteId;
   }
 
   public boolean isSidebarCollapsed() {

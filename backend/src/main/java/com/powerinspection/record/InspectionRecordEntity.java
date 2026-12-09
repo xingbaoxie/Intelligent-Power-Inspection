@@ -23,8 +23,6 @@ public class InspectionRecordEntity {
   private String id;
   @Column(name = "task_id")
   private String taskId;
-  @Column(name = "site_id")
-  private String siteId;
   @Column(name = "route_id")
   private String routeId;
   @Column(name = "robot_id")
@@ -61,7 +59,6 @@ public class InspectionRecordEntity {
   public void apply(Map<String, Object> map) {
     id = text(map.get("id"));
     taskId = text(map.get("taskId"));
-    siteId = text(map.get("siteId"));
     routeId = text(map.get("routeId"));
     robotId = text(map.get("robotId"));
     taskName = text(map.get("taskName"));
@@ -81,7 +78,6 @@ public class InspectionRecordEntity {
     Map<String, Object> map = new LinkedHashMap<>();
     map.put("id", id);
     if (taskId != null) map.put("taskId", taskId);
-    if (siteId != null) map.put("siteId", siteId);
     if (routeId != null) map.put("routeId", routeId);
     if (robotId != null) map.put("robotId", robotId);
     if (taskName != null) map.put("taskName", taskName);

@@ -1,7 +1,6 @@
 <template>
   <div class="asset-library">
     <section class="filter-bar">
-      <label><span>站点</span><el-select v-model="siteFilter" clearable placeholder="全部站点"><el-option v-for="site in siteStore.sites" :key="site.id" :label="site.name" :value="site.id" /></el-select></label>
       <label><span>来源机器人</span><el-select v-model="robotFilter" clearable placeholder="全部机器人"><el-option v-for="robot in robotOptions" :key="robot.id" :label="robot.name" :value="robot.id" /></el-select></label>
       <label><span>资产类型</span><el-segmented v-model="typeFilter" :options="typeOptions" /></label>
       <el-button :loading="loading" @click="refresh">刷新</el-button>
@@ -16,7 +15,7 @@
             <span class="asset-summary">
               <span class="summary-top"><el-tag size="small">{{ item.kind === 'map' ? '二维地图' : '三维场景' }}</el-tag><em :class="statusClass(item.asset.status)">{{ statusLabel(item.asset.status) }}</em></span>
               <strong :title="item.asset.id">{{ item.kind === 'map' ? item.asset.yamlName : item.asset.originalName }}</strong>
-              <span>站点：{{ siteName(item.asset.siteId) }} <i /> 机器人：{{ robotName(item.asset.sourceRobotId) }}</span>
+              <span>机器人：{{ robotName(item.asset.sourceRobotId) }}</span>
               <span>上传时间：{{ formatTime(item.asset.createdAt) }}</span>
             </span>
           </button>
@@ -59,7 +58,7 @@
             <dl v-if="selectedMap">
               <dt>资产类型</dt><dd class="accent">二维地图</dd><dt>SHA-256 摘要</dt><dd><code>Y {{ shortMapHash(selectedMap.yamlSha256) }}</code></dd>
               <dt>来源机器人</dt><dd>{{ robotName(selectedMap.sourceRobotId) }}</dd><dt>PGM 摘要</dt><dd><code>P {{ shortMapHash(selectedMap.pgmSha256) }}</code></dd>
-              <dt>所属站点</dt><dd>{{ siteName(selectedMap.siteId) }}</dd><dt>上传人</dt><dd>{{ selectedMap.source === 'ROBOT' ? '机器人' : '用户' }}</dd>
+              <dt>上传人</dt><dd>{{ selectedMap.source === 'ROBOT' ? '机器人' : '用户' }}</dd>
               <dt>地图文件</dt><dd>YAML：{{ selectedMap.yamlName }}<br>PGM：{{ selectedMap.pgmName }}</dd><dt>上传时间</dt><dd>{{ formatTime(selectedMap.createdAt) }}</dd>
               <dt>分辨率</dt><dd>{{ selectedMap.resolution }} m/px</dd><dt>建图时间</dt><dd>{{ formatTime(selectedMap.capturedAt) }}</dd>
               <dt>地图尺寸</dt><dd>{{ selectedMap.width }} × {{ selectedMap.height }} 像素</dd><dt>坐标系</dt><dd>ROS (map)</dd>
@@ -67,7 +66,7 @@
             <dl v-else-if="selectedScene">
               <dt>资产类型</dt><dd class="accent">三维场景</dd><dt>模型摘要</dt><dd><code>{{ shortSceneHash(selectedScene.modelSha256) }}</code></dd>
               <dt>来源机器人</dt><dd>{{ robotName(selectedScene.sourceRobotId) }}</dd><dt>Metadata 摘要</dt><dd><code>{{ shortSceneHash(selectedScene.metadataSha256) }}</code></dd>
-              <dt>所属站点</dt><dd>{{ siteName(selectedScene.siteId) }}</dd><dt>上传时间</dt><dd>{{ formatTime(selectedScene.createdAt) }}</dd>
+              <dt>上传时间</dt><dd>{{ formatTime(selectedScene.createdAt) }}</dd>
               <dt>模型文件</dt><dd>{{ selectedScene.originalName }}</dd><dt>重建时间</dt><dd>{{ formatTime(selectedScene.reconstructedAt) }}</dd>
               <dt>点数量</dt><dd>{{ formatPoints(selectedScene.pointCount) }}</dd><dt>文件大小</dt><dd>{{ formatSceneFileSize(selectedScene.fileSize) }}</dd>
               <dt>坐标系</dt><dd>{{ selectedScene.coordinateSystem }}</dd><dt>单位</dt><dd>{{ selectedScene.unit }}</dd>
@@ -98,7 +97,6 @@ import { resourcesApi } from '@/api/resources'
 import { subscribeTopic } from '@/api/realtime'
 import { usePermission } from '@/composables/usePermission'
 import { useRobotStore } from '@/stores/robot'
-import { useSiteStore } from '@/stores/site'
 import type { MapAsset, MapAssetStatus } from '@/types/mapAsset'
 import type { SceneAsset, SceneAssetStatus } from '@/types/sceneAsset'
 import { fetchMapAssetFiles } from '@/utils/mapAsset'
@@ -113,9 +111,9 @@ const typeOptions = [{ label: '全部', value: 'all' }, { label: '二维地图',
 const stageTypeOptions = [{ label: '二维地图', value: 'map' }, { label: '三维场景', value: 'scene' }]
 const route = useRoute()
 const router = useRouter()
-const siteStore = useSiteStore(); const robotStore = useRobotStore(); const { can } = usePermission()
+const robotStore = useRobotStore(); const { can } = usePermission()
 const mapAssets = ref<MapAsset[]>([]); const sceneAssets = ref<SceneAsset[]>([])
-const typeFilter = ref<AssetTypeFilter>(route.query.type === 'scene' ? 'scene' : 'all'); const siteFilter = ref(''); const robotFilter = ref(''); const selectedKey = ref(''); const currentPage = ref(1); const pageSize = 10
+const typeFilter = ref<AssetTypeFilter>(route.query.type === 'scene' ? 'scene' : 'all'); const robotFilter = ref(''); const selectedKey = ref(''); const currentPage = ref(1); const pageSize = 10
 const loading = ref(false); const loadError = ref('')
 const previewCanvasRef = ref<HTMLCanvasElement | null>(null); const mapPreviewLoading = ref(false); const mapPreviewReady = ref(false); const mapPreviewError = ref(''); const yamlText = ref(''); const yamlVisible = ref(false); const scenePreviewData = ref<PointCloudData | null>(null); const scenePreviewLoading = ref(false)
 const mapCanvasWrapRef = ref<HTMLElement | null>(null); const occupancyLayerVisible = ref(true); const boundaryLayerVisible = ref(true); const gridLayerVisible = ref(true); const isMapFullscreen = ref(false)
@@ -149,8 +147,8 @@ async function refresh() {
   const previousKey = selectedKey.value
   try {
     const [maps, scenes] = await Promise.all([
-      resourcesApi.listMapAssets({ siteId: siteFilter.value || undefined }),
-      resourcesApi.listSceneAssets({ siteId: siteFilter.value || undefined, assetKind: 'POINT_CLOUD' }),
+      resourcesApi.listMapAssets({}),
+      resourcesApi.listSceneAssets({ assetKind: 'POINT_CLOUD' }),
     ])
     if (version !== refreshVersion) return
     mapAssets.value = maps
@@ -232,7 +230,7 @@ function planWithMap(asset: MapAsset) {
     ElMessage.warning('地图当前不可用于路线规划，请刷新后重试')
     return
   }
-  void router.push({ path: '/routes', query: { siteId: asset.siteId, mapAssetId: asset.id } })
+  void router.push({ path: '/routes', query: { mapAssetId: asset.id } })
 }
 async function downloadMapYaml(asset: MapAsset) { await download(resourcesApi.getMapAssetYaml(asset.id), asset.yamlName) }
 async function downloadMapPgm(asset: MapAsset) { await download(resourcesApi.getMapAssetPgm(asset.id), asset.pgmName) }
@@ -242,7 +240,6 @@ async function download(promise: Promise<Blob>, filename: string) {
   try { const blob = await promise; const url = URL.createObjectURL(blob); const anchor = document.createElement('a'); anchor.href = url; anchor.download = filename; anchor.click(); URL.revokeObjectURL(url) }
   catch (error) { ElMessage.error(message(error, '文件下载失败')) }
 }
-function siteName(id: string) { return siteStore.getSiteById(id)?.name ?? id }
 function robotName(id?: string | null) { return id ? robotStore.getRobotById(id)?.name ?? id : '-' }
 function formatPoints(value: number) { return new Intl.NumberFormat('zh-CN').format(value) }
 function formatOrigin(origin: [number, number, number]) { return origin.map(value => Number(value).toFixed(2)).join(', ') }
@@ -251,7 +248,6 @@ function statusLabel(status: MapAssetStatus | SceneAssetStatus) { return ({ PROC
 function statusClass(status: MapAssetStatus | SceneAssetStatus) { return ({ PROCESSING: 'pending', AVAILABLE: 'approved', FAILED: 'rejected', DELETED: 'muted' })[status] }
 function message(error: unknown, fallback: string) { return error instanceof Error ? error.message : fallback }
 
-watch(siteFilter, () => { currentPage.value = 1; void refresh() })
 watch([typeFilter, robotFilter], () => { currentPage.value = 1; const next = filteredItems.value[0]; if (selectedItem.value?.key !== next?.key) selectItem(next) })
 watch(currentPage, () => { if (!pagedItems.value.some(item => item.key === selectedKey.value)) selectItem(pagedItems.value[0]) })
 onMounted(() => { void refresh(); document.addEventListener('fullscreenchange', updateMapFullscreenState); unsubscribeMaps = subscribeTopic('/topic/map-assets', () => void refresh()); unsubscribeScenes = subscribeTopic('/topic/scene-assets', () => void refresh()) })

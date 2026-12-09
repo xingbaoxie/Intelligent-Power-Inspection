@@ -60,105 +60,6 @@
         }
       }
     },
-    "/api/v1/sites/{id}/slam-map": {
-      "get": {
-        "tags": [
-          "site-controller"
-        ],
-        "operationId": "slamMap",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiResponseMapStringObject"
-                }
-              }
-            }
-          }
-        }
-      },
-      "put": {
-        "tags": [
-          "site-controller"
-        ],
-        "operationId": "saveSlamMap",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "additionalProperties": {
-                  "type": "object"
-                }
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiResponseMapStringObject"
-                }
-              }
-            }
-          }
-        }
-      },
-      "delete": {
-        "tags": [
-          "site-controller"
-        ],
-        "operationId": "deleteSlamMap",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiResponseVoid"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/v1/routes/{routeId}/draft": {
       "get": {
         "tags": [
@@ -999,146 +900,6 @@
         }
       }
     },
-    "/api/v1/sites": {
-      "get": {
-        "tags": [
-          "site-controller"
-        ],
-        "operationId": "sites",
-        "parameters": [
-          {
-            "name": "query",
-            "in": "query",
-            "required": true,
-            "schema": {
-              "$ref": "#/components/schemas/ListQuery"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiResponsePageResultMapStringObject"
-                }
-              }
-            }
-          }
-        }
-      },
-      "post": {
-        "tags": [
-          "site-controller"
-        ],
-        "operationId": "createSite",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "additionalProperties": {
-                  "type": "object"
-                }
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiResponseMapStringObject"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/sites/{id}/areas": {
-      "get": {
-        "tags": [
-          "site-controller"
-        ],
-        "operationId": "areasBySite",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "query",
-            "in": "query",
-            "required": true,
-            "schema": {
-              "$ref": "#/components/schemas/ListQuery"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiResponsePageResultMapStringObject"
-                }
-              }
-            }
-          }
-        }
-      },
-      "post": {
-        "tags": [
-          "site-controller"
-        ],
-        "operationId": "createArea",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "additionalProperties": {
-                  "type": "object"
-                }
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiResponseMapStringObject"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/v1/routes": {
       "get": {
         "tags": [
@@ -1193,36 +954,6 @@
               "*/*": {
                 "schema": {
                   "$ref": "#/components/schemas/ApiResponseMapStringObject"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/routes/summary": {
-      "get": {
-        "tags": [
-          "route-controller"
-        ],
-        "operationId": "routeSummaries",
-        "parameters": [
-          {
-            "name": "query",
-            "in": "query",
-            "required": true,
-            "schema": {
-              "$ref": "#/components/schemas/ListQuery"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiResponsePageResultMapStringObject"
                 }
               }
             }
@@ -1569,6 +1300,74 @@
         }
       }
     },
+    "/api/v1/robots/{id}/operations": {
+      "get": {
+        "tags": [
+          "robot-mapping-controller"
+        ],
+        "operationId": "active_1",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseJsonNode"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "robot-mapping-controller"
+        ],
+        "operationId": "submit",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JsonNode"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseJsonNode"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/robot-inspection-images/import": {
       "post": {
         "tags": [
@@ -1684,14 +1483,6 @@
             "schema": {
               "type": "string"
             }
-          },
-          {
-            "name": "siteId",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
           }
         ],
         "responses": {
@@ -1712,16 +1503,6 @@
           "map-asset-controller"
         ],
         "operationId": "upload",
-        "parameters": [
-          {
-            "name": "siteId",
-            "in": "query",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
         "requestBody": {
           "content": {
             "multipart/form-data": {
@@ -3331,192 +3112,6 @@
         }
       }
     },
-    "/api/v1/sites/{siteId}/areas/{areaId}": {
-      "delete": {
-        "tags": [
-          "site-controller"
-        ],
-        "operationId": "deleteAreaInSite",
-        "parameters": [
-          {
-            "name": "siteId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "areaId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiResponseVoid"
-                }
-              }
-            }
-          }
-        }
-      },
-      "patch": {
-        "tags": [
-          "site-controller"
-        ],
-        "operationId": "updateArea",
-        "parameters": [
-          {
-            "name": "siteId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "areaId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "additionalProperties": {
-                  "type": "object"
-                }
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiResponseMapStringObject"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/sites/{id}": {
-      "get": {
-        "tags": [
-          "site-controller"
-        ],
-        "operationId": "site",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiResponseMapStringObject"
-                }
-              }
-            }
-          }
-        }
-      },
-      "delete": {
-        "tags": [
-          "site-controller"
-        ],
-        "operationId": "deleteSite",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiResponseVoid"
-                }
-              }
-            }
-          }
-        }
-      },
-      "patch": {
-        "tags": [
-          "site-controller"
-        ],
-        "operationId": "updateSite",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "additionalProperties": {
-                  "type": "object"
-                }
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiResponseMapStringObject"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/v1/routes/{routeId}/checkpoints/{checkpointId}": {
       "delete": {
         "tags": [
@@ -4128,56 +3723,6 @@
         }
       }
     },
-    "/api/v1/sites/slam-maps": {
-      "get": {
-        "tags": [
-          "site-controller"
-        ],
-        "operationId": "slamMaps",
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiResponseListMapStringObject"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/sites/areas": {
-      "get": {
-        "tags": [
-          "site-controller"
-        ],
-        "operationId": "areas",
-        "parameters": [
-          {
-            "name": "query",
-            "in": "query",
-            "required": true,
-            "schema": {
-              "$ref": "#/components/schemas/ListQuery"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiResponsePageResultMapStringObject"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/v1/scene-assets": {
       "get": {
         "tags": [
@@ -4195,14 +3740,6 @@
           },
           {
             "name": "status",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "siteId",
             "in": "query",
             "required": false,
             "schema": {
@@ -4414,6 +3951,36 @@
               "*/*": {
                 "schema": {
                   "$ref": "#/components/schemas/ApiResponseMapStringObject"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/routes/summary": {
+      "get": {
+        "tags": [
+          "route-controller"
+        ],
+        "operationId": "routeSummaries",
+        "parameters": [
+          {
+            "name": "query",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ListQuery"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponsePageResultMapStringObject"
                 }
               }
             }
@@ -4652,6 +4219,115 @@
         }
       }
     },
+    "/api/v1/robots/{id}/preview": {
+      "get": {
+        "tags": [
+          "robot-preview-controller"
+        ],
+        "operationId": "preview_1",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "string",
+                  "format": "byte"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/robots/{id}/operations/{opId}": {
+      "get": {
+        "tags": [
+          "robot-mapping-controller"
+        ],
+        "operationId": "detail_1",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "opId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseJsonNode"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/robots/{id}/live": {
+      "get": {
+        "tags": [
+          "robot-preview-controller"
+        ],
+        "operationId": "live",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "known",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": ""
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseJsonNode"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/robots/status": {
       "get": {
         "tags": [
@@ -4735,14 +4411,6 @@
         ],
         "operationId": "listLocations",
         "parameters": [
-          {
-            "name": "siteId",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
           {
             "name": "online",
             "in": "query",
@@ -4901,6 +4569,66 @@
               "*/*": {
                 "schema": {
                   "$ref": "#/components/schemas/ApiResponsePageResultMapStringObject"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/records/executions/{id}": {
+      "get": {
+        "tags": [
+          "execution-report-controller"
+        ],
+        "operationId": "report",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseReport"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/records/executions/{id}/export": {
+      "get": {
+        "tags": [
+          "execution-report-controller"
+        ],
+        "operationId": "export",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "string"
                 }
               }
             }
@@ -5168,10 +4896,63 @@
           "200": {
             "description": "OK",
             "content": {
-              "multipart/form-data": {
+              "*/*": {
                 "schema": {
-                  "type": "string",
-                  "format": "binary"
+                  "$ref": "#/components/schemas/StreamingResponseBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/internal/robot-map-assets/{assetId}/{part}": {
+      "get": {
+        "tags": [
+          "robot-map-asset-controller"
+        ],
+        "operationId": "download",
+        "parameters": [
+          {
+            "name": "assetId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "part",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Bridge-Robot-Id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "object"
                 }
               }
             }
@@ -5590,7 +5371,7 @@
         "tags": [
           "agent-case-controller"
         ],
-        "operationId": "detail_1",
+        "operationId": "detail_2",
         "parameters": [
           {
             "name": "caseId",
@@ -5674,36 +5455,6 @@
           }
         }
       }
-    },
-    "/api/v1/sites/areas/{areaId}": {
-      "delete": {
-        "tags": [
-          "site-controller"
-        ],
-        "operationId": "deleteArea",
-        "parameters": [
-          {
-            "name": "areaId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiResponseVoid"
-                }
-              }
-            }
-          }
-        }
-      }
     }
   },
   "components": {
@@ -5719,9 +5470,6 @@
           },
           "notifySystem": {
             "type": "boolean"
-          },
-          "defaultSiteId": {
-            "type": "string"
           },
           "sidebarCollapsed": {
             "type": "boolean"
@@ -5755,13 +5503,13 @@
           "notifySystem": {
             "type": "boolean"
           },
-          "defaultSiteId": {
-            "type": "string"
-          },
           "sidebarCollapsed": {
             "type": "boolean"
           }
         }
+      },
+      "JsonNode": {
+        "type": "object"
       },
       "ApiResponseMapStringObject": {
         "type": "object",
@@ -5780,9 +5528,6 @@
             }
           }
         }
-      },
-      "JsonNode": {
-        "type": "object"
       },
       "ChangePasswordRequest": {
         "required": [
@@ -5845,6 +5590,21 @@
               "REMOTE_IMMEDIATE",
               "LOCAL_CONFIRM"
             ]
+          }
+        }
+      },
+      "ApiResponseJsonNode": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/JsonNode"
           }
         }
       },
@@ -6152,7 +5912,6 @@
                 "robot:manage",
                 "robot:track:view",
                 "route:edit",
-                "site:edit",
                 "task:control",
                 "task:create",
                 "task:dispatch",
@@ -6802,9 +6561,6 @@
           "q": {
             "type": "string"
           },
-          "siteId": {
-            "type": "string"
-          },
           "routeId": {
             "type": "string"
           },
@@ -7295,6 +7051,67 @@
           }
         }
       },
+      "ApiResponseReport": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/Report"
+          }
+        }
+      },
+      "Report": {
+        "type": "object",
+        "properties": {
+          "executionId": {
+            "type": "string"
+          },
+          "revisionId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Row"
+            }
+          }
+        }
+      },
+      "Row": {
+        "type": "object",
+        "properties": {
+          "time": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "checkpoint": {
+            "type": "string"
+          },
+          "result": {
+            "type": "string"
+          },
+          "evidence": {
+            "type": "string"
+          }
+        }
+      },
+      "StreamingResponseBody": {
+        "type": "object"
+      },
       "ApiResponseMeResponse": {
         "type": "object",
         "properties": {
@@ -7335,7 +7152,6 @@
                 "robot:manage",
                 "robot:track:view",
                 "route:edit",
-                "site:edit",
                 "task:control",
                 "task:create",
                 "task:dispatch",
@@ -7835,7 +7651,6 @@
           "robot:manage",
           "robot:track:view",
           "route:edit",
-          "site:edit",
           "task:control",
           "task:create",
           "task:dispatch",
@@ -7870,7 +7685,6 @@
             "robot:manage",
             "robot:track:view",
             "route:edit",
-            "site:edit",
             "task:control",
             "task:create",
             "task:dispatch",

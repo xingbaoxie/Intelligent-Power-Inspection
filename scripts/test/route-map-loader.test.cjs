@@ -29,7 +29,6 @@ function loadRouteMapLoader(options = {}) {
     exports: module.exports,
     require(id) {
       if (id === '../config/api') return { baseUrl: '', timeout: 1000 }
-      if (id === './slam-map') return { loadSlamMapForSiteIfExists: async () => null }
       if (id === './parse-map-yaml') return { parseMapYaml: () => ({}) }
       if (id === './pgm-to-image') return {}
       if (id === './ros-map-snapshot') return snapshot

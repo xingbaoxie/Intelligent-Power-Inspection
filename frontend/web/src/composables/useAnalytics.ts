@@ -2,8 +2,6 @@ import { computed } from 'vue'
 import { useAlarmStore } from '@/stores/alarm'
 import { useRobotStore } from '@/stores/robot'
 import { useRobotHeartbeatStore } from '@/stores/robotHeartbeat'
-import { useRouteStore } from '@/stores/route'
-import { useSiteStore } from '@/stores/site'
 import { useTaskStore } from '@/stores/task'
 import { isRobotOnline } from '@/utils/robotStatus'
 
@@ -37,8 +35,6 @@ export function useAnalytics() {
   const taskStore = useTaskStore()
   const alarmStore = useAlarmStore()
   const robotStore = useRobotStore()
-  const siteStore = useSiteStore()
-  const routeStore = useRouteStore()
 
   const thisWeekStart = daysAgo(6)
   const lastWeekStart = daysAgo(13)
@@ -97,14 +93,13 @@ export function useAnalytics() {
     return Math.round((onlineRobotCount.value / total) * 100)
   })
 
-  const siteInspectionCounts = computed(() =>
-    siteStore.sites.map((site) => {
-      const routeIds = new Set(routeStore.routes.filter((r) => r.siteId === site.id).map((r) => r.id))
-      const fromTasks = taskStore.tasks.filter((t) => routeIds.has(t.routeId) && t.status === 'COMPLETED').length
-      const fromRecords = taskStore.records.filter((r) => r.routeName && routeStore.routes.some((rt) => rt.siteId === site.id && rt.name === r.routeName)).length
-      return { site, count: fromTasks + fromRecords }
-    }),
-  )
+  const robotCompletedTasks = computed(() => {
+    const counts = new Map<string, number>()
+    for (const task of taskStore.tasks) {
+      if (task.status === 'COMPLETED') counts.set(task.robotId, (counts.get(task.robotId) ?? 0) + 1)
+    }
+    return robotStore.robots.map(robot => ({ name: robot.name, count: counts.get(robot.id) ?? 0 }))
+  })
 
   const severityCounts = computed(() => {
     const counts = { CRITICAL: 0, HIGH: 0, MEDIUM: 0, LOW: 0 }
@@ -133,7 +128,7 @@ export function useAnalytics() {
     completionRate,
     completedTasks,
     robotOnlineRate,
-    siteInspectionCounts,
+    robotCompletedTasks,
     severityCounts,
     totalTasks,
   }

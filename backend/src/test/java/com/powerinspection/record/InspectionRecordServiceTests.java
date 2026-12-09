@@ -38,8 +38,6 @@ class InspectionRecordServiceTests {
     when(dataStore.find(DataCategory.RECORD, "record_exec-1")).thenReturn(null);
     when(dataStore.find(DataCategory.ROBOT, "robot-1"))
         .thenReturn(Map.of("id", "robot-1", "name", "巡检机器人"));
-    when(dataStore.find(DataCategory.SITE, "site-1"))
-        .thenReturn(Map.of("id", "site-1", "name", "城东变电站"));
     when(dataStore.count(DataCategory.ALARM, null, null, Map.of("taskId", "task-1")))
         .thenReturn(2L);
     when(dataStore.upsert(eq(DataCategory.RECORD), org.mockito.ArgumentMatchers.any()))

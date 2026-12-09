@@ -184,7 +184,7 @@ public class RouteRevisionService {
     ensureRouteEditable(route);
     String mapId = requestedMapAssetId == null ? text(route.get("mapId")) : requestedMapAssetId;
     if (mapId == null) throw ApiException.badRequest("路线尚未绑定地图资产");
-    mapAssetService.ensureAvailableForSite(mapId, requiredText(route.get("siteId"), "路线缺少站点"));
+    mapAssetService.get(mapId);
     Map<String, Object> mapAsset = mapAssetService.get(mapId);
     JsonNode normalized = executorJson == null ? objectMapper.nullNode() : executorJson.deepCopy();
     if (normalized instanceof ObjectNode document) document.set("map", mergeMapIdentity(document.get("map"), mapIdentity(mapAsset)));

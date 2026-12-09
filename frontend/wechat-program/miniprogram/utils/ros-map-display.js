@@ -96,11 +96,6 @@ function resolveDisplayRoute(selected, tasks, routes) {
   if (activeTask?.routeId) {
     return routes.find((r) => r.id === activeTask.routeId) || null
   }
-  const siteId = selected.siteId
-  if (siteId) {
-    const siteRoutes = routes.filter((r) => r.siteId === siteId)
-    return siteRoutes.find((r) => r.mapId || executorDoc(r)?.map_snapshot) || siteRoutes[0] || null
-  }
   return null
 }
 

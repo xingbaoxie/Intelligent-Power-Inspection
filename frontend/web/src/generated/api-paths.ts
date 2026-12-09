@@ -46,6 +46,7 @@ export const detectionsRunsId = '/api/v1/detections/runs/{id}' as const
 export const health = '/api/v1/health' as const
 export const internalRobotInspectionImages = '/api/v1/internal/robot-inspection-images' as const
 export const internalRobotMapAssets = '/api/v1/internal/robot-map-assets' as const
+export const internalRobotMapAssetsAssetIdPart = '/api/v1/internal/robot-map-assets/{assetId}/{part}' as const
 export const internalRobotSceneAssets = '/api/v1/internal/robot-scene-assets' as const
 export const mapAssets = '/api/v1/map-assets' as const
 export const mapAssetsId = '/api/v1/map-assets/{id}' as const
@@ -57,6 +58,8 @@ export const notificationsReadAll = '/api/v1/notifications/read-all' as const
 export const notificationsId = '/api/v1/notifications/{id}' as const
 export const notificationsIdRead = '/api/v1/notifications/{id}/read' as const
 export const records = '/api/v1/records' as const
+export const recordsExecutionsId = '/api/v1/records/executions/{id}' as const
+export const recordsExecutionsIdExport = '/api/v1/records/executions/{id}/export' as const
 export const recordsExport = '/api/v1/records/export' as const
 export const robotInspectionImages = '/api/v1/robot-inspection-images' as const
 export const robotInspectionImagesImport = '/api/v1/robot-inspection-images/import' as const
@@ -65,7 +68,11 @@ export const robots = '/api/v1/robots' as const
 export const robotsLocations = '/api/v1/robots/locations' as const
 export const robotsStatus = '/api/v1/robots/status' as const
 export const robotsId = '/api/v1/robots/{id}' as const
+export const robotsIdLive = '/api/v1/robots/{id}/live' as const
 export const robotsIdLocalConfirmStartPolicy = '/api/v1/robots/{id}/local-confirm-start-policy' as const
+export const robotsIdOperations = '/api/v1/robots/{id}/operations' as const
+export const robotsIdOperationsOpId = '/api/v1/robots/{id}/operations/{opId}' as const
+export const robotsIdPreview = '/api/v1/robots/{id}/preview' as const
 export const robotsIdTelemetry = '/api/v1/robots/{id}/telemetry' as const
 export const robotsRobotIdLocation = '/api/v1/robots/{robotId}/location' as const
 export const robotsRobotIdStatus = '/api/v1/robots/{robotId}/status' as const
@@ -88,14 +95,6 @@ export const sceneAssetsId = '/api/v1/scene-assets/{id}' as const
 export const sceneAssetsIdMetadata = '/api/v1/scene-assets/{id}/metadata' as const
 export const sceneAssetsIdModel = '/api/v1/scene-assets/{id}/model' as const
 export const sceneAssetsIdPreview = '/api/v1/scene-assets/{id}/preview' as const
-export const sites = '/api/v1/sites' as const
-export const sitesAreas = '/api/v1/sites/areas' as const
-export const sitesAreasAreaId = '/api/v1/sites/areas/{areaId}' as const
-export const sitesSlamMaps = '/api/v1/sites/slam-maps' as const
-export const sitesId = '/api/v1/sites/{id}' as const
-export const sitesIdAreas = '/api/v1/sites/{id}/areas' as const
-export const sitesIdSlamMap = '/api/v1/sites/{id}/slam-map' as const
-export const sitesSiteIdAreasAreaId = '/api/v1/sites/{siteId}/areas/{areaId}' as const
 export const tasks = '/api/v1/tasks' as const
 export const tasksActive = '/api/v1/tasks/active' as const
 export const tasksEventsEventId = '/api/v1/tasks/events/{eventId}' as const
@@ -171,6 +170,7 @@ export const API_PATHS = {
   health: '/api/v1/health',
   internalRobotInspectionImages: '/api/v1/internal/robot-inspection-images',
   internalRobotMapAssets: '/api/v1/internal/robot-map-assets',
+  internalRobotMapAssetsAssetIdPart: '/api/v1/internal/robot-map-assets/{assetId}/{part}',
   internalRobotSceneAssets: '/api/v1/internal/robot-scene-assets',
   mapAssets: '/api/v1/map-assets',
   mapAssetsId: '/api/v1/map-assets/{id}',
@@ -182,6 +182,8 @@ export const API_PATHS = {
   notificationsId: '/api/v1/notifications/{id}',
   notificationsIdRead: '/api/v1/notifications/{id}/read',
   records: '/api/v1/records',
+  recordsExecutionsId: '/api/v1/records/executions/{id}',
+  recordsExecutionsIdExport: '/api/v1/records/executions/{id}/export',
   recordsExport: '/api/v1/records/export',
   robotInspectionImages: '/api/v1/robot-inspection-images',
   robotInspectionImagesImport: '/api/v1/robot-inspection-images/import',
@@ -190,7 +192,11 @@ export const API_PATHS = {
   robotsLocations: '/api/v1/robots/locations',
   robotsStatus: '/api/v1/robots/status',
   robotsId: '/api/v1/robots/{id}',
+  robotsIdLive: '/api/v1/robots/{id}/live',
   robotsIdLocalConfirmStartPolicy: '/api/v1/robots/{id}/local-confirm-start-policy',
+  robotsIdOperations: '/api/v1/robots/{id}/operations',
+  robotsIdOperationsOpId: '/api/v1/robots/{id}/operations/{opId}',
+  robotsIdPreview: '/api/v1/robots/{id}/preview',
   robotsIdTelemetry: '/api/v1/robots/{id}/telemetry',
   robotsRobotIdLocation: '/api/v1/robots/{robotId}/location',
   robotsRobotIdStatus: '/api/v1/robots/{robotId}/status',
@@ -213,14 +219,6 @@ export const API_PATHS = {
   sceneAssetsIdMetadata: '/api/v1/scene-assets/{id}/metadata',
   sceneAssetsIdModel: '/api/v1/scene-assets/{id}/model',
   sceneAssetsIdPreview: '/api/v1/scene-assets/{id}/preview',
-  sites: '/api/v1/sites',
-  sitesAreas: '/api/v1/sites/areas',
-  sitesAreasAreaId: '/api/v1/sites/areas/{areaId}',
-  sitesSlamMaps: '/api/v1/sites/slam-maps',
-  sitesId: '/api/v1/sites/{id}',
-  sitesIdAreas: '/api/v1/sites/{id}/areas',
-  sitesIdSlamMap: '/api/v1/sites/{id}/slam-map',
-  sitesSiteIdAreasAreaId: '/api/v1/sites/{siteId}/areas/{areaId}',
   tasks: '/api/v1/tasks',
   tasksActive: '/api/v1/tasks/active',
   tasksEventsEventId: '/api/v1/tasks/events/{eventId}',

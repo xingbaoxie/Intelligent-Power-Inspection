@@ -9,7 +9,6 @@ Page({
       notifyAlarm: true,
       notifyTask: true,
       notifySystem: true,
-      defaultSiteId: '',
       sidebarCollapsed: false,
     },
     uiPrefs: {
@@ -57,7 +56,6 @@ Page({
           notifyAlarm: !!prefs?.notifyAlarm,
           notifyTask: !!prefs?.notifyTask,
           notifySystem: !!prefs?.notifySystem,
-          defaultSiteId: prefs?.defaultSiteId || '',
           sidebarCollapsed: !!prefs?.sidebarCollapsed,
         },
         uiPrefs: getUiPreferences(),

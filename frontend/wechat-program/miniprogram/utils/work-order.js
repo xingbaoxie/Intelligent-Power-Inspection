@@ -95,15 +95,13 @@ function assignActionLabel(order) {
   return order.status === 'PENDING' && isWorkOrderUnassigned(order) ? '指派' : '改派'
 }
 
-function buildLocationFromAlarm(alarm, site) {
+function buildLocationFromAlarm(alarm) {
   const routeName = alarm.routeName || ''
   const checkpointName = alarm.checkpointName
   return {
-    siteName: site?.name,
     routeName,
     checkpointName,
     areaName: checkpointName ? `${routeName} · ${checkpointName}` : routeName,
-    address: site?.address,
   }
 }
 
@@ -173,62 +171,35 @@ function validateResolveFormForBackend(form) {
   return null
 }
 
-function composeLocationParts(siteName, routeName, checkpointName, address) {
-  return [siteName, routeName, checkpointName, address]
-    .map((v) => String(v || '').trim())
-    .filter(Boolean)
-    .join(' / ')
-}
-
-/** 前端展示：优先用后端 locationDescription，否则按 alarmId/siteId 关联补全 */
+/** 前端展示：优先用后端 locationDescription，否则按 alarmId 关联补全 */
 function resolveLocationDescription(order, context = {}) {
   const stored = formatBusinessMessage(order?.locationDescription || '')
   if (stored) return stored
 
-  const { alarmsById = {}, sitesById = {} } = context
+  const { alarmsById = {} } = context
   const alarm = order?.alarmId ? alarmsById[order.alarmId] : null
   if (alarm) {
-    const siteId = alarm.siteId || order.siteId
-    const site = siteId ? sitesById[siteId] : null
     const routeName = String(alarm.routeName || '').trim()
     const checkpointName = String(alarm.checkpointName || '').trim()
-    if (site?.name) {
-      return composeLocationParts(
-        site.name,
-        routeName || null,
-        checkpointName || (routeName ? '路线行进中' : null),
-        site.address,
-      )
-    }
     if (!routeName) return checkpointName
     return checkpointName ? `${routeName} / ${checkpointName}` : routeName
   }
 
-  const siteId = order?.siteId
-  if (siteId && sitesById[siteId]) {
-    const site = sitesById[siteId]
-    return composeLocationParts(site.name, null, null, site.address)
-  }
   return ''
 }
 
-function buildLocationContext(alarms = [], sites = []) {
+function buildLocationContext(alarms = []) {
   const alarmsById = {}
   alarms.forEach((alarm) => {
     if (alarm?.id) alarmsById[alarm.id] = alarm
   })
-  const sitesById = {}
-  sites.forEach((site) => {
-    if (site?.id) sitesById[site.id] = site
-  })
-  return { alarmsById, sitesById }
+  return { alarmsById }
 }
 
 function parseLocationDescription(desc) {
   const text = String(desc || '').trim()
   if (!text || text === '-') {
     return {
-      locationSite: '-',
       locationArea: '-',
       locationCheckpoint: '-',
       locationAddress: '-',
@@ -237,7 +208,6 @@ function parseLocationDescription(desc) {
   const parts = text.split(/\s*\/\s*/).filter(Boolean)
   if (parts.length >= 4) {
     return {
-      locationSite: parts[0],
       locationArea: parts[1],
       locationCheckpoint: parts[2],
       locationAddress: parts.slice(3).join(' / '),
@@ -245,7 +215,6 @@ function parseLocationDescription(desc) {
   }
   if (parts.length === 3) {
     return {
-      locationSite: parts[0],
       locationArea: parts[1],
       locationCheckpoint: parts[2],
       locationAddress: '-',
@@ -253,7 +222,6 @@ function parseLocationDescription(desc) {
   }
   if (parts.length === 2) {
     return {
-      locationSite: '-',
       locationArea: parts[0],
       locationCheckpoint: parts[1],
       locationAddress: '-',
@@ -261,14 +229,12 @@ function parseLocationDescription(desc) {
   }
   if (parts.length === 1) {
     return {
-      locationSite: parts[0],
       locationArea: '-',
       locationCheckpoint: '-',
       locationAddress: '-',
     }
   }
   return {
-    locationSite: '-',
     locationArea: '-',
     locationCheckpoint: text,
     locationAddress: '-',
@@ -277,9 +243,8 @@ function parseLocationDescription(desc) {
 
 function resolveLocationFields(order) {
   const loc = order.location || {}
-  if (loc.siteName || loc.routeName || loc.checkpointName || loc.areaName || loc.address) {
+  if (loc.routeName || loc.checkpointName || loc.areaName || loc.address) {
     return {
-      locationSite: loc.siteName || '-',
       locationArea: loc.areaName || loc.routeName || '-',
       locationCheckpoint: loc.checkpointName || '路线行进中',
       locationAddress: loc.address || '-',
@@ -290,14 +255,14 @@ function resolveLocationFields(order) {
 }
 
 function countFilledLocationParts(fields) {
-  return [fields.locationSite, fields.locationArea, fields.locationCheckpoint, fields.locationAddress]
+  return [fields.locationArea, fields.locationCheckpoint, fields.locationAddress]
     .filter((v) => v && v !== '-').length
 }
 
 function locationSummaryFrom(order, locFields) {
   const summary = formatBusinessMessage(order.locationDescription || '')
   if (summary) return summary
-  const parts = [locFields.locationSite, locFields.locationArea, locFields.locationCheckpoint, locFields.locationAddress]
+  const parts = [locFields.locationArea, locFields.locationCheckpoint, locFields.locationAddress]
     .filter((v) => v && v !== '-')
   return parts.length ? parts.join(' / ') : '-'
 }

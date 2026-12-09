@@ -3,7 +3,7 @@ import type { MapAsset } from '@/types/mapAsset'
 import { availableMapAssets, buildMapAssetQuery, shortMapHash } from './mapAssetQuery'
 
 const base: MapAsset = {
-  id: 'map-1', siteId: 'site-1', status: 'AVAILABLE', source: 'ROBOT', yamlName: 'map.yaml', pgmName: 'map.pgm',
+  id: 'map-1', status: 'AVAILABLE', source: 'ROBOT', yamlName: 'map.yaml', pgmName: 'map.pgm',
   image: 'map.pgm', resolution: 0.05, origin: [0, 0, 0], negate: 0, width: 2, height: 1,
   yamlSize: 10, pgmSize: 14, yamlSha256: 'a'.repeat(64), pgmSha256: 'b'.repeat(64),
   createdAt: '2026-07-17T00:00:00Z', updatedAt: '2026-07-17T00:00:00Z',
@@ -11,14 +11,14 @@ const base: MapAsset = {
 
 describe('robot map review helpers', () => {
   it('builds the management query without leaking extra fields', () => {
-    expect(buildMapAssetQuery({ source: 'ROBOT', status: 'AVAILABLE', siteId: 'site 1' }))
-      .toBe('?source=ROBOT&status=AVAILABLE&siteId=site+1')
+    expect(buildMapAssetQuery({ source: 'ROBOT', status: 'AVAILABLE' }))
+      .toBe('?source=ROBOT&status=AVAILABLE')
   })
 
-  it('only exposes AVAILABLE assets from the selected site to route planning', () => {
+  it('only exposes AVAILABLE assets from the shared map library to route planning', () => {
     const missing = { ...base, id: 'missing', filesReady: false }
-    const otherSite = { ...base, id: 'other', siteId: 'site-2' }
-    expect(availableMapAssets([missing, otherSite, base], 'site-1').map(asset => asset.id)).toEqual(['map-1'])
+    const otherSite = { ...base, id: 'other' }
+    expect(availableMapAssets([missing, otherSite, base]).map(asset => asset.id)).toEqual(['other', 'map-1'])
   })
 
   it('formats a compact audit hash', () => {

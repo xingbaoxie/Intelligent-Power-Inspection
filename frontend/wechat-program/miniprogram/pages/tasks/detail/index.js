@@ -117,7 +117,6 @@ Page({
     routeName: '-',
     robot: null,
     robotName: '-',
-    siteId: '',
     robotPos: null,
     poseTrack: [],
     showTrack: true,
@@ -220,7 +219,6 @@ Page({
       poseLabel: mapDisplay.poseLabel,
       poseTrack: this.data.showTrack ? poseTrack : [],
       bridgeOnline: bridgeReachable(robotPayload),
-      siteId: robot?.siteId || route?.siteId || '',
     }
   },
 
@@ -299,7 +297,6 @@ Page({
       routeName: route?.name || '-',
       robot,
       robotName: robot?.name || '-',
-      siteId: map?.siteId || '',
       robotPos: map?.robotPos || null,
       poseTrack: map?.poseTrack || [],
       bridgeOnline: map?.bridgeOnline || false,

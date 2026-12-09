@@ -76,8 +76,8 @@
     <el-row :gutter="12" class="statistics-details">
       <el-col :xs="24" :lg="12">
         <el-card class="analytics-card" shadow="never">
-          <template #header>各站点巡检次数</template>
-          <ChartCard :option="siteBarOption" :height="300" />
+          <template #header>各机器人已完成任务数</template>
+          <ChartCard :option="robotTaskBarOption" :height="300" />
         </el-card>
       </el-col>
       <el-col :xs="24" :lg="12">
@@ -114,7 +114,7 @@ const taskStore = useTaskStore()
 const alarmStore = useAlarmStore()
 const robotStore = useRobotStore()
 const heartbeatStore = useRobotHeartbeatStore()
-const { kpis, weeklyAlarmCounts, siteInspectionCounts, completionRate, completedTasks, totalTasks } = useAnalytics()
+const { kpis, weeklyAlarmCounts, robotCompletedTasks, completionRate, completedTasks, totalTasks } = useAnalytics()
 onMounted(() => { void heartbeatStore.refresh() })
 const kpiIcons = ['Tickets', 'Bell', 'DataAnalysis', 'Cpu']
 
@@ -199,18 +199,18 @@ const robotHealthRows = computed(() => robotStore.robots.map((robot, index) => {
   }
 }))
 
-const siteBarOption = computed(() => ({
+const robotTaskBarOption = computed(() => ({
   tooltip: { trigger: 'axis' },
   grid: { left: 50, right: 20, top: 20, bottom: 40 },
   xAxis: {
     type: 'category',
-    data: siteInspectionCounts.value.map((s) => s.site.name.replace('变电站', '')),
+    data: robotCompletedTasks.value.map((s) => s.name),
     axisLabel: { rotate: 15 },
   },
   yAxis: { type: 'value', minInterval: 1 },
   series: [{
     type: 'bar',
-    data: siteInspectionCounts.value.map((s) => s.count),
+    data: robotCompletedTasks.value.map((s) => s.count),
     itemStyle: {
       color: {
         type: 'linear',

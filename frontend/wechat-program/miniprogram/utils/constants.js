@@ -14,7 +14,7 @@ const DETECTION_LABELS = {
   HELMET: '安全帽检测',
   OBSTACLE: '障碍物检测',
   FIRE: '火源/烟雾检测',
-  SWITCH: '开关/刀闸状态',
+  SWITCH: '设备开关状态',
   METER: '表计/指示灯',
   OIL_LEAK: '漏油检测',
   FOREIGN_OBJECT: '异物检测',

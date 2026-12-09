@@ -19,9 +19,9 @@ describe('cloneDetectionItems', () => {
 
     expect(cloned[0]).toMatchObject({
       itemId: 'SWITCH',
-      name: '开关/刀闸状态',
-      displayLabel: '刀闸开关',
-      prompt: '变电设备上的刀闸开关操作手柄、连杆及触头区域',
+      name: '设备开关状态',
+      displayLabel: '设备开关',
+      prompt: '设备开关的操作手柄、连杆和状态标识所在区域',
       alarmMode: 'OFF',
       alarmSeverity: 'MEDIUM',
       alarmMessage: '',
@@ -69,8 +69,8 @@ describe('resolveRobotImageDetectionItems', () => {
         detections: [{
           type: 'SWITCH',
           enabled: true,
-          displayLabel: '刀闸开关',
-          prompt: '检查刀闸操作手柄',
+          displayLabel: '设备开关',
+          prompt: '检查设备开关手柄',
           threshold: 0.75,
         }],
       }],
@@ -79,10 +79,10 @@ describe('resolveRobotImageDetectionItems', () => {
     const resolved = resolveRobotImageDetectionItems(image, route)
 
     expect(resolved[0]).toMatchObject(route.checkpoints[0].detections[0])
-    expect(resolved[0]).toMatchObject({ itemId: 'SWITCH', name: '开关/刀闸状态' })
+    expect(resolved[0]).toMatchObject({ itemId: 'SWITCH', name: '设备开关状态' })
     expect(resolved).not.toBe(route.checkpoints[0].detections)
     resolved[0].prompt = '本次临时修改'
-    expect(route.checkpoints[0].detections[0].prompt).toBe('检查刀闸操作手柄')
+    expect(route.checkpoints[0].detections[0].prompt).toBe('检查设备开关手柄')
   })
 
   it('falls back to the five default checkpoint detections when no configuration exists', () => {

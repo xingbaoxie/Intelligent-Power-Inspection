@@ -55,7 +55,7 @@ class ManualDetectionControllerTests {
     given(locateAnythingGateway.detectCheckpoint(any())).willReturn(new LocateAnythingResult(List.of(new LocateAnythingFinding(
       "person_custom",
       "SWITCH",
-      "红色刀闸开关",
+      "红色设备开关",
       0.88,
       List.of(12, 20, 120, 160),
       "abnormal",

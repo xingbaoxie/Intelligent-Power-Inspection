@@ -230,7 +230,7 @@ class DetectionTemplateControllerTests {
           }
           """))
       .andExpect(status().isBadRequest())
-      .andExpect(jsonPath("$.message").value("已启用检测项 开关/刀闸状态 必须填写提示词"));
+      .andExpect(jsonPath("$.message").value("已启用检测项 设备开关状态 必须填写提示词"));
   }
 
   @Test
@@ -262,18 +262,18 @@ class DetectionTemplateControllerTests {
         .contentType(MediaType.APPLICATION_JSON)
         .content("""
           {
-            "name":"主变检查点模板",
+            "name":"核心设备检查点模板",
             "scope":"CHECKPOINT",
             "description":"初始模板",
             "items":[
-              {"type":"SWITCH","enabled":true,"displayLabel":"红色刀闸开关","prompt":"定位处于开启状态的红色刀闸开关"},
+              {"type":"SWITCH","enabled":true,"displayLabel":"红色设备开关","prompt":"定位处于开启状态的红色设备开关"},
               {"type":"METER","enabled":false,"prompt":""}
             ]
           }
           """))
       .andExpect(status().isOk())
-      .andExpect(jsonPath("$.data.items[0].displayLabel").value("红色刀闸开关"))
-      .andExpect(jsonPath("$.data.items[0].prompt").value("定位处于开启状态的红色刀闸开关"))
+      .andExpect(jsonPath("$.data.items[0].displayLabel").value("红色设备开关"))
+      .andExpect(jsonPath("$.data.items[0].prompt").value("定位处于开启状态的红色设备开关"))
       .andExpect(jsonPath("$.data.items[1].enabled").value(false))
       .andReturn()
       .getResponse()
@@ -285,7 +285,7 @@ class DetectionTemplateControllerTests {
         .contentType(MediaType.APPLICATION_JSON)
         .content("""
           {
-            "name":"主变检查点模板（已调整）",
+            "name":"核心设备检查点模板（已调整）",
             "items":[
               {"type":"SWITCH","enabled":false,"prompt":""},
               {"type":"METER","enabled":true,"prompt":"压力表表盘区域"}
@@ -293,7 +293,7 @@ class DetectionTemplateControllerTests {
           }
           """))
       .andExpect(status().isOk())
-      .andExpect(jsonPath("$.data.name").value("主变检查点模板（已调整）"))
+      .andExpect(jsonPath("$.data.name").value("核心设备检查点模板（已调整）"))
       .andExpect(jsonPath("$.data.items[0].enabled").value(false))
       .andExpect(jsonPath("$.data.items[1].prompt").value("压力表表盘区域"));
   }

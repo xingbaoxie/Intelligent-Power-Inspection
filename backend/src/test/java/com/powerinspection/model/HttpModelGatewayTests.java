@@ -45,8 +45,8 @@ class HttpModelGatewayTests {
           {
             "itemId": "switch_main",
             "type": "SWITCH",
-            "prompt": "红色刀闸开关",
-            "label": "红色刀闸开关",
+            "prompt": "红色设备开关",
+            "label": "红色设备开关",
             "score": null,
             "outputType": "box",
             "normalizedBox": [120, 80, 360, 260],
@@ -68,14 +68,14 @@ class HttpModelGatewayTests {
       "http://example.test/input.jpg",
       400,
       200,
-      List.of(Map.of("itemId", "switch_main", "type", "SWITCH", "displayLabel", "红色刀闸开关", "prompt", "定位红色刀闸开关", "enabled", true))
+      List.of(Map.of("itemId", "switch_main", "type", "SWITCH", "displayLabel", "红色设备开关", "prompt", "定位红色设备开关", "enabled", true))
     ));
 
     assertThat(result.findings()).hasSize(1);
     assertThat(result.findings().get(0).itemId()).isEqualTo("switch_main");
     assertThat(result.findings().get(0).type()).isEqualTo("SWITCH");
     assertThat(result.findings().get(0).bbox()).containsExactly(48, 32, 144, 104);
-    assertThat(result.findings().get(0).label()).isEqualTo("红色刀闸开关");
+    assertThat(result.findings().get(0).label()).isEqualTo("红色设备开关");
     assertThat(result.findings().get(0).imageUrl()).isEqualTo("http://example.test/combined.jpg");
     assertThat(result.resultImageUrl()).isEqualTo("http://example.test/combined.jpg");
     assertThat(result.findings().get(0).rawResult()).containsEntry("rawAnswer", "<box><120><80><360><260></box>");
@@ -84,7 +84,7 @@ class HttpModelGatewayTests {
     assertThat(requestBody.get()).contains("\"imageWidth\":400");
     assertThat(requestBody.get()).contains("\"imageHeight\":200");
     assertThat(requestBody.get()).contains("\"itemId\":\"switch_main\"");
-    assertThat(requestBody.get()).contains("\"displayLabel\":\"红色刀闸开关\"");
+    assertThat(requestBody.get()).contains("\"displayLabel\":\"红色设备开关\"");
   }
 
   private ModelProperties properties(String locateBaseUrl) {

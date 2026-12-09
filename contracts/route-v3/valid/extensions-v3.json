@@ -1,7 +1,7 @@
 {
   "version": 3,
   "frame_id": "map",
-  "site": { "code": "substation-a" },
+  "site": { "code": "inspection-area-a" },
   "map": { "yaml": "floor.yaml", "image": "floor.pgm", "resolution": 0.05, "origin": [0, 0, 0], "width": 100, "height": 100, "image_sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef", "vendor_extension": "preserve" },
   "active_route_id": "route_001",
   "start_pose": { "name": "start", "frame_id": "map", "pose": { "x": 1, "y": 1, "yaw": 0 }, "location": { "type": "map_pose", "frame_id": "map", "x": 1, "y": 1, "yaw": 0 }, "custom": { "readonly": true } },

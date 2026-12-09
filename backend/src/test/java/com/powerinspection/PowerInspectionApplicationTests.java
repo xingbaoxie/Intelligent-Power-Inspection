@@ -573,7 +573,7 @@ class PowerInspectionApplicationTests {
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.data.alarmId").value("alarm_flow_003"))
         .andExpect(jsonPath("$.data.status").value("PENDING"))
-        .andExpect(jsonPath("$.data.locationDescription").value("电容器组巡检"));
+        .andExpect(jsonPath("$.data.locationDescription").value("辅助设备组巡检"));
 
     mockMvc
         .perform(
@@ -660,7 +660,7 @@ class PowerInspectionApplicationTests {
                         "review",
                         Map.of(
                             "conclusion", "PARTIALLY_RESOLVED",
-                            "onsiteFinding", "现场检查主变底部和密封件，未见新增渗油痕迹。",
+                            "onsiteFinding", "现场检查核心设备底部和密封件，未见新增渗油痕迹。",
                             "handlingMeasures", "已完成油迹清洁和油位复测，读数保持正常。"))))
         .andExpect(status().isBadRequest());
 
@@ -676,7 +676,7 @@ class PowerInspectionApplicationTests {
                         "review",
                         Map.of(
                             "conclusion", "RESOLVED",
-                            "onsiteFinding", "现场检查主变底部和密封件，未见新增渗油痕迹。",
+                            "onsiteFinding", "现场检查核心设备底部和密封件，未见新增渗油痕迹。",
                             "handlingMeasures", "已完成油迹清洁和油位复测，读数保持正常。"),
                         "resolutionForm",
                         Map.of(
@@ -764,7 +764,7 @@ class PowerInspectionApplicationTests {
             "taskId",
             "task_flow_api",
             "routeName",
-            "电容器组巡检",
+            "辅助设备组巡检",
             "type",
             "FIRE",
             "severity",

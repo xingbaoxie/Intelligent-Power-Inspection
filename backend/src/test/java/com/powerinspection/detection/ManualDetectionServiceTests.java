@@ -77,10 +77,10 @@ class ManualDetectionServiceTests {
       return new LocateAnythingResult(List.of(new LocateAnythingFinding(
         "switch-state",
         "SWITCH",
-        "红色刀闸开关",
+        "红色设备开关",
         0.88,
         List.of(12, 20, 120, 160),
-        "红色刀闸开关",
+        "红色设备开关",
         "http://127.0.0.1:9001/files/annotated/result.jpg",
         Map.of("rawAnswer", "<box><100><100><500><500></box>")
       )), List.of("测试警告"), "http://127.0.0.1:9001/files/annotated/result.jpg");
@@ -112,7 +112,7 @@ class ManualDetectionServiceTests {
       "http://localhost:8080/model-files/locate-anything/results/",
       640,
       480,
-      List.of(Map.of("itemId", "switch-state", "type", "SWITCH", "displayLabel", "红色刀闸开关", "enabled", true))
+      List.of(Map.of("itemId", "switch-state", "type", "SWITCH", "displayLabel", "红色设备开关", "enabled", true))
     );
 
     ManualDetectionController.ManualDetectionResponse result = awaitResult();
@@ -121,7 +121,7 @@ class ManualDetectionServiceTests {
     assertThat(result.inputImageUrl()).isEqualTo("http://localhost:8080/model-files/locate-anything/uploads/input.jpg");
     assertThat(result.resultImageUrl()).isEqualTo("http://localhost:8080/model-files/locate-anything/results/manual_rehost_test_annotated.jpg");
     assertThat(result.findings().get(0).imageUrl()).isEqualTo(result.resultImageUrl());
-    assertThat(result.findings().get(0).label()).isEqualTo("红色刀闸开关");
+    assertThat(result.findings().get(0).label()).isEqualTo("红色设备开关");
     assertThat(result.warnings()).containsExactly("测试警告");
     assertThat(imageDownloads.get()).isEqualTo(1);
     assertThat(Files.readAllBytes(resultFile)).isEqualTo(ANNOTATED_IMAGE);

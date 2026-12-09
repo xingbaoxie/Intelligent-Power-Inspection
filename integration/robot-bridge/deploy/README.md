@@ -152,9 +152,9 @@ curl -i https://example.com/robot-api/v1/heartbeat \
 ## 7. TLS
 
 - 公网必须 HTTPS，证书域名与 `YLHB_CLOUD_BASE_URL` 一致。
-- 公有 CA 使用系统 trust store；私有 CA 将 CA 文件安全分发到 Jetson，并配置 `YLHB_CLOUD_CA_FILE`。
+- 公有 CA 使用系统 trust store；私有 CA 将 CA 文件安全分发到 车端，并配置 `YLHB_CLOUD_CA_FILE`。
 - 禁止 `curl -k`、`verify=false`、`StrictHostKeyChecking=no` 或任何长期关闭校验的配置。
-- 证书更新后先 `nginx -t`，再 reload；Jetson 观察 Cloud status 从 BACKOFF 恢复 CONNECTED。
+- 证书更新后先 `nginx -t`，再 reload；车端 观察 Cloud status 从 BACKOFF 恢复 CONNECTED。
 
 ## 8. 数据备份与恢复
 
@@ -225,10 +225,10 @@ sudo systemctl status robot-bridge --no-pager
 | Nginx 502 | Bridge 状态、回环 health、proxy_pass | 先修 Bridge，再 reload Nginx |
 | 401 | 区分设备 token 与 admin token；robotId 映射 | 按轮换流程修正，禁止把 token 发到前端 |
 | `PLATFORM_UNREACHABLE` | PLATFORM_BASE_URL、服务凭据、Spring TLS/HTTP | 修复服务端链路，退避重试 sync |
-| Robot offline | robots.last_seen、Jetson cloud status、TLS/DNS | 修复出站连接，不开放 Jetson 入站 |
+| Robot offline | robots.last_seen、车端 cloud status、TLS/DNS | 修复出站连接，不开放 车端 入站 |
 | SQLite 权限 | owner、目录 execute 权限、WAL 文件 | `robotbridge:robotbridge`，数据目录 0750 |
-| 证书失败 | 域名、有效期、链、Jetson CA 文件 | 更新证书/CA，禁止关闭校验 |
-| sequence 堵塞 | robots cursor、events 缺口、Jetson pendingEventCount | 找缺失序号，不手工跳 cursor |
+| 证书失败 | 域名、有效期、链、车端 CA 文件 | 更新证书/CA，禁止关闭校验 |
+| sequence 堵塞 | robots cursor、events 缺口、车端 pendingEventCount | 找缺失序号，不手工跳 cursor |
 | deployment 下载失败 | manifest 归属、四个文件、hash、YAML image | 重新 sync 新 deploymentId，不覆盖冲突内容 |
 
 ## 12. 安全基线

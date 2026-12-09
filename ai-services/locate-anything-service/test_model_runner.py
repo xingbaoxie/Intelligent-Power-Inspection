@@ -22,7 +22,7 @@ class CombinedAnnotationTests(unittest.TestCase):
             findings = [
                 {
                     "type": "SWITCH",
-                    "label": "红色刀闸开关",
+                    "label": "红色设备开关",
                     "outputType": "box",
                     "normalizedBox": [100, 100, 300, 300],
                     "point": None,
@@ -62,7 +62,7 @@ class CombinedAnnotationTests(unittest.TestCase):
             imageWidth=400,
             imageHeight=300,
             detections=[
-                DetectionPrompt(itemId="switch_main", type="SWITCH", displayLabel="刀闸开关", prompt="定位红色刀闸开关"),
+                DetectionPrompt(itemId="switch_main", type="SWITCH", displayLabel="设备开关", prompt="定位红色设备开关"),
                 DetectionPrompt(itemId="meter_main", type="METER", displayLabel="压力表", prompt="定位压力表"),
             ],
         )
@@ -76,7 +76,7 @@ class CombinedAnnotationTests(unittest.TestCase):
 
         self.assertEqual(result_image_url, combined_url)
         self.assertEqual([finding.itemId for finding in findings], ["switch_main", "meter_main"])
-        self.assertEqual([finding.label for finding in findings], ["刀闸开关", "压力表"])
+        self.assertEqual([finding.label for finding in findings], ["设备开关", "压力表"])
         self.assertEqual([finding.imageUrl for finding in findings], [combined_url, combined_url])
         save_image.assert_called_once()
 

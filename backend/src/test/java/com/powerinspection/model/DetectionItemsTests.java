@@ -18,15 +18,15 @@ class DetectionItemsTests {
     assertThat(enabled).extracting(item -> item.get("type"))
       .containsExactly("SWITCH", "FIRE");
     assertThat(enabled).extracting(item -> item.get("displayLabel"))
-      .containsExactly("刀闸开关", "明火烟雾");
+      .containsExactly("设备开关", "明火烟雾");
   }
 
   @Test
   void explicitDisplayLabelIsPreserved() {
     List<Map<String, Object>> enabled = DetectionItems.enabled(List.of(
-      Map.of("type", "SWITCH", "enabled", true, "displayLabel", "红色刀闸开关")
+      Map.of("type", "SWITCH", "enabled", true, "displayLabel", "红色设备开关")
     ));
 
-    assertThat(enabled.get(0)).containsEntry("displayLabel", "红色刀闸开关");
+    assertThat(enabled.get(0)).containsEntry("displayLabel", "红色设备开关");
   }
 }

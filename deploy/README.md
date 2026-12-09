@@ -1,6 +1,6 @@
 # 平台服务器部署
 
-生产入口固定为：Web/API/STOMP 使用 `https://waang.top:443`，机器人设备 API 使用 `https://waang.top:8000/robot-api/`。Bridge 管理面 `127.0.0.1:8001/bridge/v1` 不向浏览器公开。
+下文用 `inspection.example.com` 表示部署域名。部署时替换示例域名和证书路径。Web、API 和 STOMP 使用 HTTPS 443，设备 API 使用 HTTPS 8000 的 `/robot-api/` 路径。Bridge 管理面 `127.0.0.1:8001/bridge/v1` 仅供服务器内部使用。
 
 ## 升级与数据库备份
 
@@ -11,7 +11,7 @@ V39 新增图片圈次与点序，V40 迁移账号角色并初始化权限目录
 备份配置文件并记录 release：
 
 ```bash
-sudo cp -a /www/server/panel/vhost/nginx/waang.top.conf /www/server/panel/vhost/nginx/waang.top.conf.bak
+sudo cp -a /www/server/panel/vhost/nginx/inspection.example.com.conf /www/server/panel/vhost/nginx/inspection.example.com.conf.bak
 sudo cp -a /etc/systemd/system/power-inspection-backend.service /etc/systemd/system/power-inspection-backend.service.bak
 sudo cp -a /etc/power-inspection/backend.env /etc/power-inspection/backend.env.bak
 readlink -f /opt/power-inspection/current
@@ -21,7 +21,7 @@ readlink -f /opt/power-inspection/current
 
 ```bash
 sudo install -m 0644 deploy/systemd/power-inspection-backend.service /etc/systemd/system/
-sudo install -m 0644 deploy/nginx/waang.top.conf.example /www/server/panel/vhost/nginx/waang.top.conf
+sudo install -m 0644 deploy/nginx/inspection.conf.example /www/server/panel/vhost/nginx/inspection.example.com.conf
 sudo systemctl daemon-reload
 sudo systemctl enable --now power-inspection-backend
 sudo /www/server/nginx/sbin/nginx -t && sudo systemctl reload nginx
@@ -31,7 +31,7 @@ sudo /www/server/nginx/sbin/nginx -t && sudo systemctl reload nginx
 
 ```bash
 curl -fsS http://127.0.0.1:8080/api/v1/health
-curl -fsS https://waang.top/api/v1/health
+curl -fsS https://inspection.example.com/api/v1/health
 sudo systemctl status power-inspection-backend robot-bridge --no-pager
 sudo journalctl -u power-inspection-backend -n 200 --no-pager
 ss -lntp | grep -E ':8080|:8001'

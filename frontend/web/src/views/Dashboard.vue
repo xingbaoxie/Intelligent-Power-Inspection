@@ -296,9 +296,9 @@ const orderedRobots = computed(() => [...robotStore.robots].sort((a, b) => robot
 const schedule = computed(() => {
   const tasks = taskStore.tasks.filter((task) => ['CREATED', 'DISPATCHED', 'STARTING', 'WAITING_LOCAL_CONFIRM', 'RUNNING', 'PAUSED'].includes(task.status)).slice(0, 4)
   if (!tasks.length) return [
-    { time: '08:00', name: '主变区域例行巡检', robot: '机器人 A-01', state: 'DONE', progress: 100 },
-    { time: '10:30', name: 'GIS 专项巡检', robot: '机器人 B-02', state: 'RUNNING', progress: 42 },
-    { time: '14:00', name: '电容器组巡检', robot: '机器人 C-03', state: 'PENDING', progress: 0 },
+    { time: '08:00', name: '核心设备区域例行巡检', robot: '机器人 A-01', state: 'DONE', progress: 100 },
+    { time: '10:30', name: '控制设备专项巡检', robot: '机器人 B-02', state: 'RUNNING', progress: 42 },
+    { time: '14:00', name: '辅助设备组巡检', robot: '机器人 C-03', state: 'PENDING', progress: 0 },
     { time: '16:00', name: '夜间预检任务待命', robot: '待分配', state: 'PENDING', progress: 0 },
   ] as Array<{ time: string; name: string; robot: string; state: 'DONE' | 'RUNNING' | 'PENDING' | 'ERROR' | 'PAUSED'; progress: number }>
   return tasks.map((task) => ({ time: formatClock(task.startedAt ?? task.createdAt), name: task.name, robot: robotName(task.robotId), state: scheduleState(task), progress: task.progress }))

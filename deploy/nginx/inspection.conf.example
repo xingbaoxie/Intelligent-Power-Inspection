@@ -13,12 +13,12 @@ upstream robot_bridge {
 
 server {
     listen 443 ssl http2;
-    server_name waang.top;
+    server_name inspection.example.com;
     root /opt/power-inspection/current/frontend/dist;
     index index.html;
 
-    ssl_certificate /etc/letsencrypt/live/waang.top/fullchain.pem;
-    ssl_certificate_key /etc/letsencrypt/live/waang.top/privkey.pem;
+    ssl_certificate /etc/letsencrypt/live/inspection.example.com/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/inspection.example.com/privkey.pem;
 
     location /api/ {
         proxy_pass http://power_inspection_backend;
@@ -53,10 +53,10 @@ server {
 
 server {
     listen 8000 ssl;
-    server_name waang.top;
+    server_name inspection.example.com;
 
-    ssl_certificate /etc/letsencrypt/live/waang.top/fullchain.pem;
-    ssl_certificate_key /etc/letsencrypt/live/waang.top/privkey.pem;
+    ssl_certificate /etc/letsencrypt/live/inspection.example.com/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/inspection.example.com/privkey.pem;
 
     location /robot-api/ {
         proxy_pass http://robot_bridge/robot-api/;

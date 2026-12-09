@@ -32,7 +32,7 @@ class InspectionRecordServiceTests {
   @Test
   void completedTaskCreatesSummaryRecord() {
     Map<String, Object> task = Map.of(
-        "id", "task-1", "name", "主变巡检", "robotId", "robot-1");
+        "id", "task-1", "name", "核心设备巡检", "robotId", "robot-1");
     Map<String, Object> route = Map.of(
         "id", "route-1", "name", "巡检路线", "siteId", "site-1");
     when(dataStore.find(DataCategory.RECORD, "record_exec-1")).thenReturn(null);

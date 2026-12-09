@@ -1,4 +1,4 @@
-# 真实后端：MySQL + 阿里云号码认证真发短信（不要用 SPRING_PROFILES_ACTIVE=test / test-run）
+# 使用 MySQL 和号码认证服务发送短信（不要用 SPRING_PROFILES_ACTIVE=test / test-run）
 $ErrorActionPreference = "Stop"
 
 $javaHome = "C:\Program Files\Eclipse Adoptium\jdk-17.0.19.10-hotspot"
@@ -10,7 +10,7 @@ $appYml = Join-Path $PSScriptRoot "src\main\resources\application.yml"
 if (-not (Test-Path $appYml)) {
   Write-Host "未找到 application.yml，请先复制并编辑：" -ForegroundColor Yellow
   Write-Host "  copy src\main\resources\application.example.yml src\main\resources\application.yml"
-  Write-Host "参考 application.local.example.yml 填写 MySQL 与阿里云 PNVS 参数。"
+  Write-Host "参考 application.local.example.yml 填写 MySQL 与PNVS 参数。"
   exit 1
 }
 

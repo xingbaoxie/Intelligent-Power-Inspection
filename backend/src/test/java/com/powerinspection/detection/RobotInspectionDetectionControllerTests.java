@@ -69,17 +69,17 @@ class RobotInspectionDetectionControllerTests {
     dataStore.upsert(DataCategory.ROBOT, mutable(Map.of(
       "id", "robot_demo_005", "name", "巡检机器人 E5", "siteId", "site_003", "status", "ONLINE")));
     dataStore.upsert(DataCategory.ROUTE, mutable(Map.of(
-      "id", "route_demo_002", "siteId", "site_002", "name", "城西开关室日常巡检",
-      "checkpoints", List.of(Map.of("id", "cp_demo_101", "routeId", "route_demo_002", "name", "10kV 开关柜 A 段", "seq", 1)))));
+      "id", "route_demo_002", "siteId", "site_002", "name", "城西控制室日常巡检",
+      "checkpoints", List.of(Map.of("id", "cp_demo_101", "routeId", "route_demo_002", "name", "控制柜 A 区", "seq", 1)))));
     dataStore.upsert(DataCategory.ROUTE, mutable(Map.of(
-      "id", "route_demo_003", "siteId", "site_003", "name", "城南 500kV 户外设备巡检",
-      "checkpoints", List.of(Map.of("id", "cp_demo_201", "routeId", "route_demo_003", "name", "1# 主变 A 相", "seq", 1)))));
+      "id", "route_demo_003", "siteId", "site_003", "name", "城南户外设备巡检",
+      "checkpoints", List.of(Map.of("id", "cp_demo_201", "routeId", "route_demo_003", "name", "1# 核心设备测温点 A", "seq", 1)))));
     dataStore.upsert(DataCategory.TASK, mutable(Map.of(
-      "id", "task_demo_active", "name", "开关室异常复核巡检", "routeId", "route_demo_002",
+      "id", "task_demo_active", "name", "控制室异常复核巡检", "routeId", "route_demo_002",
       "robotId", "robot_demo_004", "status", "CREATED", "progress", 10, "currentCheckpointSeq", 0,
       "createdAt", "2026-07-18T00:00:00Z")));
     dataStore.upsert(DataCategory.TASK, mutable(Map.of(
-      "id", "task_demo_paused", "name", "500kV 主变红外测温巡检", "routeId", "route_demo_003",
+      "id", "task_demo_paused", "name", "核心设备红外测温巡检", "routeId", "route_demo_003",
       "robotId", "robot_demo_005", "status", "CREATED", "progress", 20, "currentCheckpointSeq", 1,
       "createdAt", "2026-07-18T00:00:00Z")));
   }
@@ -111,8 +111,8 @@ class RobotInspectionDetectionControllerTests {
       .andExpect(status().isOk())
       .andExpect(jsonPath("$.data.total").value(1))
       .andExpect(jsonPath("$.data.items[0].id").value(imageId))
-      .andExpect(jsonPath("$.data.items[0].taskName").value("500kV 主变红外测温巡检"))
-      .andExpect(jsonPath("$.data.items[0].checkpointName").value("1# 主变 A 相"));
+      .andExpect(jsonPath("$.data.items[0].taskName").value("核心设备红外测温巡检"))
+      .andExpect(jsonPath("$.data.items[0].checkpointName").value("1# 核心设备测温点 A"));
   }
 
   @Test
@@ -254,7 +254,7 @@ class RobotInspectionDetectionControllerTests {
     revision.setRouteId("route_demo_002");
     revision.setRevisionNo(System.nanoTime());
     revision.setExecutorJson("""
-      {"schema_version":"3.0","active_route_id":"route_demo_002","targets":[{"id":"cp_demo_101","name":"10kV 开关柜 A 段","pose":{"x":1,"y":2,"yaw":0}}],"routes":[{"id":"route_demo_002","name":"城西开关室日常巡检","target_ids":["cp_demo_101"]}],"schedules":[]}
+      {"schema_version":"3.0","active_route_id":"route_demo_002","targets":[{"id":"cp_demo_101","name":"控制柜 A 区","pose":{"x":1,"y":2,"yaw":0}}],"routes":[{"id":"route_demo_002","name":"城西控制室日常巡检","target_ids":["cp_demo_101"]}],"schedules":[]}
       """);
     revision.setContentSha256("a".repeat(64));
     revision.setMapAssetId("map-test");

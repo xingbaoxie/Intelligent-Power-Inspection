@@ -58,7 +58,7 @@ class RobotLocationControllerTests {
     BridgeGnssFix fix = new BridgeGnssFix(
         true, false, "gps_link", 31.2304, 121.4737, 12.5, 4, "RTK_FIXED", 18, 0.8, 0.2, "BS-01", 0.5, now);
     BridgePatrolSnapshot patrol = new BridgePatrolSnapshot(
-        "route-1", "checkpoint-2", "2号配电柜", 1, 6, "target", 2, 5, false, null, "");
+        "route-1", "checkpoint-2", "2号控制柜", 1, 6, "target", 2, 5, false, null, "");
     BridgeRobotSnapshot snapshot = new BridgeRobotSnapshot(
         ROBOT_ID, now, "1.0", "boot-gps", "running", "execution-1", "test-build", 1,
         Map.of(), patrol, fix);

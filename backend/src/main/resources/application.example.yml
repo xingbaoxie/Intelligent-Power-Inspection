@@ -96,7 +96,7 @@ app:
     start-command-timeout-seconds: ${TASK_EXECUTION_START_COMMAND_TIMEOUT_SECONDS:120}
     route-start-timeout-seconds: ${TASK_EXECUTION_ROUTE_START_TIMEOUT_SECONDS:300}
     local-confirm-timeout-seconds: ${TASK_EXECUTION_LOCAL_CONFIRM_TIMEOUT_SECONDS:1800}
-  # 注册短信：mock=本地；pnvs=阿里云号码认证短信认证（个人免资质，用控制台赠送签名/模板）；off=关闭
+  # 注册短信：mock=本地；pnvs=号码认证服务发送短信；off=关闭
   sms:
     mode: ${APP_SMS_MODE:mock}
     # 勿在仓库中填写真实 AccessKey；本地用环境变量或 gitignore 的 application.yml

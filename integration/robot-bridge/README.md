@@ -1,6 +1,6 @@
 # Isolated Robot Bridge
 
-独立 FastAPI Robot Bridge：Jetson 主动通过 HTTPS heartbeat 领取命令、ACK、补传事件和下载 deployment；Bridge 不反向连接 Jetson。
+独立 FastAPI Robot Bridge：车端 主动通过 HTTPS heartbeat 领取命令、ACK、补传事件和下载 deployment；Bridge 不反向连接 车端。
 
 Heartbeat 可携带顶层 `executionId`、`patrol` 和 `gnssFix`。Bridge 会柔性校验 GPS：异常 GPS 只会被丢弃并记录告警，不会拒绝 heartbeat 或阻断命令拉取；最新标准化快照可由本机管理接口 `GET /bridge/v1/robots/{robotId}` 读取。
 

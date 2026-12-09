@@ -15,7 +15,7 @@ spring:
 
 app:
   sms:
-    # pnvs = 阿里云号码认证真发短信；mock = 仅返回 debugCode，不发短信
+    # pnvs = 通过号码认证服务发送短信；mock = 仅返回 debugCode，不发短信
     mode: pnvs
     access-key-id: YOUR_ALIYUN_ACCESS_KEY_ID
     access-key-secret: YOUR_ALIYUN_ACCESS_KEY_SECRET

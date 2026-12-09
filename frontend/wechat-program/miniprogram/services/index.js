@@ -260,7 +260,7 @@ async function getActivities() {
 function defaultDetectionItems(types) {
   return types.map((type) => ({
     type, enabled: true, threshold: 0.75,
-    prompt: type === 'SWITCH' ? '红色刀闸开关' : type === 'OIL_LEAK' ? '设备底部渗油区域' : undefined,
+    prompt: type === 'SWITCH' ? '红色设备开关' : type === 'OIL_LEAK' ? '设备底部渗油区域' : undefined,
   }))
 }
 

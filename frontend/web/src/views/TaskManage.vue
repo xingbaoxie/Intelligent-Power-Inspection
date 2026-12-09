@@ -198,7 +198,7 @@
     <el-dialog v-model="dialogVisible" title="创建巡检任务" width="460px">
       <el-form :model="form" label-width="90px">
         <el-form-item label="任务名称" required>
-          <el-input v-model="form.name" placeholder="例如：主变区例行巡检" />
+          <el-input v-model="form.name" placeholder="例如：核心设备区例行巡检" />
         </el-form-item>
         <el-form-item label="巡检路线" required>
           <el-select v-model="form.routeId" style="width: 100%" placeholder="选择路线" @change="loadReadyRevision">

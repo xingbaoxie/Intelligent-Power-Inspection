@@ -4,7 +4,7 @@
 
 ```text
 Spring Boot -> http://127.0.0.1:8001/bridge/v1
-Jetson      -> https://example.com/robot-api/v1
+车端      -> https://example.com/robot-api/v1
 Browser     -> https://example.com/api/v1
 ```
 

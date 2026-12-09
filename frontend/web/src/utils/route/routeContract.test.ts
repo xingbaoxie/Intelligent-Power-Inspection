@@ -28,7 +28,7 @@ describe('路线 v3 合同', () => {
     const merged = mergeManagedRouteFields(source, draft, source.map)
 
     expect(JSON.stringify(source)).toBe(before)
-    expect(merged.site).toEqual({ code: 'substation-a' })
+    expect(merged.site).toEqual({ code: 'inspection-area-a' })
     expect(merged.map.vendor_extension).toBe('preserve')
     expect(merged.targets[0].aliases).toEqual(['A'])
     expect(merged.targets[0].pose.x).toBe(8)

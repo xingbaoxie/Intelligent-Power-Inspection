@@ -4,7 +4,7 @@
 
 ## 本地启动
 
-需要 JDK 17、Maven、Node.js 和 npm。先启动后端，再启动 Web。
+需要 JDK 17、Maven 3.9+、Node.js 和 npm。先启动后端，再启动 Web。
 
 ```bash
 # 终端一：内存 H2、模拟机器人和模拟检测
@@ -27,7 +27,7 @@ npm run dev
 - **文件型 H2** 适合保留本地数据。设置 `SPRING_DATASOURCE_URL=jdbc:h2:file:./data/inspection;MODE=MySQL;DATABASE_TO_LOWER=TRUE`，驱动 `org.h2.Driver`，用户名 `sa`，开发库密码可为空。
 - **MySQL** 使用预先创建的数据库，复制 [application.example.yml](backend/src/main/resources/application.example.yml) 为本地 `application.yml`，设置 `DB_URL`、`DB_USERNAME`、`DB_PASSWORD` 和 `JWT_SECRET`，运行 `mvn spring-boot:run`。
 - 正式空库通过 `APP_BOOTSTRAP_ADMIN_USERNAME` 和 `APP_BOOTSTRAP_ADMIN_PASSWORD` 初始化首个管理员。其他账号由管理员创建。演示账号只在测试 profile 或显式启用 `APP_DEMO_ACCOUNTS_ENABLED=true` 时创建。
-- H2 和 MySQL 共用 [Flyway 迁移](backend/src/main/resources/db/migration/)。V39 增加图片圈次和点序，V40 增加角色、菜单、权限和审计，并按原角色迁移账号。升级步骤见 [服务器部署](deploy/README.md)。
+- H2 和 MySQL 共用 [Flyway 迁移](backend/src/main/resources/db/migration/)。V39 增加图片圈次和点序，V40 增加角色、菜单、权限和审计，并按原角色迁移账号。升级步骤见下方「服务器部署与回滚」。
 
 ## 巡检操作
 
@@ -44,22 +44,64 @@ npm run dev
 
 「系统管理」提供用户、角色、菜单和权限管理。管理员拥有全部已登记的功能权限。角色可分配多个，菜单和按钮读取服务端的有效权限，业务接口独立鉴权。机器人启动、工单流转和研判审批继续走各自的条件校验。
 
-## 联调与维护入口
+## 小程序
 
-| 场景 | 文档 |
-| --- | --- |
-| 管理服务安装、升级和备份 | [服务器部署](deploy/README.md) |
-| Bridge、车端和平台业务联调 | [集成索引](docs/integration/README.md) · [Robot Platform Protocol v1](docs/protocol/robot-platform-v1.md) |
-| 巡检图片回传、识别及告警 | [图片上传与检测联调](docs/integration/robot-inspection-image-upload-guide.md) |
-| 检测服务安装和后端连接 | [AI 服务](ai-services/README.md) |
-| Web 接口、会话和报告 | [Web API](frontend/web/docs/API.md) |
-| 微信小程序运行与接口 | [小程序启动](frontend/wechat-program/README.md) · [小程序 API](frontend/wechat-program/docs/API.md) |
+在微信开发者工具导入 `frontend/wechat-program`，使用项目 AppID 或测试号。启动后端后在仓库根目录运行 `npm run miniprogram:env`，默认访问 `http://localhost:8080/api/v1`。开发工具可临时关闭合法域名检查。独立演示时，先运行 `npm run mock:openapi`，再运行 `npm run miniprogram:env:mock`。账号和权限由管理端配置。
 
-后端在线接口文档为 `/swagger-ui.html` 和 `/v3/api-docs`。仓库内契约为 [OpenAPI JSON](shared/generated/openapi.json)。
+## 接口与设备联调
+
+- REST 和权限以运行中的 `/swagger-ui.html`、`/v3/api-docs` 和仓库内的 [OpenAPI JSON](shared/generated/openapi.json) 为准。设备接口、状态、事件、重试和部署摘要见[共用设备协议](docs/protocol/robot-platform-v1.md)。
+- `APP_ROBOT_MODE` 支持 `bridge`（实车）和 `simulation`（本地演示）。实车通过 HTTPS 向 Robot Bridge 发心跳、领任务和回传事件。Spring 的 `app.robot.bridge-robot-id-mappings` 对应业务设备 ID 与 Bridge 设备 ID。
+- 实时地图、图片和现场作业使用 `app.robot.preview-robot-id`、`app.robot.preview-url` 和 `app.robot.operations-token`。预览地址指向通过 SSH 隧道访问的车端 `/preview.jpg`；现场作业和设备上传使用各自的令牌。只读联调设备加入 Bridge 的 `BRIDGE_READ_ONLY_ROBOTS`。
+- Bridge 启用 `BRIDGE_MAP_UPLOAD_ENABLED` 后接收地图，审核通过才可规划路线。启用 `BRIDGE_INSPECTION_IMAGE_UPLOAD_ENABLED` 后接收照片。Nginx、Bridge 和 Spring 的上传上限应匹配，示例为单张 20 MiB。采集事件到达后显示「已拍待传」，照片入库后显示「已回传」。按执行、圈次和点序核对照片及报告。
+- 无运动联调依次核对登录、Bridge 健康检查、设备新心跳、部署包校验、照片入库和报告。地图加载、定位、导航和运动验收由现场操作员执行。
+
+## 服务器部署与回滚
+
+### 配置与发布
+
+1. 管理端环境变量见 [backend.env.example](deploy/backend.env.example)，实际配置放在 `/etc/power-inspection/backend.env`。Bridge 配置见 [.env.example](integration/robot-bridge/.env.example)，实际配置放在 `/etc/robot-bridge/robot-bridge.env`。配置文件使用服务账户可读的最小权限，真实凭据仅存放在现场。
+2. 后端 jar 和 Web 的 `dist/` 放进对应的版本目录，通过 `/opt/power-inspection/current` 切换发布版本。Bridge 使用 [发布脚本](integration/robot-bridge/deploy/install.sh.example) 安装到 `/opt/robot-bridge/releases/`，通过 `/opt/robot-bridge/current` 选择版本。
+3. 生产使用 [后端 systemd 单元](deploy/systemd/power-inspection-backend.service)、[Bridge systemd 单元](integration/robot-bridge/deploy/robot-bridge.service) 和 [Nginx 示例](deploy/nginx/inspection.conf.example)。替换示例域名及证书位置，安装或更新单元后运行 `systemctl daemon-reload`。Nginx 配置检查通过后再重载。
+4. Web、API 和 STOMP 走 HTTPS 443。车端设备 API 使用示例中的 HTTPS 8000 和 `/robot-api/`。Spring 通过 `ROBOT_BRIDGE_BASE_URL=http://127.0.0.1:8001` 访问 Bridge 管理面；8080 和 8001 保持回环监听。公网访问 `/bridge/v1/health` 应返回 404。私有 CA 通过车端 `YLHB_CLOUD_CA_FILE` 配置。
+5. Bridge 的 `BRIDGE_API_TOKEN` 与 Spring 的 `ROBOT_BRIDGE_ADMIN_TOKEN` 配对，Bridge 的 `PLATFORM_BEARER_TOKEN` 与 Spring 的 `ROBOT_BRIDGE_PLATFORM_TOKEN` 配对。设备 API 使用 `ROBOT_AUTH_TOKENS_JSON` 配置的设备令牌。
+
+### 备份、健康检查与回滚
+
+升级前记录当前发布版本和 Flyway 版本，备份 Nginx、systemd、环境文件与业务库。文件型 H2 停服务后备份，MySQL 一致性导出业务库及 `flyway_schema_history`。Bridge 使用 SQLite 一致性备份，并保留配套的 `/var/lib/robot-bridge/storage/deployments`。
+
+```bash
+curl -fsS http://127.0.0.1:8080/api/v1/health
+curl -fsS https://inspection.example.com/api/v1/health
+sudo systemctl status power-inspection-backend robot-bridge --no-pager
+sudo journalctl -u power-inspection-backend -u robot-bridge -n 200 --no-pager
+```
+
+回滚时停止受影响的服务，保留现场数据，核对旧版本和数据库迁移的兼容性。恢复旧发布链接、配置和必要的备份后，重新加载 systemd 并检查 Nginx 语法，复核健康接口、登录、设备心跳及历史记录。
+
+## 检测服务
+
+模型服务器需具备相匹配的 GPU、驱动和模型运行时。从 `ai-services/` 构建 [Dockerfile](ai-services/locate-anything-service/Dockerfile)。默认基础镜像为 `locateanything:3b-c32291c-cuda13`，可用 `MODEL_RUNTIME_IMAGE` 构建参数替换。容器复用只读模型权重，并把标注图写到独立卷。
+
+```bash
+cd ai-services
+docker build -f locate-anything-service/Dockerfile -t ipi-locate-anything:cuda13 .
+docker run -d --name ipi-locate-anything --restart unless-stopped --gpus all --network host \
+  --mount type=bind,src=/path/to/LocateAnything-3B,dst=/models/locate-anything,readonly \
+  --mount type=volume,src=ipi-locate-anything-annotated,dst=/var/lib/locate-anything/annotated \
+  ipi-locate-anything:cuda13
+curl -fsS http://127.0.0.1:9001/ready
+```
+
+后端通过 `app.model.mode=http` 连接模型服务，配置 `app.model.locate-anything.base-url` 和可供模型服务器访问的 `APP_MODEL_LOCATE_ANYTHING_INPUT_FILE_BASE_URL`。分开部署时，确保平台可调用检测服务、模型服务可回取原图。验收时确认 `/ready` 的 `ready: true`，再验证原图、标注图和检测结果。
+
+## 验证与生成物
 
 | 检查 | 命令 |
 | --- | --- |
 | 后端 | `cd backend && mvn test` |
 | Web | `cd frontend/web && npm run build && npm test` |
-| 接口契约 | 仓库根目录执行 `npm run codegen:check` |
-| 更新生成物 | 按变更范围运行 `npm run codegen` 或 `npm run api:export-and-generate` |
+| 小程序与 OpenAPI | 仓库根目录运行 `npm run codegen:check` |
+| Robot Bridge | 在安装 [requirements.txt](integration/robot-bridge/requirements.txt) 的环境执行 `cd integration/robot-bridge && python3 smoke.py` |
+| 更新生成物 | `npm run codegen` 或 `npm run api:export-and-generate` |
+| 检查双仓协议 | `bash scripts/sync_robot_protocol.sh --check ../electric-power-inspection-robot` |

@@ -61,7 +61,6 @@
               <el-dropdown-menu>
                 <el-dropdown-item command="revision" :disabled="!canCreateRevision">新建修订</el-dropdown-item>
                 <el-dropdown-item command="export">导出 route.json</el-dropdown-item>
-                <el-dropdown-item command="delete" divided class="danger-menu-item">删除路线</el-dropdown-item>
               </el-dropdown-menu>
             </template>
           </el-dropdown>
@@ -95,23 +94,26 @@
             <button type="button" :title="routeSort === 'time' ? '当前按创建时间排序，点击改为按名称排序' : '当前按名称排序，点击改为按创建时间排序'" @click="routeSort = routeSort === 'time' ? 'name' : 'time'"><el-icon><Sort /></el-icon></button>
           </div>
           <div class="nav-list">
-            <button
-              v-for="r in filteredRoutes"
-              :key="r.id"
-              type="button"
-              class="nav-item"
-              :class="{ active: selectedRouteId === r.id }"
-              :disabled="savingRoute || deletingRoute"
-              @click="selectRoute(r.id)"
-            >
-              <span class="nav-dot" :class="targetCount(r) > 0 ? 'ok' : 'idle'" />
-              <span class="nav-content">
-                <strong class="nav-name">{{ r.name }}</strong>
-                <small>{{ targetCount(r) }} 个点 · {{ routeLifecycleLabel(r) }}</small>
-                <time>{{ formatRouteTime(r.createdAt) }}</time>
-              </span>
-              <el-icon class="nav-more"><MoreFilled /></el-icon>
-            </button>
+            <div v-for="r in filteredRoutes" :key="r.id" class="nav-item" :class="{ active: selectedRouteId === r.id }">
+              <button type="button" class="nav-select" :disabled="savingRoute || deletingRoute" @click="selectRoute(r.id)">
+                <span class="nav-dot" :class="targetCount(r) > 0 ? 'ok' : 'idle'" />
+                <span class="nav-content">
+                  <strong class="nav-name">{{ r.name }}</strong>
+                  <small>{{ targetCount(r) }} 个点 · {{ routeLifecycleLabel(r) }}</small>
+                  <time>{{ formatRouteTime(r.createdAt) }}</time>
+                </span>
+              </button>
+              <el-dropdown v-if="can('route:edit')" trigger="click" :disabled="savingRoute || deletingRoute" @command="deleteRoute(r)">
+                <button type="button" class="nav-more" :aria-label="r.name + '的更多操作'" :disabled="savingRoute || deletingRoute">
+                  <el-icon><MoreFilled /></el-icon>
+                </button>
+                <template #dropdown>
+                  <el-dropdown-menu>
+                    <el-dropdown-item command="delete" class="danger-menu-item">删除路线</el-dropdown-item>
+                  </el-dropdown-menu>
+                </template>
+              </el-dropdown>
+            </div>
             <div v-if="!filteredRoutes.length" class="nav-empty">
               {{ routes.length ? '无匹配路线' : '暂无路线，请先新建' }}
             </div>
@@ -446,7 +448,7 @@ const canCreateDeployment = computed(() => Boolean(
 watch(
   routes,
   (routes) => {
-    if (initializing.value) return
+    if (initializing.value || deletingRoute.value) return
     if (routes.length && !routes.some((route) => route.id === selectedRouteId.value)) {
       void selectRoute(routes[0].id)
     } else if (!routes.length) {
@@ -886,24 +888,25 @@ function handleMoreCommand(command: string) {
     void createRevision()
   } else if (command === 'export') {
     editorRef.value?.downloadJson()
-  } else if (command === 'delete') {
-    void deleteRoute()
   }
 }
 
-async function deleteRoute() {
-  if (!currentRoute.value) return
-  try {
-    await ElMessageBox.confirm('确定删除该路线？', '确认', { type: 'warning' })
-  } catch {
-    return
-  }
+async function deleteRoute({ id, name }: Route) {
+  if (savingRoute.value || deletingRoute.value) return
   deletingRoute.value = true
   try {
-    const result = await routeStore.removeRoute(currentRoute.value.id)
-    const nextRouteId = routes.value[0]?.id ?? ''
-    selectedRouteId.value = nextRouteId
-    await loadDraft(nextRouteId)
+    try {
+      await ElMessageBox.confirm(`确定删除路线「${name}」？`, '删除路线', {
+        type: 'warning', confirmButtonText: '删除', cancelButtonText: '取消',
+      })
+    } catch {
+      return
+    }
+    const result = await routeStore.removeRoute(id)
+    if (selectedRouteId.value === id) {
+      selectedRouteId.value = routes.value[0]?.id ?? ''
+      await loadDraft(selectedRouteId.value)
+    }
     ElMessage.success(result.archived ? '路线已归档，历史任务和发布记录已保留' : '路线已删除')
   } catch (error) {
     ElMessage.error(errorMessage(error, '路线删除失败'))
@@ -2033,11 +2036,11 @@ onBeforeRouteLeave(() => confirmDiscardChanges())
 
 .nav-item {
   display: grid;
-  grid-template-columns: 8px minmax(0, 1fr) 16px;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: start;
   gap: 8px;
   min-height: 74px;
-  padding: 11px 10px;
+  padding: 0;
   border: 1px solid transparent;
   border-radius: 6px;
 }
@@ -2057,7 +2060,10 @@ onBeforeRouteLeave(() => confirmDiscardChanges())
 .nav-name { color: #243a57; font-size: 14px; line-height: 20px; }
 .nav-content small,
 .nav-content time { color: #71849e; font-size: 12px; line-height: 17px; }
-.nav-more { margin-top: 3px; color: #8ca0bb; font-size: 14px; }
+.nav-select, .nav-more { background: transparent; border: 0; font: inherit; cursor: pointer; }
+.nav-select { display: grid; grid-template-columns: 8px minmax(0, 1fr); gap: 8px; align-self: stretch; align-content: start; padding: 11px 0 11px 10px; text-align: left; }
+.nav-more { display: grid; place-items: center; margin: 7px 5px 0 0; width: 28px; height: 28px; border-radius: 4px; color: #647894; }
+.nav-more:hover { background: #dae7f7; }
 .nav-footer { display: grid; gap: 8px; padding-top: 10px; border-top: 1px solid var(--route-border); }
 .nav-footer :deep(.el-button) { width: 100%; margin: 0; border-radius: 6px; }
 .nav-footer-secondary { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }

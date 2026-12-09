@@ -97,7 +97,7 @@ class TaskEmergencyStopControllerTests {
                   .header("Authorization", "Bearer " + adminToken)
                   .header("Idempotency-Key", "cancel-" + suffix)
                   .contentType(MediaType.APPLICATION_JSON))
-          .andExpect(status().isForbidden());
+          .andExpect(status().isBadRequest());
     } finally {
       cleanup(taskId, robotId, routeId);
     }

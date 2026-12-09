@@ -154,7 +154,7 @@ Page({
   onShow() {
     const app = getApp()
     if (!app.requireAuth()) return
-    if (!app.requirePermission('task:view')) return
+    if (!app.requirePermission('page:tasks') || !app.requirePermission('task:view')) return
     const perms = app.globalData.permissions
     this.setData({
       canLaunch: hasPermission(perms, 'task:dispatch')

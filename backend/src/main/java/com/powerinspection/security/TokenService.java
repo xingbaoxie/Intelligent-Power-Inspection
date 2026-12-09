@@ -36,7 +36,6 @@ public class TokenService {
       Map<String, Object> claims = new LinkedHashMap<>();
       claims.put("sub", user.getId());
       claims.put("username", user.getUsername());
-      claims.put("role", user.getRole().name());
       claims.put("token_version", user.getTokenVersion());
       claims.put("iat", now);
       claims.put("auth_time", authTimeEpochSeconds);

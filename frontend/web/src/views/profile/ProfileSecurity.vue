@@ -37,7 +37,6 @@ import { ElMessage } from 'element-plus'
 import { validatePassword } from '@/api/auth'
 import { useAuthStore } from '@/stores/auth'
 import { useProfileStore } from '@/stores/profile'
-import { ROLE_LABELS } from '@/types/auth'
 
 const authStore = useAuthStore()
 const profileStore = useProfileStore()
@@ -73,7 +72,7 @@ const rules: FormRules = {
   ],
 }
 
-const roleLabel = computed(() => (authStore.user ? ROLE_LABELS[authStore.user.role] : ''))
+const roleLabel = computed(() => authStore.roles.filter(role => role.enabled).map(role => role.name).join('、') || '未授权')
 
 function resetForm() {
   form.oldPassword = ''

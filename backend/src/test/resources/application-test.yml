@@ -11,6 +11,8 @@ spring:
     enabled: true
 
 app:
+  demo-accounts:
+    enabled: true
   notification:
     system-enabled: true
   scheduling:

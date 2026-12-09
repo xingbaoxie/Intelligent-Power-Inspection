@@ -50,7 +50,7 @@ Page({
   async onShow() {
     const app = getApp()
     const ready = await app.ensureAuthReady(REDIRECT_URL)
-    if (!ready) return
+    if (!ready || !app.requirePermission('page:notifications')) return
     const unreadOnly = getUiPreferences().notificationsUnreadOnly
     this.setData({ unreadOnly }, () => {
       this.load(true)

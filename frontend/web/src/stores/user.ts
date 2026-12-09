@@ -1,19 +1,13 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
-import { listUsersApi, toggleUserEnabledApi, updateUserRoleApi } from '@/api/auth'
-import type { User, UserRole } from '@/types/auth'
+import { listUsersApi, toggleUserEnabledApi } from '@/api/auth'
+import type { User } from '@/types/auth'
 
 export const useUserStore = defineStore('user', () => {
   const users = ref<User[]>([])
 
   async function loadUsers() {
     users.value = await listUsersApi()
-  }
-
-  async function updateRole(userId: string, role: UserRole) {
-    const updated = await updateUserRoleApi(userId, role)
-    syncUser(updated)
-    return updated
   }
 
   async function updateEnabled(userId: string, enabled: boolean) {
@@ -31,5 +25,5 @@ export const useUserStore = defineStore('user', () => {
     }
   }
 
-  return { users, loadUsers, updateRole, updateEnabled, syncUser }
+  return { users, loadUsers, updateEnabled, syncUser }
 })

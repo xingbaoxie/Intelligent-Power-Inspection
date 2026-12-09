@@ -857,8 +857,15 @@ export function useRosMapRouteEditor(
     else if (field === 'x') target.x = Number(value)
     else if (field === 'y') target.y = Number(value)
     else if (field === 'yaw') target.yaw = Number(value)
-    else if (field === 'capturePhoto') target.capturePhoto = value === true
+    else if (field === 'capturePhoto') {
+      target.capturePhoto = value === true
+      delete target.detectionTemplateId
+    } else if (field === 'detectionTemplateId') {
+      target.capturePhoto = true
+      target.detectionTemplateId = String(value)
+    }
     else if (field === 'taskDuration') target.taskDuration = Number(value)
+    targets.value = targets.value.map(item => item.id === id ? { ...target } : item)
     emitChange()
     draw()
   }

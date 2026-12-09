@@ -37,6 +37,7 @@ const authRegister = '/api/v1/auth/register'
 const authSmsSend = '/api/v1/auth/sms/send'
 const dashboardOverview = '/api/v1/dashboard/overview'
 const detectionTemplates = '/api/v1/detection-templates'
+const detectionTemplatesCheckpointOptions = '/api/v1/detection-templates/checkpoint-options'
 const detectionTemplatesId = '/api/v1/detection-templates/{id}'
 const detectionsManual = '/api/v1/detections/manual'
 const detectionsManualRequestId = '/api/v1/detections/manual/{requestId}'
@@ -53,10 +54,16 @@ const mapAssetsId = '/api/v1/map-assets/{id}'
 const mapAssetsIdFiles = '/api/v1/map-assets/{id}/files'
 const mapAssetsIdPgm = '/api/v1/map-assets/{id}/pgm'
 const mapAssetsIdYaml = '/api/v1/map-assets/{id}/yaml'
+const menus = '/api/v1/menus'
+const menusOrder = '/api/v1/menus/order'
+const menusRoutes = '/api/v1/menus/routes'
+const menusId = '/api/v1/menus/{id}'
 const notifications = '/api/v1/notifications'
 const notificationsReadAll = '/api/v1/notifications/read-all'
 const notificationsId = '/api/v1/notifications/{id}'
 const notificationsIdRead = '/api/v1/notifications/{id}/read'
+const permissions = '/api/v1/permissions'
+const rbacAuditEvents = '/api/v1/rbac/audit-events'
 const records = '/api/v1/records'
 const recordsExecutionsId = '/api/v1/records/executions/{id}'
 const recordsExecutionsIdExport = '/api/v1/records/executions/{id}/export'
@@ -77,6 +84,9 @@ const robotsIdTelemetry = '/api/v1/robots/{id}/telemetry'
 const robotsRobotIdLocation = '/api/v1/robots/{robotId}/location'
 const robotsRobotIdStatus = '/api/v1/robots/{robotId}/status'
 const robotsRobotIdTrack = '/api/v1/robots/{robotId}/track'
+const roles = '/api/v1/roles'
+const rolesId = '/api/v1/roles/{id}'
+const rolesIdPermissions = '/api/v1/roles/{id}/permissions'
 const routeDeploymentsDeploymentId = '/api/v1/route-deployments/{deploymentId}'
 const routeDeploymentsDeploymentIdReconcile = '/api/v1/route-deployments/{deploymentId}/reconcile'
 const routeRevisionsRevisionId = '/api/v1/route-revisions/{revisionId}'
@@ -113,8 +123,11 @@ const users = '/api/v1/users'
 const usersMe = '/api/v1/users/me'
 const usersMeActivities = '/api/v1/users/me/activities'
 const usersMePreferences = '/api/v1/users/me/preferences'
+const usersId = '/api/v1/users/{id}'
+const usersIdAccess = '/api/v1/users/{id}/access'
 const usersIdEnabled = '/api/v1/users/{id}/enabled'
-const usersIdRole = '/api/v1/users/{id}/role'
+const usersIdPasswordReset = '/api/v1/users/{id}/password-reset'
+const usersIdRoles = '/api/v1/users/{id}/roles'
 const workOrders = '/api/v1/work-orders'
 const workOrdersFromAlarmAlarmId = '/api/v1/work-orders/from-alarm/{alarmId}'
 const workOrdersId = '/api/v1/work-orders/{id}'
@@ -165,6 +178,7 @@ module.exports = {
   authSmsSend,
   dashboardOverview,
   detectionTemplates,
+  detectionTemplatesCheckpointOptions,
   detectionTemplatesId,
   detectionsManual,
   detectionsManualRequestId,
@@ -181,10 +195,16 @@ module.exports = {
   mapAssetsIdFiles,
   mapAssetsIdPgm,
   mapAssetsIdYaml,
+  menus,
+  menusOrder,
+  menusRoutes,
+  menusId,
   notifications,
   notificationsReadAll,
   notificationsId,
   notificationsIdRead,
+  permissions,
+  rbacAuditEvents,
   records,
   recordsExecutionsId,
   recordsExecutionsIdExport,
@@ -205,6 +225,9 @@ module.exports = {
   robotsRobotIdLocation,
   robotsRobotIdStatus,
   robotsRobotIdTrack,
+  roles,
+  rolesId,
+  rolesIdPermissions,
   routeDeploymentsDeploymentId,
   routeDeploymentsDeploymentIdReconcile,
   routeRevisionsRevisionId,
@@ -241,8 +264,11 @@ module.exports = {
   usersMe,
   usersMeActivities,
   usersMePreferences,
+  usersId,
+  usersIdAccess,
   usersIdEnabled,
-  usersIdRole,
+  usersIdPasswordReset,
+  usersIdRoles,
   workOrders,
   workOrdersFromAlarmAlarmId,
   workOrdersId,
@@ -288,6 +314,7 @@ module.exports = {
     authSmsSend: '/api/v1/auth/sms/send',
     dashboardOverview: '/api/v1/dashboard/overview',
     detectionTemplates: '/api/v1/detection-templates',
+    detectionTemplatesCheckpointOptions: '/api/v1/detection-templates/checkpoint-options',
     detectionTemplatesId: '/api/v1/detection-templates/{id}',
     detectionsManual: '/api/v1/detections/manual',
     detectionsManualRequestId: '/api/v1/detections/manual/{requestId}',
@@ -304,10 +331,16 @@ module.exports = {
     mapAssetsIdFiles: '/api/v1/map-assets/{id}/files',
     mapAssetsIdPgm: '/api/v1/map-assets/{id}/pgm',
     mapAssetsIdYaml: '/api/v1/map-assets/{id}/yaml',
+    menus: '/api/v1/menus',
+    menusOrder: '/api/v1/menus/order',
+    menusRoutes: '/api/v1/menus/routes',
+    menusId: '/api/v1/menus/{id}',
     notifications: '/api/v1/notifications',
     notificationsReadAll: '/api/v1/notifications/read-all',
     notificationsId: '/api/v1/notifications/{id}',
     notificationsIdRead: '/api/v1/notifications/{id}/read',
+    permissions: '/api/v1/permissions',
+    rbacAuditEvents: '/api/v1/rbac/audit-events',
     records: '/api/v1/records',
     recordsExecutionsId: '/api/v1/records/executions/{id}',
     recordsExecutionsIdExport: '/api/v1/records/executions/{id}/export',
@@ -328,6 +361,9 @@ module.exports = {
     robotsRobotIdLocation: '/api/v1/robots/{robotId}/location',
     robotsRobotIdStatus: '/api/v1/robots/{robotId}/status',
     robotsRobotIdTrack: '/api/v1/robots/{robotId}/track',
+    roles: '/api/v1/roles',
+    rolesId: '/api/v1/roles/{id}',
+    rolesIdPermissions: '/api/v1/roles/{id}/permissions',
     routeDeploymentsDeploymentId: '/api/v1/route-deployments/{deploymentId}',
     routeDeploymentsDeploymentIdReconcile: '/api/v1/route-deployments/{deploymentId}/reconcile',
     routeRevisionsRevisionId: '/api/v1/route-revisions/{revisionId}',
@@ -364,8 +400,11 @@ module.exports = {
     usersMe: '/api/v1/users/me',
     usersMeActivities: '/api/v1/users/me/activities',
     usersMePreferences: '/api/v1/users/me/preferences',
+    usersId: '/api/v1/users/{id}',
+    usersIdAccess: '/api/v1/users/{id}/access',
     usersIdEnabled: '/api/v1/users/{id}/enabled',
-    usersIdRole: '/api/v1/users/{id}/role',
+    usersIdPasswordReset: '/api/v1/users/{id}/password-reset',
+    usersIdRoles: '/api/v1/users/{id}/roles',
     workOrders: '/api/v1/work-orders',
     workOrdersFromAlarmAlarmId: '/api/v1/work-orders/from-alarm/{alarmId}',
     workOrdersId: '/api/v1/work-orders/{id}',

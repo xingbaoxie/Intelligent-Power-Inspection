@@ -1,10 +1,10 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
-import { loginApi, registerApi, updateProfileApi } from '@/api/auth'
-import { http } from '@/api/http'
+import { loginApi, updateProfileApi } from '@/api/auth'
+import { ApiError, http } from '@/api/http'
 import { loadAppData, stopRealtime } from '@/stores/bootstrap'
 import { useUserStore } from '@/stores/user'
-import type { AuthSession, MeResponse, ProfileForm, RegisterForm, User } from '@/types/auth'
+import type { AuthSession, MeResponse, ProfileForm, User } from '@/types/auth'
 import type { Permission } from '@/utils/permission'
 import { loadFromStorage, saveToStorage } from '@/utils/storage'
 import { clearRegisteredPointCloudCache } from '@/utils/pointCloudCacheControl'
@@ -22,6 +22,12 @@ export const useAuthStore = defineStore('auth', () => {
   const token = ref<string | null>(null)
   const user = ref<User | null>(null)
   const permissions = ref<Permission[]>([])
+  const roles = ref<NonNullable<AuthSession['roles']>>([])
+  const menus = ref<NonNullable<AuthSession['menus']>>([])
+  const ready = ref(false)
+  let pendingAccess: Promise<void> | undefined
+  let sessionRevision = 0
+  const landingPath = computed(() => menus.value.find(item => item.path)?.path ?? '/access-empty')
   const scopes = ref<AuthSession['scopes']>()
   const features = ref<AuthSession['features']>()
   const expiresAt = ref<number | undefined>()
@@ -41,6 +47,8 @@ export const useAuthStore = defineStore('auth', () => {
     token.value = next.token
     user.value = next.user
     permissions.value = Array.isArray(next.permissions) ? (next.permissions as Permission[]) : []
+    roles.value = next.roles ?? []
+    menus.value = next.menus ?? []
     scopes.value = next.scopes
     features.value = next.features
     expiresAt.value = next.expiresAt
@@ -65,10 +73,15 @@ export const useAuthStore = defineStore('auth', () => {
       // Access token expired: keep session shell and let http refresh via cookie.
     }
     applySession(session)
-    void refreshMe()
+    if (typeof http.get === 'function') void refreshMe()
   }
 
   function clearSession() {
+    sessionRevision++
+    pendingAccess = undefined
+    menus.value = []
+    roles.value = []
+    ready.value = false
     token.value = null
     user.value = null
     permissions.value = []
@@ -81,18 +94,12 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   async function login(username: string, password: string, remember = false) {
+    sessionRevision++
     const session = await loginApi(username, password, remember)
     applySession(session)
-    if (!permissions.value.length) {
-      await refreshMe()
-    }
+    ready.value = true
     await loadAppData()
     return session.user
-  }
-
-  async function register(form: RegisterForm) {
-    const newUser = await registerApi(form)
-    return newUser
   }
 
   async function logout() {
@@ -112,6 +119,8 @@ export const useAuthStore = defineStore('auth', () => {
       token: token.value,
       user: user.value,
       permissions: permissions.value,
+      menus: menus.value,
+      roles: roles.value,
       scopes: scopes.value,
       features: features.value,
       expiresAt: expiresAt.value,
@@ -142,37 +151,26 @@ export const useAuthStore = defineStore('auth', () => {
     return updated
   }
 
-  async function refreshMe() {
-    try {
-      const fresh = await http.get<MeResponse>('/auth/me')
-      user.value = fresh.user
-      permissions.value = (fresh.permissions ?? []) as Permission[]
-      scopes.value = fresh.scopes
-      features.value = fresh.features
-      const base = currentSessionBase()
-      if (base) {
-        // Prefer token possibly refreshed by http interceptor.
+  function refreshMe(): Promise<void> {
+    if (!isLoggedIn.value) return Promise.resolve()
+    if (pendingAccess) return pendingAccess
+    const revision = sessionRevision
+    const refresh = (async () => {
+      try {
+        const fresh = await http.get<MeResponse>('/auth/me')
+        if (revision !== sessionRevision) return
+        const base = currentSessionBase()
+        if (!base) return
         const stored = loadFromStorage<AuthSession | null>(SESSION_KEY, null)
-        persistSession({
-          ...base,
-          token: stored?.token || base.token,
-          expiresAt: stored?.expiresAt ?? base.expiresAt,
-          user: fresh.user,
-          permissions: permissions.value,
-          scopes: scopes.value,
-          features: features.value,
-        })
-        if (stored?.token) {
-          token.value = stored.token
-        }
-        if (stored?.expiresAt) {
-          expiresAt.value = stored.expiresAt
-        }
+        applySession({ ...base, ...fresh, token: stored?.token || base.token, expiresAt: stored?.expiresAt ?? base.expiresAt })
+        ready.value = true
+      } catch (error) {
+        if (revision === sessionRevision && error instanceof ApiError && error.status === 401) clearSession()
       }
-      await loadAppData()
-    } catch {
-      clearSession()
-    }
+    })()
+    pendingAccess = refresh
+    void refresh.finally(() => { if (pendingAccess === refresh) pendingAccess = undefined })
+    return refresh
   }
 
   async function reauth(password: string) {
@@ -187,12 +185,15 @@ export const useAuthStore = defineStore('auth', () => {
     permissions,
     scopes,
     features,
+    roles,
+    menus,
+    ready,
+    landingPath,
     expiresAt,
     isLoggedIn,
     restoreSession,
     clearSession,
     login,
-    register,
     logout,
     patchUser,
     updateProfile,

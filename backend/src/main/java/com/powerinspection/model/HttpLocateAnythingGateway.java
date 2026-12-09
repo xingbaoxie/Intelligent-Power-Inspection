@@ -28,7 +28,7 @@ public class HttpLocateAnythingGateway implements LocateAnythingGateway {
   @SuppressWarnings("unchecked")
   public LocateAnythingResult detectCheckpoint(LocateAnythingRequest request) {
     Map<String, Object> payload = new LinkedHashMap<>();
-    payload.put("requestId", text(request.task().get("id")) + "_" + text(request.checkpoint().get("id")));
+    payload.put("requestId", request.requestId() != null ? request.requestId() : text(request.task().get("id")) + "_" + text(request.checkpoint().get("id")));
     payload.put("imageUrl", request.imageUrl());
     payload.put("imageWidth", request.imageWidth());
     payload.put("imageHeight", request.imageHeight());
@@ -43,21 +43,21 @@ public class HttpLocateAnythingGateway implements LocateAnythingGateway {
         .body(Map.class);
       return result(response);
     } catch (RestClientException ex) {
-      throw new ModelServiceException("LocateAnything 模型服务调用失败", ex);
+      throw new ModelServiceException("图像检测服务调用失败", ex);
     }
   }
 
   private LocateAnythingResult result(Map<String, Object> response) {
     if (response == null) {
-      return new LocateAnythingResult(List.of(), List.of(), null);
+      throw new ModelServiceException("图像检测服务返回空响应");
     }
     if (!"SUCCEEDED".equals(text(response.get("status")))) {
-      throw new ModelServiceException("LocateAnything 模型服务返回失败状态: " + text(response.get("status")));
+      throw new ModelServiceException("图像检测服务返回失败状态: " + text(response.get("status")));
     }
     Object rawFindings = response.get("findings");
     String resultImageUrl = text(response.get("resultImageUrl"));
     if (!(rawFindings instanceof List<?> list)) {
-      return new LocateAnythingResult(List.of(), strings(response.get("warnings")), resultImageUrl);
+      throw new ModelServiceException("检测服务响应缺少 findings 数组");
     }
     List<LocateAnythingFinding> items = new ArrayList<>();
     for (Object raw : list) {

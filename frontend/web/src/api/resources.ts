@@ -177,6 +177,7 @@ export const resourcesApi = {
     return http.get<RobotTrackResponse>(`/robots/${encodeURIComponent(robotId)}/track${suffix}`)
   },
 
+  checkpointTemplates: () => http.get<DetectionTemplate[]>('/detection-templates/checkpoint-options'),
   listDetectionTemplates: (query: ListQuery = {}) => http.get<PageResult<DetectionTemplate>>(`/detection-templates${listQueryString(query)}`),
   getDetectionTemplate: (id: string) => http.get<DetectionTemplate>(`/detection-templates/${encodeURIComponent(id)}`),
   createDetectionTemplate: (template: Omit<DetectionTemplate, 'id' | 'createdAt'>) =>

@@ -57,10 +57,9 @@
             </el-button>
           </el-tooltip>
           <span class="page-title">{{ currentTitle }}</span>
-          <el-tag v-if="!isFocusMode" type="info" size="small" effect="plain">LocateAnything · ROS 建图巡检</el-tag>
         </div>
         <div class="topbar-right">
-          <el-tooltip content="消息中心" placement="bottom">
+          <el-tooltip v-if="authStore.permissions.includes('page:notifications')" content="消息中心" placement="bottom">
             <el-badge :value="notificationUnread" :hidden="notificationUnread === 0" class="topbar-badge">
               <el-button
                 :class="['topbar-icon-btn', { active: route.path === '/notifications' }]"
@@ -72,7 +71,7 @@
               </el-button>
             </el-badge>
           </el-tooltip>
-          <el-tooltip content="告警中心" placement="bottom">
+          <el-tooltip v-if="authStore.permissions.includes('page:alarms')" content="告警中心" placement="bottom">
             <el-badge :value="alarmStore.unacknowledgedCount" :hidden="alarmStore.unacknowledgedCount === 0" class="topbar-badge">
               <el-button
                 :class="['topbar-icon-btn', { active: route.path === '/alarms' }]"
@@ -151,12 +150,10 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessageBox } from 'element-plus'
-import { menuGroups } from '@/config/menu'
 import { useAlarmStore } from '@/stores/alarm'
 import { useAuthStore } from '@/stores/auth'
 import { useNotificationStore } from '@/stores/notification'
 import { ROLE_LABELS } from '@/types/auth'
-import { canAccess } from '@/utils/permission'
 import UserAvatar from '@/components/UserAvatar.vue'
 import logoUrl from '../../img/logo2.png'
 
@@ -184,7 +181,7 @@ const navigationToggleLabel = computed(() => {
   return isSidebarCollapsed.value ? '展开侧边栏' : '折叠侧边栏'
 })
 
-const roleLabel = computed(() => (authStore.user ? ROLE_LABELS[authStore.user.role] : ''))
+const roleLabel = computed(() => authStore.roles.filter(role => role.enabled).map(role => role.name).join('、') || (authStore.ready ? '未授权' : ROLE_LABELS[authStore.user?.role ?? 'VIEWER']))
 
 const notificationUnread = computed(() => {
   const uid = authStore.user?.id
@@ -192,16 +189,11 @@ const notificationUnread = computed(() => {
   return notificationStore.forUser(uid).filter((n) => !n.read).length
 })
 
-const visibleMenuGroups = computed(() => {
-  const role = authStore.user?.role
-  const permissions = authStore.permissions
-  return menuGroups
-    .map((g) => ({
-      ...g,
-      items: g.items.filter((item) => canAccess(permissions, role, item)),
-    }))
-    .filter((g) => g.items.length > 0)
-})
+const visibleMenuGroups = computed(() => authStore.menus.filter(item => !item.parentId).map(group => ({
+  title: group.name,
+  items: authStore.menus.filter(item => item.parentId === group.id && item.path)
+    .map(item => ({ path: item.path!, label: item.name, icon: item.icon || 'Menu' })),
+})))
 
 const currentTitle = computed(() => (route.meta.title as string) || '智能巡检平台')
 

@@ -34,20 +34,13 @@ class AuthPasswordResetTests {
     String newPassword = "NewPass456";
     String phone = "13900001111";
 
-    String registerCode = sendSms(phone, "REGISTER");
-    mockMvc
-        .perform(
-            post("/api/v1/auth/register")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(
-                    json(
-                        "username", username,
-                        "password", oldPassword,
-                        "confirmPassword", oldPassword,
-                        "displayName", "重置测试",
-                        "phone", phone,
-                        "smsCode", registerCode,
-                        "agreed", true)))
+    String loginBody = mockMvc.perform(post("/api/v1/auth/login")
+        .contentType(MediaType.APPLICATION_JSON).content(json("username", "admin", "password", "Admin@123")))
+        .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+    String token = objectMapper.readTree(loginBody).path("data").path("token").asText();
+    mockMvc.perform(post("/api/v1/users").header("Authorization", "Bearer " + token)
+        .contentType(MediaType.APPLICATION_JSON).content(json("username", username, "password", oldPassword,
+            "displayName", "重置测试", "phone", phone, "roleIds", java.util.List.of("VIEWER"))))
         .andExpect(status().isOk());
 
     mockMvc

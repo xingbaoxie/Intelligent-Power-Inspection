@@ -1,33 +1,20 @@
 import type { Router } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
-import { hasPermission, canAccessByRole } from '@/utils/permission'
+import { hasPermission } from '@/utils/permission'
 
 export function setupRouterGuards(router: Router) {
-  router.beforeEach((to) => {
-    const authStore = useAuthStore()
-    const role = authStore.user?.role
-    const permissions = authStore.permissions
-    const isPublic = to.meta.public === true
-    const requiresAuth = to.matched.some((record) => record.meta.requiresAuth)
-
-    if (isPublic && authStore.isLoggedIn) {
-      return { path: '/dashboard' }
+  router.beforeEach(async (to) => {
+    const auth = useAuthStore()
+    if (auth.isLoggedIn && !auth.ready) await auth.refreshMe()
+    const requiresAuth = to.matched.some(record => record.meta.requiresAuth)
+    if (to.meta.public === true && auth.isLoggedIn) return { path: auth.landingPath }
+    if (requiresAuth && !auth.isLoggedIn) return { path: '/login', query: { redirect: to.fullPath } }
+    if (requiresAuth && !auth.permissions.length && to.path !== '/access-empty' && !to.path.startsWith('/profile')) {
+      return { path: '/access-empty' }
     }
-
-    if (requiresAuth && !authStore.isLoggedIn) {
-      return { path: '/login', query: { redirect: to.fullPath } }
+    if (to.matched.some(({ meta }) => meta.permissions?.some(code => !hasPermission(auth.permissions, code)))) {
+      return { path: '/403' }
     }
-
-    for (let i = to.matched.length - 1; i >= 0; i--) {
-      const record = to.matched[i].meta
-      if (record.roles?.length && !canAccessByRole(role, record.roles)) {
-        return { path: '/403' }
-      }
-      if (record.permission && !hasPermission(permissions, record.permission)) {
-        return { path: '/403' }
-      }
-    }
-
     return true
   })
 }

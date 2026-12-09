@@ -91,17 +91,9 @@ async function login(username, password, remember = true) {
   const { clearStoredAuth, writeSession } = require('../utils/request')
   clearStoredAuth()
   const data = await openapiClient.auth.login(username, password, remember)
-  const session = enrichSessionPermissions(data)
+  const session = data
   writeSession(session)
   return session
-}
-
-async function register(form) {
-  return services.auth.register(form)
-}
-
-async function sendRegisterSms(phone) {
-  return openapiClient.auth.sendSms({ phone: String(phone || '').trim(), purpose: 'REGISTER' })
 }
 
 async function sendResetPasswordSms(phone) {
@@ -112,64 +104,18 @@ async function resetPassword(payload) {
   await openapiClient.auth.resetPassword(payload)
 }
 
-function normalizeSession(session) {
-  if (!session?.user) return null
-  if (!Array.isArray(session.permissions) || !session.permissions.length) return null
-  return session
-}
-
-const { permissionsForRole } = require('../generated/permissions')
-const { normalizeRole } = require('../utils/session-user')
-
-function enrichSessionPermissions(session) {
-  if (!session?.user?.role) return session
-  const role = normalizeRole(session.user.role)
-  const rolePerms = permissionsForRole(role)
-  const user = { ...session.user, role }
-  const current = Array.isArray(session.permissions) ? session.permissions : []
-
-  // 角色基线 + 服务端权限，且不超出当前角色允许范围（观察员保留 workorder:view 只读）。
-  let permissions
-  if (!rolePerms.length) {
-    permissions = current
-  } else {
-    const allowed = new Set(rolePerms)
-    const fromServer = current.filter((perm) => allowed.has(perm))
-    permissions = [...new Set([...rolePerms, ...fromServer])].filter((perm) => allowed.has(perm))
-  }
-
-  const prevPerms = current.slice().sort().join('|')
-  const nextPerms = permissions.slice().sort().join('|')
-  if (user.role === session.user.role && prevPerms === nextPerms) {
-    return { ...session, user }
-  }
-  return { ...session, user, permissions }
-}
-
 function getSession() {
-  const raw = wx.getStorageSync('pi_session') || null
-  const session = normalizeSession(raw)
-  if (!session) return null
-  const enriched = enrichSessionPermissions(session)
-  if (JSON.stringify(enriched) !== JSON.stringify(session)) {
-    wx.setStorageSync('pi_session', enriched)
-    markSessionApiBase()
-  }
-  return enriched
+  const session = wx.getStorageSync('pi_session') || null
+  return session?.user && Array.isArray(session.permissions) ? session : null
 }
 
 async function refreshMe() {
   const session = getSession()
   if (!session?.token) return null
   const data = await openapiClient.auth.me()
-  const next = enrichSessionPermissions({
-    ...session,
-    user: data.user,
-    permissions: data.permissions || [],
-    scopes: data.scopes,
-    features: data.features,
-  })
-  if (!next?.permissions?.length) return null
+  const current = getSession()
+  if (!current?.token || data.user?.id !== current.user.id) return null
+  const next = { ...current, ...data, permissions: data.permissions ?? [] }
   wx.setStorageSync('pi_session', next)
   markSessionApiBase()
   return next
@@ -228,10 +174,6 @@ async function discardWorkOrderPhotos(workOrderId, urls) {
   for (const url of urls || []) {
     await discardWorkOrderPhoto(workOrderId, url)
   }
-}
-
-async function updateUserRole(userId, role) {
-  return services.users.updateRole(userId, { role })
 }
 
 async function toggleUserEnabled(userId, enabled) {
@@ -735,8 +677,6 @@ async function fetchDashboard() {
 
 module.exports = {
   login,
-  register,
-  sendRegisterSms,
   sendResetPasswordSms,
   resetPassword,
   getSession,
@@ -745,7 +685,6 @@ module.exports = {
   updateProfile,
   changePassword,
   listUsers,
-  updateUserRole,
   toggleUserEnabled,
   getPreferences,
   savePreferences,

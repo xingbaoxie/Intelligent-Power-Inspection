@@ -18,6 +18,9 @@ let socket: WebSocket | null = null
 let connected = false
 let reconnectTimer: number | null = null
 let subscriptionSeq = 0
+let onAccessChanged: (() => Promise<unknown>) | undefined
+
+export function setRealtimeAccessChanged(handler: () => Promise<unknown>) { onAccessChanged = handler }
 
 const subscriptions = new Map<string, TopicSubscription>()
 
@@ -58,9 +61,12 @@ export function connectRealtime() {
       .filter(Boolean)
       .forEach(handleFrame)
   }
-  socket.onclose = () => {
+  const active = socket
+  socket.onclose = (event) => {
+    if (socket !== active) return
     connected = false
-    scheduleReconnect()
+    if (event.code === 1008 && onAccessChanged) void onAccessChanged().finally(scheduleReconnect)
+    else scheduleReconnect()
   }
   socket.onerror = () => {
     socket?.close()
@@ -148,6 +154,15 @@ function parseFrame(raw: string): StompFrame {
 }
 
 function sendSubscribe(subscription: TopicSubscription) {
+  const [, , topic] = subscription.topic.split('/')
+  const required = ['agents', 'agent-cases'].includes(topic) ? 'agent:view'
+    : ['tasks', 'task-events', 'robots', 'alarms', 'map-assets', 'scene-assets'].includes(topic) ? 'task:view' : null
+  if (required) {
+    try {
+      const session = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null') as { permissions?: string[] } | null
+      if (!session?.permissions?.includes(required)) return
+    } catch { return }
+  }
   sendFrame('SUBSCRIBE', {
     id: subscription.id,
     destination: subscription.topic,

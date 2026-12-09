@@ -330,7 +330,7 @@ const router = useRouter()
 const route = useRoute()
 const workOrderStore = useWorkOrderStore()
 const authStore = useAuthStore()
-const { can, role } = usePermission()
+const { can } = usePermission()
 
 const keyword = ref('')
 const statusFilter = ref<string>(queryText(route.query.status) || 'ALL')
@@ -407,7 +407,7 @@ function isMyOrder(order: WorkOrder) {
 }
 
 const baseOrders = computed(() => {
-  if (role.value === 'DISPATCHER') {
+  if (!can('workorder:view-all')) {
     return workOrderStore.orders.filter((o) => isWorkOrderUnassigned(o) || isMyOrder(o))
   }
   return workOrderStore.orders
@@ -517,7 +517,7 @@ function queryText(value: unknown) {
 }
 
 function canProcessOrder(row: WorkOrder) {
-  if (role.value !== 'DISPATCHER' || !can('workorder:process')) return false
+  if (!can('workorder:process')) return false
   if (row.status !== 'PROCESSING') return false
   return isMyOrder(row)
 }

@@ -1,107 +1,73 @@
 package com.powerinspection.user;
 
 import com.powerinspection.common.ApiException;
-import java.util.EnumMap;
-import java.util.EnumSet;
+import java.util.Arrays;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 
 @Service
 public class PermissionService {
-  private static final Map<UserRole, Set<Permission>> ROLE_PERMISSIONS =
-      new EnumMap<>(UserRole.class);
+  public record Role(String id, String code, String name, String description, boolean builtin, boolean enabled) {}
+  public static final String ROLE_COLUMNS = "r.id, r.code, r.name, r.description, r.builtin, r.enabled";
+  public static final org.springframework.jdbc.core.RowMapper<Role> ROLE_ROW = (rs, row) -> new Role(
+      rs.getString("id"), rs.getString("code"), rs.getString("name"), rs.getString("description"),
+      rs.getBoolean("builtin"), rs.getBoolean("enabled"));
 
-  static {
-    ROLE_PERMISSIONS.put(
-        UserRole.ADMIN,
-        EnumSet.of(
-            Permission.TASK_VIEW,
-            Permission.TASK_ESTOP,
-            Permission.ROUTE_EDIT,
-            Permission.ROBOT_MANAGE,
-            Permission.ROBOT_LOCATION_VIEW,
-            Permission.ROBOT_TRACK_VIEW,
-            Permission.DETECTION_MANAGE,
-            Permission.USER_MANAGE,
-            Permission.RECORD_EXPORT,
-            Permission.WORKORDER_VIEW,
-            Permission.WORKORDER_CREATE,
-            Permission.WORKORDER_REVIEW,
-            Permission.ALARM_POLICY,
-            Permission.AGENT_VIEW,
-            Permission.AGENT_APPROVE,
-            Permission.AGENT_ADMIN));
-    ROLE_PERMISSIONS.put(
-        UserRole.DISPATCHER,
-        EnumSet.of(
-            Permission.TASK_VIEW,
-            Permission.TASK_CREATE,
-            Permission.TASK_DISPATCH,
-            Permission.TASK_START_LOCAL,
-            Permission.TASK_START_REMOTE,
-            Permission.TASK_CONTROL,
-            Permission.TASK_TAKEOVER,
-            Permission.ROUTE_EDIT,
-            Permission.ALARM_ACK,
-            Permission.RECORD_EXPORT,
-            Permission.WORKORDER_VIEW,
-            Permission.WORKORDER_PROCESS,
-            Permission.AGENT_VIEW,
-            Permission.AGENT_RUN,
-            Permission.AGENT_APPROVE,
-            Permission.ROBOT_LOCATION_VIEW,
-            Permission.ROBOT_TRACK_VIEW));
-    ROLE_PERMISSIONS.put(
-        UserRole.VIEWER,
-        EnumSet.of(Permission.TASK_VIEW, Permission.WORKORDER_VIEW, Permission.ROBOT_LOCATION_VIEW));
+  private final JdbcTemplate jdbc;
+
+  public PermissionService(JdbcTemplate jdbc) {
+    this.jdbc = jdbc;
   }
 
-  public boolean has(UserRole role, Permission permission) {
-    return ROLE_PERMISSIONS.getOrDefault(role, Set.of()).contains(permission);
+  public List<Role> rolesFor(String userId) {
+    return jdbc.query("SELECT " + ROLE_COLUMNS + " FROM rbac_roles r JOIN rbac_user_roles ur ON r.id=ur.role_id "
+        + "WHERE ur.user_id=? ORDER BY r.code", ROLE_ROW, userId);
   }
 
-  public List<String> permissionValuesFor(UserRole role) {
-    return ROLE_PERMISSIONS.getOrDefault(role, Set.of()).stream()
-        .map(Permission::value)
-        .sorted()
-        .toList();
+  public boolean isAdmin(UserEntity user) {
+    return user != null && Boolean.TRUE.equals(user.getEnabled()) && Boolean.TRUE.equals(jdbc.queryForObject("""
+        SELECT CASE WHEN COUNT(*) > 0 THEN TRUE ELSE FALSE END
+        FROM rbac_user_roles ur JOIN app_users u ON u.id=ur.user_id
+        WHERE ur.role_id='ADMIN' AND u.enabled=TRUE AND u.id=?
+        """, Boolean.class, user.getId()));
+  }
+
+  public List<String> permissionValuesFor(UserEntity user) {
+    if (user == null || !Boolean.TRUE.equals(user.getEnabled())) return List.of();
+    if (isAdmin(user)) return Arrays.stream(Permission.values()).map(Permission::value).sorted().toList();
+    return jdbc.queryForList("""
+        SELECT DISTINCT rp.permission_code FROM rbac_role_permissions rp
+          JOIN rbac_roles r ON r.id=rp.role_id JOIN rbac_user_roles ur ON ur.role_id=r.id
+          JOIN app_users u ON u.id=ur.user_id
+        WHERE u.id=? AND u.enabled=TRUE AND r.enabled=TRUE ORDER BY rp.permission_code
+        """, String.class, user.getId());
+  }
+
+  public boolean has(UserEntity user, Permission permission) {
+    return permissionValuesFor(user).contains(permission.value());
+  }
+
+  public void requireAdmin(UserEntity user) {
+    requireEnabled(user);
+    if (!isAdmin(user)) throw ApiException.forbidden("仅系统管理员可管理账号和授权");
   }
 
   public void require(UserEntity user, Permission permission) {
-    if (user == null) {
-      throw ApiException.unauthorized("未登录");
-    }
-    if (!Boolean.TRUE.equals(user.getEnabled())) {
-      throw ApiException.unauthorized("用户已被禁用");
-    }
-    if (!has(user.getRole(), permission)) {
+    requireAny(user, permission);
+  }
+
+  public void requireAny(UserEntity user, Permission... required) {
+    requireEnabled(user);
+    var grants = Set.copyOf(permissionValuesFor(user));
+    if (Arrays.stream(required).noneMatch(permission -> grants.contains(permission.value()))) {
       throw ApiException.forbidden("无权限访问");
     }
   }
 
-  public void requireAny(UserEntity user, Permission... permissions) {
-    if (user == null) {
-      throw ApiException.unauthorized("未登录");
-    }
-    if (!Boolean.TRUE.equals(user.getEnabled())) {
-      throw ApiException.unauthorized("用户已被禁用");
-    }
-    for (Permission permission : permissions) {
-      if (has(user.getRole(), permission)) {
-        return;
-      }
-    }
-    throw ApiException.forbidden("无权限访问");
-  }
-
-  public void requireRole(UserEntity user, UserRole role) {
-    if (user == null) {
-      throw ApiException.unauthorized("未登录");
-    }
-    if (user.getRole() != role) {
-      throw ApiException.forbidden("无权限访问");
-    }
+  private void requireEnabled(UserEntity user) {
+    if (user == null) throw ApiException.unauthorized("未登录");
+    if (!Boolean.TRUE.equals(user.getEnabled())) throw ApiException.unauthorized("用户已被禁用");
   }
 }

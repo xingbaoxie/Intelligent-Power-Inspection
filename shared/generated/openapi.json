@@ -1823,6 +1823,24 @@
             }
           },
           {
+            "name": "cycle",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "targetIndex",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
             "name": "capturedAt",
             "in": "query",
             "required": false,
@@ -2047,8 +2065,7 @@
                 "$ref": "#/components/schemas/RegisterRequest"
               }
             }
-          },
-          "required": true
+          }
         },
         "responses": {
           "200": {
@@ -2903,46 +2920,6 @@
         }
       }
     },
-    "/api/v1/users/{id}/role": {
-      "patch": {
-        "tags": [
-          "user-controller"
-        ],
-        "operationId": "role",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RoleRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiResponseUserDto"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/v1/users/{id}/enabled": {
       "patch": {
         "tags": [
@@ -2963,7 +2940,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/EnabledRequest"
+                "$ref": "#/components/schemas/Enabled"
               }
             }
           },
@@ -3547,7 +3524,35 @@
             "content": {
               "*/*": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApiResponseListUserDto"
+                  "$ref": "#/components/schemas/ApiResponseListUserAccount"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "user-controller"
+        ],
+        "operationId": "createUserAccount",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateUser"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseUserAccount"
                 }
               }
             }
@@ -5455,6 +5460,560 @@
           }
         }
       }
+    },
+    "/api/v1/detection-templates/checkpoint-options": {
+      "get": {
+        "tags": [
+          "detection-template-controller"
+        ],
+        "operationId": "checkpointOptions",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseListMapStringObject"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/menus": {
+      "get": {
+        "tags": [
+          "rbac-controller"
+        ],
+        "operationId": "menus",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseListMenu"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "rbac-controller"
+        ],
+        "operationId": "createMenu",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MenuChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseMenu"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/menus/order": {
+      "put": {
+        "tags": [
+          "rbac-controller"
+        ],
+        "operationId": "sortMenus",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Positions"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseListMenu"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/menus/routes": {
+      "get": {
+        "tags": [
+          "rbac-controller"
+        ],
+        "operationId": "routes_1",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseListRouteEntry"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/menus/{id}": {
+      "delete": {
+        "tags": [
+          "rbac-controller"
+        ],
+        "operationId": "deleteMenu",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseVoid"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "rbac-controller"
+        ],
+        "operationId": "updateMenu",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MenuChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseMenu"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/permissions": {
+      "get": {
+        "tags": [
+          "rbac-controller"
+        ],
+        "operationId": "permissions",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseListCatalogItem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/rbac/audit-events": {
+      "get": {
+        "tags": [
+          "rbac-controller"
+        ],
+        "operationId": "audit",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 30
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseListAuditEvent"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/roles": {
+      "get": {
+        "tags": [
+          "rbac-controller"
+        ],
+        "operationId": "roles_1",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseListRoleDetail"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "rbac-controller"
+        ],
+        "operationId": "createRole",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoleChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseRoleDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/roles/{id}": {
+      "delete": {
+        "tags": [
+          "rbac-controller"
+        ],
+        "operationId": "deleteRole",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseVoid"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "rbac-controller"
+        ],
+        "operationId": "updateRole",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoleChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseRoleDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/roles/{id}/permissions": {
+      "put": {
+        "tags": [
+          "rbac-controller"
+        ],
+        "operationId": "grants",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Grants"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseRoleDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/users/{id}": {
+      "patch": {
+        "tags": [
+          "user-controller"
+        ],
+        "operationId": "update_1",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EditUser"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseUserAccount"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/users/{id}/access": {
+      "get": {
+        "tags": [
+          "user-controller"
+        ],
+        "operationId": "access",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseAccess"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/users/{id}/password-reset": {
+      "post": {
+        "tags": [
+          "user-controller"
+        ],
+        "operationId": "resetUserPassword",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Password"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseVoid"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/users/{id}/roles": {
+      "put": {
+        "tags": [
+          "user-controller"
+        ],
+        "operationId": "roles",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Roles"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseUserAccount"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -5893,6 +6452,12 @@
           "user": {
             "$ref": "#/components/schemas/UserDto"
           },
+          "roles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Role"
+            }
+          },
           "permissions": {
             "type": "array",
             "description": "当前用户拥有的权限集合",
@@ -5907,6 +6472,23 @@
                 "alarm:ack",
                 "alarm:policy",
                 "detection:manage",
+                "page:agents",
+                "page:alarms",
+                "page:dashboard",
+                "page:detection",
+                "page:menus",
+                "page:monitor",
+                "page:notifications",
+                "page:permissions",
+                "page:records",
+                "page:robot-operations",
+                "page:robots",
+                "page:roles",
+                "page:routes",
+                "page:statistics",
+                "page:tasks",
+                "page:users",
+                "page:workorders",
                 "record:export",
                 "robot:location:view",
                 "robot:manage",
@@ -5924,8 +6506,15 @@
                 "workorder:create",
                 "workorder:process",
                 "workorder:review",
-                "workorder:view"
+                "workorder:view",
+                "workorder:view-all"
               ]
+            }
+          },
+          "menus": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Menu"
             }
           },
           "scopes": {
@@ -7086,6 +7675,12 @@
             "items": {
               "$ref": "#/components/schemas/Row"
             }
+          },
+          "points": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Point"
+            }
           }
         }
       },
@@ -7133,6 +7728,12 @@
           "user": {
             "$ref": "#/components/schemas/UserDto"
           },
+          "roles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Role"
+            }
+          },
           "permissions": {
             "type": "array",
             "description": "当前用户拥有的权限集合",
@@ -7147,6 +7748,23 @@
                 "alarm:ack",
                 "alarm:policy",
                 "detection:manage",
+                "page:agents",
+                "page:alarms",
+                "page:dashboard",
+                "page:detection",
+                "page:menus",
+                "page:monitor",
+                "page:notifications",
+                "page:permissions",
+                "page:records",
+                "page:robot-operations",
+                "page:robots",
+                "page:roles",
+                "page:routes",
+                "page:statistics",
+                "page:tasks",
+                "page:users",
+                "page:workorders",
                 "record:export",
                 "robot:location:view",
                 "robot:manage",
@@ -7164,8 +7782,15 @@
                 "workorder:create",
                 "workorder:process",
                 "workorder:review",
-                "workorder:view"
+                "workorder:view",
+                "workorder:view-all"
               ]
+            }
+          },
+          "menus": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Menu"
             }
           },
           "scopes": {
@@ -7699,6 +8324,696 @@
             "workorder:review",
             "workorder:view"
           ]
+        }
+      },
+      "Point": {
+        "type": "object",
+        "properties": {
+          "cycle": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "sequence": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "checkpoint": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string"
+          },
+          "arrival": {
+            "type": "string"
+          },
+          "photoStatus": {
+            "type": "string"
+          },
+          "template": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "photos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Photo"
+            }
+          }
+        }
+      },
+      "Photo": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "time": {
+            "type": "string"
+          },
+          "originalUrl": {
+            "type": "string"
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Result"
+            }
+          }
+        }
+      },
+      "Result": {
+        "type": "object",
+        "properties": {
+          "runId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "resultImageUrl": {
+            "type": "string"
+          },
+          "alarms": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "Role": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "builtin": {
+            "type": "boolean"
+          },
+          "enabled": {
+            "type": "boolean"
+          }
+        }
+      },
+      "Menu": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "parentId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "icon": {
+            "type": "string"
+          },
+          "routeKey": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "sortOrder": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "visible": {
+            "type": "boolean"
+          },
+          "protectedEntry": {
+            "type": "boolean"
+          },
+          "permission": {
+            "type": "string"
+          }
+        }
+      },
+      "ApiResponseListMenu": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Menu"
+            }
+          }
+        }
+      },
+      "MenuChange": {
+        "type": "object",
+        "properties": {
+          "parentId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "icon": {
+            "type": "string"
+          },
+          "routeKey": {
+            "type": "string"
+          },
+          "sortOrder": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "visible": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ApiResponseMenu": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/Menu"
+          }
+        }
+      },
+      "Positions": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MenuPosition"
+            }
+          }
+        }
+      },
+      "MenuPosition": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "parentId": {
+            "type": "string"
+          },
+          "sortOrder": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "ApiResponseListRouteEntry": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RouteEntry"
+            }
+          }
+        }
+      },
+      "RouteEntry": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "permission": {
+            "type": "string",
+            "enum": [
+              "TASK_VIEW",
+              "TASK_CREATE",
+              "TASK_DISPATCH",
+              "TASK_START_LOCAL",
+              "TASK_START_REMOTE",
+              "TASK_CONTROL",
+              "TASK_TAKEOVER",
+              "TASK_ESTOP",
+              "ROUTE_EDIT",
+              "ALARM_ACK",
+              "ROBOT_MANAGE",
+              "ROBOT_LOCATION_VIEW",
+              "ROBOT_TRACK_VIEW",
+              "DETECTION_MANAGE",
+              "USER_MANAGE",
+              "RECORD_EXPORT",
+              "WORKORDER_VIEW",
+              "WORKORDER_CREATE",
+              "WORKORDER_PROCESS",
+              "WORKORDER_REVIEW",
+              "ALARM_POLICY",
+              "AGENT_VIEW",
+              "AGENT_RUN",
+              "AGENT_APPROVE",
+              "AGENT_ADMIN",
+              "WORKORDER_VIEW_ALL",
+              "PAGE_DASHBOARD",
+              "PAGE_MONITOR",
+              "PAGE_ALARMS",
+              "PAGE_WORKORDERS",
+              "PAGE_AGENTS",
+              "PAGE_NOTIFICATIONS",
+              "PAGE_ROBOT_OPERATIONS",
+              "PAGE_TASKS",
+              "PAGE_ROUTES",
+              "PAGE_ROBOTS",
+              "PAGE_DETECTION",
+              "PAGE_RECORDS",
+              "PAGE_STATISTICS",
+              "PAGE_USERS",
+              "PAGE_ROLES",
+              "PAGE_MENUS",
+              "PAGE_PERMISSIONS"
+            ]
+          },
+          "required": {
+            "type": "string",
+            "enum": [
+              "TASK_VIEW",
+              "TASK_CREATE",
+              "TASK_DISPATCH",
+              "TASK_START_LOCAL",
+              "TASK_START_REMOTE",
+              "TASK_CONTROL",
+              "TASK_TAKEOVER",
+              "TASK_ESTOP",
+              "ROUTE_EDIT",
+              "ALARM_ACK",
+              "ROBOT_MANAGE",
+              "ROBOT_LOCATION_VIEW",
+              "ROBOT_TRACK_VIEW",
+              "DETECTION_MANAGE",
+              "USER_MANAGE",
+              "RECORD_EXPORT",
+              "WORKORDER_VIEW",
+              "WORKORDER_CREATE",
+              "WORKORDER_PROCESS",
+              "WORKORDER_REVIEW",
+              "ALARM_POLICY",
+              "AGENT_VIEW",
+              "AGENT_RUN",
+              "AGENT_APPROVE",
+              "AGENT_ADMIN",
+              "WORKORDER_VIEW_ALL",
+              "PAGE_DASHBOARD",
+              "PAGE_MONITOR",
+              "PAGE_ALARMS",
+              "PAGE_WORKORDERS",
+              "PAGE_AGENTS",
+              "PAGE_NOTIFICATIONS",
+              "PAGE_ROBOT_OPERATIONS",
+              "PAGE_TASKS",
+              "PAGE_ROUTES",
+              "PAGE_ROBOTS",
+              "PAGE_DETECTION",
+              "PAGE_RECORDS",
+              "PAGE_STATISTICS",
+              "PAGE_USERS",
+              "PAGE_ROLES",
+              "PAGE_MENUS",
+              "PAGE_PERMISSIONS"
+            ]
+          }
+        }
+      },
+      "ApiResponseListCatalogItem": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CatalogItem"
+            }
+          }
+        }
+      },
+      "CatalogItem": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "module": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "pages": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "interfaces": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "prerequisites": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "ApiResponseListAuditEvent": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AuditEvent"
+            }
+          }
+        }
+      },
+      "AuditEvent": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "actorId": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string"
+          },
+          "targetId": {
+            "type": "string"
+          },
+          "before": {
+            "type": "object"
+          },
+          "after": {
+            "type": "object"
+          },
+          "createdAt": {
+            "type": "string"
+          }
+        }
+      },
+      "ApiResponseListRoleDetail": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RoleDetail"
+            }
+          }
+        }
+      },
+      "RoleDetail": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "$ref": "#/components/schemas/Role"
+          },
+          "permissions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "userCount": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "RoleChange": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "copyFrom": {
+            "type": "string"
+          }
+        }
+      },
+      "ApiResponseRoleDetail": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/RoleDetail"
+          }
+        }
+      },
+      "Grants": {
+        "type": "object",
+        "properties": {
+          "permissions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "ApiResponseListUserAccount": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UserAccount"
+            }
+          }
+        }
+      },
+      "UserAccount": {
+        "type": "object",
+        "properties": {
+          "user": {
+            "$ref": "#/components/schemas/UserDto"
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Role"
+            }
+          }
+        }
+      },
+      "CreateUser": {
+        "type": "object",
+        "properties": {
+          "username": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "password": {
+            "type": "string"
+          },
+          "roleIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "ApiResponseUserAccount": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/UserAccount"
+          }
+        }
+      },
+      "EditUser": {
+        "type": "object",
+        "properties": {
+          "displayName": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          }
+        }
+      },
+      "ApiResponseAccess": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/Access"
+          }
+        }
+      },
+      "Access": {
+        "type": "object",
+        "properties": {
+          "roles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Role"
+            }
+          },
+          "permissions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "sources": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "Enabled": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          }
+        }
+      },
+      "Password": {
+        "type": "object",
+        "properties": {
+          "password": {
+            "type": "string"
+          }
+        }
+      },
+      "Roles": {
+        "type": "object",
+        "properties": {
+          "roleIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
         }
       }
     }

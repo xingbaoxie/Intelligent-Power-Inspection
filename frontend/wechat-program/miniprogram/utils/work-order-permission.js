@@ -7,14 +7,8 @@ function isWorkOrderAssignee(order, user) {
 }
 
 /** 调度员可见：接单大厅（未指派）+ 我的工单 */
-function filterVisibleWorkOrders(orders, user) {
-  if (!user || !orders?.length) return orders || []
-  if (user.role !== 'DISPATCHER') return orders
-  return orders.filter((o) => isWorkOrderUnassigned(o) || isWorkOrderAssignee(o, user))
-}
-
 function filterByScope(orders, user, scope) {
-  if (!user || user.role !== 'DISPATCHER' || !scope || scope === 'ALL') return orders
+  if (!user || !scope || scope === 'ALL') return orders
   if (scope === 'POOL') return orders.filter((o) => isWorkOrderUnassigned(o))
   if (scope === 'MINE') return orders.filter((o) => isWorkOrderAssignee(o, user))
   return orders
@@ -26,13 +20,11 @@ function canCreateWorkOrder(user, permissions) {
 
 function canClaimOrder(order, user, permissions) {
   if (!user || order.status !== 'PENDING') return false
-  if (user.role !== 'DISPATCHER') return false
   return hasPermission(permissions, 'workorder:process') && isWorkOrderUnassigned(order)
 }
 
 function canSubmitReview(order, user, permissions) {
   if (!user || order.status !== 'PROCESSING') return false
-  if (user.role !== 'DISPATCHER') return false
   return hasPermission(permissions, 'workorder:process') && isWorkOrderAssignee(order, user)
 }
 
@@ -52,12 +44,12 @@ function assertCanClaimOrder(order, user, permissions) {
 
 function assertCanSubmitReview(order, user, permissions) {
   if (!user) throw new Error('未登录')
-  if (!canSubmitReview(order, user, permissions)) throw new Error('仅接单调度员可提交复核')
+  if (!canSubmitReview(order, user, permissions)) throw new Error('仅接单人可提交复核')
 }
 
 function assertCanConfirmReview(order, user, permissions) {
   if (!user) throw new Error('未登录')
-  if (!canConfirmReview(order, user, permissions)) throw new Error('仅管理员可确认复核')
+  if (!canConfirmReview(order, user, permissions)) throw new Error('当前账号无复核权限')
 }
 
 function assertStatusTransition(order, nextStatus, user, permissions) {
@@ -80,7 +72,6 @@ function assertStatusTransition(order, nextStatus, user, permissions) {
 module.exports = {
   isWorkOrderAssignee,
   isWorkOrderUnassigned,
-  filterVisibleWorkOrders,
   filterByScope,
   canCreateWorkOrder,
   canClaimOrder,

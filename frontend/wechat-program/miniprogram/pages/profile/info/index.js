@@ -1,7 +1,6 @@
 const api = require('../../../services/index')
 const { profileMenuItems } = require('../../../config/menu')
 const { syncTabBar, openPage, refreshTabBarBadges } = require('../../../utils/tab-page')
-const { ROLE_LABELS } = require('../../../utils/constants')
 const { hasPermission } = require('../../../utils/permission')
 const { formatDateTimeShort } = require('../../../utils/date-time')
 const { formatBadgeCount } = require('../../../utils/badge-count')
@@ -26,11 +25,11 @@ Page({
     if (!app.requireAuth('/pages/profile/info/index')) return
     syncTabBar(this)
     const { resolveSession } = require('../../../utils/session-user')
-    const { user, role } = resolveSession()
+    const { user, roles } = resolveSession()
     const permissions = app.globalData.permissions
     this.setData({
       user,
-      roleLabel: ROLE_LABELS[role] || role,
+      roleLabel: roles.filter(role => role.enabled).map(role => role.name).join('、') || '未授权',
       form: { displayName: user.displayName || '', phone: user.phone || '', bio: user.bio || '' },
       avatarPreview: user.avatarUrl || '',
       createdLabel: formatDateTimeShort(user.createdAt),
@@ -40,7 +39,7 @@ Page({
         : '',
       profileMenu: profileMenuItems.filter((item) => !item.permission || hasPermission(permissions, item.permission)),
     })
-    if (user?.role === 'DISPATCHER' || user?.role === 'ADMIN') {
+    if (hasPermission(permissions, 'task:dispatch')) {
       refreshTabBarBadges(this, { dismissOnShow: true })
     } else {
       refreshTabBarBadges(this)
@@ -118,7 +117,6 @@ Page({
         user,
         editing: false,
         avatarPreview: user.avatarUrl || '',
-        roleLabel: ROLE_LABELS[user.role],
       })
     } catch (e) {
       wx.showToast({ title: e.message || '保存失败', icon: 'none' })

@@ -132,7 +132,7 @@ public class ManualDetectionService {
               "id",
               requestId,
               "name",
-              "Manual LocateAnything Detection",
+              "巡检图片检测",
               "createdAt",
               Instant.now().toString());
       Map<String, Object> route = map("id", "manual_route", "name", "Manual Detection");
@@ -239,7 +239,7 @@ public class ManualDetectionService {
     URI advertisedSource = URI.create(imageUrl);
     if (advertisedSource.getPath() == null
         || !advertisedSource.getPath().startsWith("/files/annotated/")) {
-      throw new ModelServiceException("LocateAnything 标注图地址非法");
+      throw new ModelServiceException("检测结果标注图地址非法");
     }
     URI source = modelBaseUri.resolve(advertisedSource.getPath());
     try {
@@ -247,27 +247,27 @@ public class ManualDetectionService {
       HttpResponse<byte[]> response =
           httpClient.send(request, HttpResponse.BodyHandlers.ofByteArray());
       if (response.statusCode() < 200 || response.statusCode() >= 300) {
-        throw new ModelServiceException("LocateAnything 标注图下载失败: HTTP " + response.statusCode());
+        throw new ModelServiceException("检测结果标注图下载失败: HTTP " + response.statusCode());
       }
       String contentType =
           response.headers().firstValue("Content-Type").orElse("").toLowerCase(Locale.ROOT);
       if (!contentType.startsWith("image/")) {
-        throw new ModelServiceException("LocateAnything 标注图响应类型非法");
+        throw new ModelServiceException("检测结果标注图响应类型非法");
       }
       if (response.body().length > MAX_ANNOTATED_IMAGE_BYTES) {
-        throw new ModelServiceException("LocateAnything 标注图超过 20MB 限制");
+        throw new ModelServiceException("检测结果标注图超过 20MB 限制");
       }
       Files.createDirectories(RESULT_DIR);
       Path output = RESULT_DIR.resolve(filename).normalize();
       if (!output.startsWith(RESULT_DIR)) {
-        throw new ModelServiceException("LocateAnything 标注图文件名非法");
+        throw new ModelServiceException("检测结果标注图文件名非法");
       }
       Files.write(output, response.body());
     } catch (InterruptedException ex) {
       Thread.currentThread().interrupt();
-      throw new ModelServiceException("LocateAnything 标注图下载被中断", ex);
+      throw new ModelServiceException("检测结果标注图下载被中断", ex);
     } catch (IOException ex) {
-      throw new ModelServiceException("LocateAnything 标注图下载失败", ex);
+      throw new ModelServiceException("检测结果标注图下载失败", ex);
     }
   }
 

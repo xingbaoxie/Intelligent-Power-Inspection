@@ -5,7 +5,6 @@ import com.powerinspection.auth.AuthDtos.LoginRequest;
 import com.powerinspection.auth.AuthDtos.LoginResponse;
 import com.powerinspection.auth.AuthDtos.MeResponse;
 import com.powerinspection.auth.AuthDtos.ProfileRequest;
-import com.powerinspection.auth.AuthDtos.RegisterRequest;
 import com.powerinspection.auth.AuthDtos.ResetPasswordRequest;
 import com.powerinspection.auth.AuthDtos.SendSmsRequest;
 import com.powerinspection.auth.AuthDtos.SendSmsResponse;
@@ -25,7 +24,6 @@ import com.powerinspection.user.UserPreferenceEntity;
 import com.powerinspection.user.UserPreferenceRepository;
 import com.powerinspection.user.UserPreferencesDto;
 import com.powerinspection.user.UserRepository;
-import com.powerinspection.user.UserRole;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.transaction.Transactional;
@@ -102,7 +100,9 @@ public class AuthService {
     return new LoginResponse(
         access,
         accessInfo.user(),
+        accessInfo.roles(),
         accessInfo.permissions(),
+        accessInfo.menus(),
         accessInfo.scopes(),
         accessInfo.features(),
         tokenService.accessExpiresAtEpochMilli());
@@ -125,7 +125,9 @@ public class AuthService {
     return new LoginResponse(
         access,
         accessInfo.user(),
+        accessInfo.roles(),
         accessInfo.permissions(),
+        accessInfo.menus(),
         accessInfo.scopes(),
         accessInfo.features(),
         tokenService.accessExpiresAtEpochMilli());
@@ -159,7 +161,9 @@ public class AuthService {
     return new LoginResponse(
         access,
         accessInfo.user(),
+        accessInfo.roles(),
         accessInfo.permissions(),
+        accessInfo.menus(),
         accessInfo.scopes(),
         accessInfo.features(),
         tokenService.accessExpiresAtEpochMilli());
@@ -178,6 +182,7 @@ public class AuthService {
 
   public SendSmsResponse sendSms(SendSmsRequest request) {
     SmsPurpose purpose = resolvePurpose(request.purpose());
+    if (purpose == SmsPurpose.REGISTER) throw ApiException.forbidden("账号由管理员创建");
     if (purpose == SmsPurpose.RESET_PASSWORD) {
       String phone = SmsVerificationService.normalizePhone(request.phone());
       requireSingleUserByPhone(phone);
@@ -192,43 +197,6 @@ public class AuthService {
         result.expiresInSeconds(),
         result.debugCode(),
         message);
-  }
-
-  @Transactional
-  public UserDto register(RegisterRequest request) {
-    String username = request.username().trim();
-    validateUsername(username);
-    validatePassword(request.password());
-    if (!request.password().equals(request.confirmPassword())) {
-      throw ApiException.badRequest("两次输入的密码不一致");
-    }
-    if (!request.agreed()) {
-      throw ApiException.badRequest("请阅读并同意服务条款");
-    }
-    if (userRepository.existsByUsername(username)) {
-      throw ApiException.badRequest("用户名已被注册");
-    }
-
-    String phone = blankToNull(request.phone());
-    if (smsProperties.verificationRequired()) {
-      phone = SmsVerificationService.normalizePhone(request.phone());
-      smsVerificationService.consumeCode(phone, SmsPurpose.REGISTER, request.smsCode());
-    }
-
-    UserEntity user = new UserEntity();
-    user.setId(Ids.next("user"));
-    user.setUsername(username);
-    user.setPasswordHash(passwordEncoder.encode(request.password()));
-    user.setDisplayName(request.displayName().trim());
-    user.setRole(UserRole.VIEWER);
-    user.setPhone(phone);
-    user.setBio("");
-    user.setAvatarUrl(defaultAvatar(user.getDisplayName(), user.getId()));
-    user.setEnabled(true);
-    user.setCreatedAt(Instant.now().toString());
-    UserEntity saved = userRepository.save(user);
-    ensurePreferences(saved.getId());
-    return UserDto.from(saved);
   }
 
   @Transactional
@@ -369,16 +337,19 @@ public class AuthService {
             });
   }
 
-  private void validateUsername(String username) {
+  public static void validateUsername(String username) {
     if (!USERNAME.matcher(username).matches()) {
       throw ApiException.badRequest(
           username.length() < 4 || username.length() > 20 ? "用户名长度为 4～20 位" : "用户名只能包含字母、数字和下划线");
     }
   }
 
-  private void validatePassword(String password) {
+  public static void validatePassword(String password) {
     if (password == null || password.length() < 8) {
       throw ApiException.badRequest("密码至少 8 位");
+    }
+    if (password.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 72) {
+      throw ApiException.badRequest("密码不能超过 72 字节");
     }
     if (!HAS_LETTER.matcher(password).find() || !HAS_DIGIT.matcher(password).find()) {
       throw ApiException.badRequest("密码须同时包含字母和数字");

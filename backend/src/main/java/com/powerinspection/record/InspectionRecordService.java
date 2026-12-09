@@ -14,7 +14,10 @@ import org.springframework.stereotype.Service;
 public class InspectionRecordService {
   private final DataStoreService dataStore;
 
-  public InspectionRecordService(DataStoreService dataStore) {
+  private final com.powerinspection.alarm.AlarmRepository alarms;
+
+  public InspectionRecordService(DataStoreService dataStore, com.powerinspection.alarm.AlarmRepository alarms) {
+    this.alarms = alarms;
     this.dataStore = dataStore;
   }
 
@@ -42,7 +45,7 @@ public class InspectionRecordService {
     }
 
     Map<String, Object> robot = dataStore.find(DataCategory.ROBOT, text(task.get("robotId")));
-    long alarmCount =
+    long alarmCount = executionId != null && !executionId.isBlank() ? alarms.countForExecution(executionId) :
         dataStore.count(DataCategory.ALARM, null, null, Map.of("taskId", taskId));
     String routeName = fallback(route.get("name"), "-");
     String robotName = robot == null ? "-" : fallback(robot.get("name"), "-");
@@ -71,6 +74,17 @@ public class InspectionRecordService {
       record.put("executionId", executionId);
     }
     return dataStore.upsert(DataCategory.RECORD, record);
+  }
+
+  public Map<String, Object> currentSummary(Map<String, Object> record) {
+    String executionId = text(record.get("executionId"));
+    if (executionId == null || executionId.isBlank()) return record;
+    var current = new LinkedHashMap<>(record);
+    long count = alarms.countForExecution(executionId);
+    current.put("alarmCount", count);
+    if ("COMPLETED".equals(record.get("status"))) current.put("summary", "完成 " + record.get("routeName")
+        + " 巡检，共 " + record.get("checkpointCount") + " 个检查点，触发 " + count + " 条告警");
+    return current;
   }
 
   private static String recordId(String executionId) {

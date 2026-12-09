@@ -97,13 +97,13 @@ Page({
     if (!app.requireAuth('/pages/dashboard/index')) return
     syncTabBar(this)
     const { resolveSession } = require('../../utils/session-user')
-    const { user, role } = resolveSession()
+    const { user } = resolveSession()
     const permissions = app.globalData.permissions || []
     const hour = new Date().getHours()
     this.setData({
       user,
-      isDispatcher: role === 'DISPATCHER',
-      isViewer: role === 'VIEWER',
+      isDispatcher: hasPermission(permissions, 'task:dispatch'),
+      isViewer: !hasPermission(permissions, 'workorder:process'),
       canAck: hasPermission(permissions, 'alarm:ack'),
       greeting: hour < 12 ? '早上好' : hour < 18 ? '下午好' : '晚上好',
     })

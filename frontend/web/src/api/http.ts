@@ -22,6 +22,9 @@ const SESSION_KEY = 'pi_session'
 let refreshPromise: Promise<boolean> | null = null
 let sessionExpiredHandler: (() => void) | null = null
 let sessionExpiryNotified = false
+let permissionDenied: (() => void) | null = null
+
+export function setPermissionDeniedHandler(handler: () => void) { permissionDenied = handler }
 
 export function setSessionExpiredHandler(handler: (() => void) | null) {
   sessionExpiredHandler = handler
@@ -124,6 +127,8 @@ async function request<T>(path: string, init: RequestInit = {}, retried = false)
     }
     notifySessionExpired()
   }
+
+  if (response.status === 403 && token && path !== '/auth/me') permissionDenied?.()
 
   const contentType = response.headers.get('content-type') || ''
   if (contentType.includes('multipart/form-data')) {

@@ -2,7 +2,7 @@
   <div class="detection-page">
     <PageHeader
       title="检测策略"
-      description="上传或选择巡检图片，配置检测项并调用 LocateAnything 模型验证定位结果。"
+      description="上传本地图片或选择机器人巡检照片，配置检测项后查看识别结果和标注位置。"
       :breadcrumbs="[{ label: '资产感知' }, { label: '检测策略' }]"
     />
 
@@ -11,7 +11,6 @@
         <div class="card-header">
           <div>
             <span class="table-title">图片检测</span>
-            <p>选择本地图片或机器人巡检图片，配置检测项后发起模型检测。</p>
           </div>
           <el-segmented v-model="sourceMode" :options="sourceOptions" />
         </div>
@@ -124,7 +123,7 @@
             <el-button @click="resetManualDetection">清空</el-button>
             <el-button type="primary" :loading="detecting" @click="submitManualDetection">
               <el-icon><Search /></el-icon>
-              调用模型检测
+              开始检测
             </el-button>
           </div>
         </section>
@@ -143,7 +142,7 @@
                 aria-live="polite"
               >
                 <div class="running-progress__header">
-                  <strong>模型检测中</strong>
+                  <strong>正在检测</strong>
                   <span>{{ manualElapsedLabel }}</span>
                 </div>
                 <div class="running-progress__track" aria-hidden="true">
@@ -153,7 +152,7 @@
               </div>
               <el-alert
                 v-if="manualResult.status === 'FAILED'"
-                :title="manualResult.errorMessage || '模型检测失败'"
+                :title="manualResult.errorMessage || '图片检测失败'"
                 type="error"
                 show-icon
                 :closable="false"
@@ -214,16 +213,16 @@
                   </div>
                 </figure>
               </div>
-              <el-empty v-else-if="manualResult.status === 'SUCCEEDED'" description="模型未定位到目标" :image-size="56" />
+              <el-empty v-else-if="manualResult.status === 'SUCCEEDED'" description="未检测到目标" :image-size="56" />
               <el-table :data="manualResult.findings" size="small" border>
                 <el-table-column label="检测项" min-width="120">
-                  <template #default="{ row }: { row: LocateAnythingFinding }">{{ findingItemName(row) }}</template>
+                  <template #default="{ row }: { row: DetectionFinding }">{{ findingItemName(row) }}</template>
                 </el-table-column>
                 <el-table-column label="框上名称" min-width="100" show-overflow-tooltip>
-                  <template #default="{ row }: { row: LocateAnythingFinding }">{{ row.label || '-' }}</template>
+                  <template #default="{ row }: { row: DetectionFinding }">{{ row.label || '-' }}</template>
                 </el-table-column>
                 <el-table-column label="bbox" min-width="120">
-                  <template #default="{ row }: { row: LocateAnythingFinding }">{{ bboxText(row.bbox) }}</template>
+                  <template #default="{ row }: { row: DetectionFinding }">{{ bboxText(row.bbox) }}</template>
                 </el-table-column>
               </el-table>
             </div>
@@ -339,7 +338,7 @@ import {
   DETECTION_LABELS,
   type DetectionItem,
   type DetectionRun,
-  type LocateAnythingFinding,
+  type DetectionFinding,
   type ManualDetectionResponse,
   type RobotInspectionImage,
 } from '@/types'
@@ -595,7 +594,7 @@ async function submitManualDetection() {
     const submitted = manualResult.value
     if (submitted) startManualDetectionPolling(submitted.requestId)
   } catch (error) {
-    ElMessage.error(error instanceof Error ? error.message : '模型检测失败')
+    ElMessage.error(error instanceof Error ? error.message : '图片检测失败')
     detecting.value = false
   }
 }
@@ -627,9 +626,9 @@ async function refreshManualDetection(requestId: string) {
     manualRunStartedAt.value = null
     detecting.value = false
     if (result.status === 'SUCCEEDED') {
-      ElMessage.success('模型检测完成')
+      ElMessage.success('图片检测完成')
     } else {
-      ElMessage.error(result.errorMessage || '模型检测失败')
+      ElMessage.error(result.errorMessage || '图片检测失败')
     }
   } catch (error) {
     stopManualDetectionPolling()
@@ -765,6 +764,7 @@ function fmt(value: string) {
 }
 
 function statusLabel(status: DetectionRun['status']) {
+  if (status === 'ALARM_PENDING') return '告警处理中'
   return status === 'RUNNING' ? '检测中' : status === 'SUCCEEDED' ? '成功' : '失败'
 }
 
@@ -774,7 +774,7 @@ function statusTagType(status: DetectionRun['status']) {
 
 function runSourceLabel(sourceType: DetectionRun['sourceType']) {
   if (sourceType === 'ROBOT_IMAGE') return '机器人图片'
-  if (sourceType === 'TASK_CHECKPOINT') return '正式任务'
+  if (sourceType === 'TASK_CHECKPOINT' || sourceType === 'ROUTE_SNAPSHOT') return '正式任务'
   return '本地上传'
 }
 
@@ -799,7 +799,7 @@ function bboxText(bbox: number[]) {
   return bbox && bbox.length ? bbox.join(', ') : '-'
 }
 
-function findingItemName(finding: LocateAnythingFinding) {
+function findingItemName(finding: DetectionFinding) {
   const item = manualResult.value?.detections?.find((candidate) => candidate.itemId === finding.itemId)
   return item?.name || DETECTION_LABELS[finding.type] || finding.label || '检测项'
 }

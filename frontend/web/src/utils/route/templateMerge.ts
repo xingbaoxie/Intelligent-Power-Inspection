@@ -18,8 +18,12 @@ export function mergeManagedRouteFields(
   const pose = { x: editable.start.x, y: editable.start.y, yaw: editable.start.yaw }
   const targets = editable.targets.map((item) => {
     const targetPose = { x: item.x, y: item.y, yaw: item.yaw }
+    const original = { ...sourceTargets.get(item.id) }
+    delete original.detection_snapshot
+    delete original.detection_template_id
     return {
-      ...(sourceTargets.get(item.id) || {}), id: item.id, name: item.name || item.id, pose: targetPose,
+      ...original,
+      ...(item.detectionTemplateId !== undefined ? { detection_template_id: item.detectionTemplateId } : {}), id: item.id, name: item.name || item.id, pose: targetPose,
       ...(item.capturePhoto || sourceTargets.get(item.id)?.capture_photo !== undefined ? { capture_photo: !!item.capturePhoto } : {}),
       location: mapPose(targetPose), task_duration_sec: item.taskDuration,
     }

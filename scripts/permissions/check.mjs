@@ -19,38 +19,21 @@ function parseGeneratedJson(filePath) {
   return JSON.parse(fs.readFileSync(filePath, 'utf8'))
 }
 
-function parseWebGenerated(byRoleExpected, allExpected) {
+function parseWebGenerated(allExpected) {
   const source = fs.readFileSync(webOutPath, 'utf8')
   assertNoLegacyCatalog()
-  for (const [role, perms] of Object.entries(byRoleExpected)) {
-    const block = extractRoleBlock(source, role)
-    const parsed = parseQuotedList(block)
-    assertSame(`${path.relative(repoRoot, webOutPath)} [${role}]`, parsed, perms)
-  }
   const valuesBlock = source.match(/export const PERMISSION_VALUES = \[([\s\S]*?)\] as const/)
   if (!valuesBlock) throw new Error('Web generated: 无法解析 PERMISSION_VALUES')
   const parsedValues = parseQuotedList(valuesBlock[1])
   assertSame(`${path.relative(repoRoot, webOutPath)} PERMISSION_VALUES`, parsedValues, allExpected)
 }
 
-function parseMpGenerated(byRoleExpected, allExpected) {
+function parseMpGenerated(allExpected) {
   const source = fs.readFileSync(mpOutPath, 'utf8')
-  for (const [role, perms] of Object.entries(byRoleExpected)) {
-    const block = extractRoleBlock(source, role)
-    const parsed = parseQuotedList(block)
-    assertSame(`${path.relative(repoRoot, mpOutPath)} [${role}]`, parsed, perms)
-  }
   const valuesBlock = source.match(/const PERMISSION_VALUES = \[([\s\S]*?)\]/)
   if (!valuesBlock) throw new Error('Mini-program generated: 无法解析 PERMISSION_VALUES')
   const parsedValues = parseQuotedList(valuesBlock[1])
   assertSame(`${path.relative(repoRoot, mpOutPath)} PERMISSION_VALUES`, parsedValues, allExpected)
-}
-
-function extractRoleBlock(source, role) {
-  const re = new RegExp(`${role}:\\s*\\[([\\s\\S]*?)\\],`)
-  const match = source.match(re)
-  if (!match) throw new Error(`无法解析角色块: ${role}`)
-  return match[1]
 }
 
 function parseQuotedList(raw) {
@@ -78,9 +61,6 @@ function assertNoLegacyCatalog() {
 
 function assertManifestMatchesBackend(backend, committed) {
   assertSame('permissions.json permissions', committed.permissions, backend.permissions)
-  for (const role of Object.keys(backend.byRole)) {
-    assertSame(`permissions.json [${role}]`, committed.byRole[role] || [], backend.byRole[role])
-  }
 }
 
 let ok = true
@@ -88,8 +68,8 @@ try {
   const backend = loadBackendPermissionManifest()
   const committed = parseGeneratedJson(manifestPath)
   assertManifestMatchesBackend(backend, committed)
-  parseWebGenerated(backend.byRole, backend.permissions)
-  parseMpGenerated(backend.byRole, backend.permissions)
+  parseWebGenerated(backend.permissions)
+  parseMpGenerated(backend.permissions)
   assertNoLegacyCatalog()
   console.log('权限定义校验通过：backend ↔ shared/generated ↔ Web ↔ 小程序')
 } catch (err) {

@@ -12,6 +12,23 @@ components:
         - alarm:ack
         - alarm:policy
         - detection:manage
+        - page:agents
+        - page:alarms
+        - page:dashboard
+        - page:detection
+        - page:menus
+        - page:monitor
+        - page:notifications
+        - page:permissions
+        - page:records
+        - page:robot-operations
+        - page:robots
+        - page:roles
+        - page:routes
+        - page:statistics
+        - page:tasks
+        - page:users
+        - page:workorders
         - record:export
         - robot:location:view
         - robot:manage
@@ -30,6 +47,7 @@ components:
         - workorder:process
         - workorder:review
         - workorder:view
+        - workorder:view-all
     AuthScopes:
       type: object
       additionalProperties: false

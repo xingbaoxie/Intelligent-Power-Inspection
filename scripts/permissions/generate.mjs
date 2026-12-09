@@ -83,27 +83,11 @@ ${enumLines}
 }
 
 function writeWebTs(manifest) {
-  const union = manifest.permissions.map((p) => `  | '${p}'`).join('\n')
-  const byRoleEntries = Object.entries(manifest.byRole)
-    .map(([role, perms]) => `  ${role}: [\n${perms.map((p) => `    '${p}',`).join('\n')}\n  ],`)
-    .join('\n')
-
   const content = `${banner}export const PERMISSION_VALUES = [
 ${manifest.permissions.map((p) => `  '${p}',`).join('\n')}
 ] as const
 
 export type Permission = (typeof PERMISSION_VALUES)[number]
-
-/** Mock 演示登录专用 — 联调时权限必须来自 /auth/login 或 /auth/me */
-export const PERMISSIONS_BY_ROLE: Record<'ADMIN' | 'DISPATCHER' | 'VIEWER', Permission[]> = {
-${byRoleEntries}
-}
-
-/** @deprecated 仅 Mock 登录使用；运行时勿调用 */
-export function permissionsForRole(role: 'ADMIN' | 'DISPATCHER' | 'VIEWER' | undefined): Permission[] {
-  if (!role) return []
-  return [...(PERMISSIONS_BY_ROLE[role] || [])]
-}
 `
   fs.mkdirSync(path.dirname(webOutPath), { recursive: true })
   fs.writeFileSync(webOutPath, content, 'utf8')
@@ -111,29 +95,11 @@ export function permissionsForRole(role: 'ADMIN' | 'DISPATCHER' | 'VIEWER' | und
 
 function writeMiniProgramJs(manifest) {
   const values = manifest.permissions.map((p) => `  '${p}',`).join('\n')
-  const byRoleEntries = Object.entries(manifest.byRole)
-    .map(([role, perms]) => `  ${role}: [\n${perms.map((p) => `    '${p}',`).join('\n')}\n  ],`)
-    .join('\n')
-
   const content = `${banner}const PERMISSION_VALUES = [
 ${values}
 ]
 
-/** Mock 演示登录专用 — 联调时权限必须来自 /auth/login 或 /auth/me */
-const PERMISSIONS_BY_ROLE = {
-${byRoleEntries}
-}
-
-function permissionsForRole(role) {
-  if (!role) return []
-  return [...(PERMISSIONS_BY_ROLE[role] || [])]
-}
-
-module.exports = {
-  PERMISSION_VALUES,
-  PERMISSIONS_BY_ROLE,
-  permissionsForRole,
-}
+module.exports = { PERMISSION_VALUES }
 `
   fs.mkdirSync(path.dirname(mpOutPath), { recursive: true })
   fs.writeFileSync(mpOutPath, content, 'utf8')

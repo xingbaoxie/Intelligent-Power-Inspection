@@ -36,6 +36,7 @@ import org.springframework.test.context.ActiveProfiles;
 @ActiveProfiles("test")
 @SpringBootTest
 class AuditedAgentServiceTests {
+  @Autowired com.powerinspection.rbac.RbacService rbac;
   @Autowired AuditedAgentService agentService;
 
   @Autowired DataStoreService dataStore;
@@ -61,7 +62,8 @@ class AuditedAgentServiceTests {
     dispatcher.setRole(UserRole.DISPATCHER);
     dispatcher.setEnabled(true);
     dispatcher.setCreatedAt(Instant.now().toString());
-    userRepository.save(dispatcher);
+    userRepository.saveAndFlush(dispatcher);
+    rbac.replaceUserRoles(dispatcher.getId(), List.of("DISPATCHER"));
 
     approver = userRepository.findById("agent_test_approver").orElseGet(UserEntity::new);
     approver.setId("agent_test_approver");
@@ -72,7 +74,8 @@ class AuditedAgentServiceTests {
     approver.setRole(UserRole.ADMIN);
     approver.setEnabled(true);
     approver.setCreatedAt(Instant.now().toString());
-    userRepository.save(approver);
+    userRepository.saveAndFlush(approver);
+    rbac.replaceUserRoles(approver.getId(), List.of("ADMIN"));
 
     seedAlarm("agent_test_alarm", "HIGH", "测试安全帽告警");
     seedAlarm("agent_test_alarm_iso", "HIGH", "测试安全帽告警-隔离");

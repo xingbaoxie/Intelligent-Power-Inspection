@@ -933,22 +933,6 @@ export interface paths {
         patch: operations["updateStatus"];
         trace?: never;
     };
-    "/api/v1/users/{id}/role": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch: operations["role"];
-        trace?: never;
-    };
     "/api/v1/users/{id}/enabled": {
         parameters: {
             query?: never;
@@ -1118,7 +1102,7 @@ export interface paths {
         };
         get: operations["list"];
         put?: never;
-        post?: never;
+        post: operations["createUserAccount"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1957,6 +1941,230 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/detection-templates/checkpoint-options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["checkpointOptions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/menus": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["menus"];
+        put?: never;
+        post: operations["createMenu"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/menus/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["sortMenus"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/menus/routes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["routes_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/menus/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["deleteMenu"];
+        options?: never;
+        head?: never;
+        patch: operations["updateMenu"];
+        trace?: never;
+    };
+    "/api/v1/permissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["permissions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rbac/audit-events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["audit"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/roles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["roles_1"];
+        put?: never;
+        post: operations["createRole"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/roles/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["deleteRole"];
+        options?: never;
+        head?: never;
+        patch: operations["updateRole"];
+        trace?: never;
+    };
+    "/api/v1/roles/{id}/permissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["grants"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["update_1"];
+        trace?: never;
+    };
+    "/api/v1/users/{id}/access": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["access"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/{id}/password-reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["resetUserPassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/{id}/roles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["roles"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2115,8 +2323,10 @@ export interface components {
         LoginResponse: {
             token?: string;
             user?: components["schemas"]["UserDto"];
+            roles?: components["schemas"]["Role"][];
             /** @description 当前用户拥有的权限集合 */
-            permissions?: ("agent:admin" | "agent:approve" | "agent:run" | "agent:view" | "alarm:ack" | "alarm:policy" | "detection:manage" | "record:export" | "robot:location:view" | "robot:manage" | "robot:track:view" | "route:edit" | "task:control" | "task:create" | "task:dispatch" | "task:estop" | "task:start-local" | "task:start-remote" | "task:takeover" | "task:view" | "user:manage" | "workorder:create" | "workorder:process" | "workorder:review" | "workorder:view")[];
+            permissions?: ("agent:admin" | "agent:approve" | "agent:run" | "agent:view" | "alarm:ack" | "alarm:policy" | "detection:manage" | "page:agents" | "page:alarms" | "page:dashboard" | "page:detection" | "page:menus" | "page:monitor" | "page:notifications" | "page:permissions" | "page:records" | "page:robot-operations" | "page:robots" | "page:roles" | "page:routes" | "page:statistics" | "page:tasks" | "page:users" | "page:workorders" | "record:export" | "robot:location:view" | "robot:manage" | "robot:track:view" | "route:edit" | "task:control" | "task:create" | "task:dispatch" | "task:estop" | "task:start-local" | "task:start-remote" | "task:takeover" | "task:view" | "user:manage" | "workorder:create" | "workorder:process" | "workorder:review" | "workorder:view" | "workorder:view-all")[];
+            menus?: components["schemas"]["Menu"][];
             scopes?: {
                 [key: string]: Record<string, never>;
             };
@@ -2520,6 +2730,7 @@ export interface components {
             status?: string;
             reason?: string;
             rows?: components["schemas"]["Row"][];
+            points?: components["schemas"]["Point"][];
         };
         Row: {
             time?: string;
@@ -2537,8 +2748,10 @@ export interface components {
         };
         MeResponse: {
             user?: components["schemas"]["UserDto"];
+            roles?: components["schemas"]["Role"][];
             /** @description 当前用户拥有的权限集合 */
-            permissions?: ("agent:admin" | "agent:approve" | "agent:run" | "agent:view" | "alarm:ack" | "alarm:policy" | "detection:manage" | "record:export" | "robot:location:view" | "robot:manage" | "robot:track:view" | "route:edit" | "task:control" | "task:create" | "task:dispatch" | "task:estop" | "task:start-local" | "task:start-remote" | "task:takeover" | "task:view" | "user:manage" | "workorder:create" | "workorder:process" | "workorder:review" | "workorder:view")[];
+            permissions?: ("agent:admin" | "agent:approve" | "agent:run" | "agent:view" | "alarm:ack" | "alarm:policy" | "detection:manage" | "page:agents" | "page:alarms" | "page:dashboard" | "page:detection" | "page:menus" | "page:monitor" | "page:notifications" | "page:permissions" | "page:records" | "page:robot-operations" | "page:robots" | "page:roles" | "page:routes" | "page:statistics" | "page:tasks" | "page:users" | "page:workorders" | "record:export" | "robot:location:view" | "robot:manage" | "robot:track:view" | "route:edit" | "task:control" | "task:create" | "task:dispatch" | "task:estop" | "task:start-local" | "task:start-remote" | "task:takeover" | "task:view" | "user:manage" | "workorder:create" | "workorder:process" | "workorder:review" | "workorder:view" | "workorder:view-all")[];
+            menus?: components["schemas"]["Menu"][];
             scopes?: {
                 [key: string]: Record<string, never>;
             };
@@ -2697,6 +2910,207 @@ export interface components {
         PermissionCode: "agent:admin" | "agent:approve" | "agent:run" | "agent:view" | "alarm:ack" | "alarm:policy" | "detection:manage" | "record:export" | "robot:location:view" | "robot:manage" | "robot:track:view" | "route:edit" | "task:control" | "task:create" | "task:dispatch" | "task:estop" | "task:start-local" | "task:start-remote" | "task:takeover" | "task:view" | "user:manage" | "workorder:create" | "workorder:process" | "workorder:review" | "workorder:view";
         /** @description 当前用户拥有的权限集合 */
         PermissionCodeList: ("agent:admin" | "agent:approve" | "agent:run" | "agent:view" | "alarm:ack" | "alarm:policy" | "detection:manage" | "record:export" | "robot:location:view" | "robot:manage" | "robot:track:view" | "route:edit" | "task:control" | "task:create" | "task:dispatch" | "task:estop" | "task:start-local" | "task:start-remote" | "task:takeover" | "task:view" | "user:manage" | "workorder:create" | "workorder:process" | "workorder:review" | "workorder:view")[];
+        Point: {
+            /** Format: int32 */
+            cycle?: number;
+            /** Format: int32 */
+            sequence?: number;
+            checkpoint?: string;
+            name?: string;
+            action?: string;
+            arrival?: string;
+            photoStatus?: string;
+            template?: string;
+            items?: string[];
+            photos?: components["schemas"]["Photo"][];
+        };
+        Photo: {
+            id?: string;
+            time?: string;
+            originalUrl?: string;
+            results?: components["schemas"]["Result"][];
+        };
+        Result: {
+            runId?: string;
+            status?: string;
+            detail?: string;
+            resultImageUrl?: string;
+            alarms?: string[];
+        };
+        Role: {
+            id?: string;
+            code?: string;
+            name?: string;
+            description?: string;
+            builtin?: boolean;
+            enabled?: boolean;
+        };
+        Menu: {
+            id?: string;
+            parentId?: string;
+            name?: string;
+            icon?: string;
+            routeKey?: string;
+            path?: string;
+            /** Format: int32 */
+            sortOrder?: number;
+            visible?: boolean;
+            protectedEntry?: boolean;
+            permission?: string;
+        };
+        ApiResponseListMenu: {
+            /** Format: int32 */
+            code?: number;
+            message?: string;
+            data?: components["schemas"]["Menu"][];
+        };
+        MenuChange: {
+            parentId?: string;
+            name?: string;
+            icon?: string;
+            routeKey?: string;
+            /** Format: int32 */
+            sortOrder?: number;
+            visible?: boolean;
+        };
+        ApiResponseMenu: {
+            /** Format: int32 */
+            code?: number;
+            message?: string;
+            data?: components["schemas"]["Menu"];
+        };
+        Positions: {
+            items?: components["schemas"]["MenuPosition"][];
+        };
+        MenuPosition: {
+            id?: string;
+            parentId?: string;
+            /** Format: int32 */
+            sortOrder?: number;
+        };
+        ApiResponseListRouteEntry: {
+            /** Format: int32 */
+            code?: number;
+            message?: string;
+            data?: components["schemas"]["RouteEntry"][];
+        };
+        RouteEntry: {
+            key?: string;
+            name?: string;
+            /** @enum {string} */
+            permission?: "TASK_VIEW" | "TASK_CREATE" | "TASK_DISPATCH" | "TASK_START_LOCAL" | "TASK_START_REMOTE" | "TASK_CONTROL" | "TASK_TAKEOVER" | "TASK_ESTOP" | "ROUTE_EDIT" | "ALARM_ACK" | "ROBOT_MANAGE" | "ROBOT_LOCATION_VIEW" | "ROBOT_TRACK_VIEW" | "DETECTION_MANAGE" | "USER_MANAGE" | "RECORD_EXPORT" | "WORKORDER_VIEW" | "WORKORDER_CREATE" | "WORKORDER_PROCESS" | "WORKORDER_REVIEW" | "ALARM_POLICY" | "AGENT_VIEW" | "AGENT_RUN" | "AGENT_APPROVE" | "AGENT_ADMIN" | "WORKORDER_VIEW_ALL" | "PAGE_DASHBOARD" | "PAGE_MONITOR" | "PAGE_ALARMS" | "PAGE_WORKORDERS" | "PAGE_AGENTS" | "PAGE_NOTIFICATIONS" | "PAGE_ROBOT_OPERATIONS" | "PAGE_TASKS" | "PAGE_ROUTES" | "PAGE_ROBOTS" | "PAGE_DETECTION" | "PAGE_RECORDS" | "PAGE_STATISTICS" | "PAGE_USERS" | "PAGE_ROLES" | "PAGE_MENUS" | "PAGE_PERMISSIONS";
+            /** @enum {string} */
+            required?: "TASK_VIEW" | "TASK_CREATE" | "TASK_DISPATCH" | "TASK_START_LOCAL" | "TASK_START_REMOTE" | "TASK_CONTROL" | "TASK_TAKEOVER" | "TASK_ESTOP" | "ROUTE_EDIT" | "ALARM_ACK" | "ROBOT_MANAGE" | "ROBOT_LOCATION_VIEW" | "ROBOT_TRACK_VIEW" | "DETECTION_MANAGE" | "USER_MANAGE" | "RECORD_EXPORT" | "WORKORDER_VIEW" | "WORKORDER_CREATE" | "WORKORDER_PROCESS" | "WORKORDER_REVIEW" | "ALARM_POLICY" | "AGENT_VIEW" | "AGENT_RUN" | "AGENT_APPROVE" | "AGENT_ADMIN" | "WORKORDER_VIEW_ALL" | "PAGE_DASHBOARD" | "PAGE_MONITOR" | "PAGE_ALARMS" | "PAGE_WORKORDERS" | "PAGE_AGENTS" | "PAGE_NOTIFICATIONS" | "PAGE_ROBOT_OPERATIONS" | "PAGE_TASKS" | "PAGE_ROUTES" | "PAGE_ROBOTS" | "PAGE_DETECTION" | "PAGE_RECORDS" | "PAGE_STATISTICS" | "PAGE_USERS" | "PAGE_ROLES" | "PAGE_MENUS" | "PAGE_PERMISSIONS";
+        };
+        ApiResponseListCatalogItem: {
+            /** Format: int32 */
+            code?: number;
+            message?: string;
+            data?: components["schemas"]["CatalogItem"][];
+        };
+        CatalogItem: {
+            code?: string;
+            name?: string;
+            module?: string;
+            kind?: string;
+            description?: string;
+            roles?: string[];
+            pages?: string[];
+            interfaces?: string[];
+            prerequisites?: string[];
+        };
+        ApiResponseListAuditEvent: {
+            /** Format: int32 */
+            code?: number;
+            message?: string;
+            data?: components["schemas"]["AuditEvent"][];
+        };
+        AuditEvent: {
+            id?: string;
+            actorId?: string;
+            action?: string;
+            targetId?: string;
+            before?: Record<string, never>;
+            after?: Record<string, never>;
+            createdAt?: string;
+        };
+        ApiResponseListRoleDetail: {
+            /** Format: int32 */
+            code?: number;
+            message?: string;
+            data?: components["schemas"]["RoleDetail"][];
+        };
+        RoleDetail: {
+            role?: components["schemas"]["Role"];
+            permissions?: string[];
+            /** Format: int64 */
+            userCount?: number;
+        };
+        RoleChange: {
+            code?: string;
+            name?: string;
+            description?: string;
+            enabled?: boolean;
+            copyFrom?: string;
+        };
+        ApiResponseRoleDetail: {
+            /** Format: int32 */
+            code?: number;
+            message?: string;
+            data?: components["schemas"]["RoleDetail"];
+        };
+        Grants: {
+            permissions?: string[];
+        };
+        ApiResponseListUserAccount: {
+            /** Format: int32 */
+            code?: number;
+            message?: string;
+            data?: components["schemas"]["UserAccount"][];
+        };
+        UserAccount: {
+            user?: components["schemas"]["UserDto"];
+            roles?: components["schemas"]["Role"][];
+        };
+        CreateUser: {
+            username?: string;
+            displayName?: string;
+            phone?: string;
+            password?: string;
+            roleIds?: string[];
+        };
+        ApiResponseUserAccount: {
+            /** Format: int32 */
+            code?: number;
+            message?: string;
+            data?: components["schemas"]["UserAccount"];
+        };
+        EditUser: {
+            displayName?: string;
+            phone?: string;
+        };
+        ApiResponseAccess: {
+            /** Format: int32 */
+            code?: number;
+            message?: string;
+            data?: components["schemas"]["Access"];
+        };
+        Access: {
+            roles?: components["schemas"]["Role"][];
+            permissions?: string[];
+            sources?: {
+                [key: string]: string[];
+            };
+        };
+        Enabled: {
+            enabled?: boolean;
+        };
+        Password: {
+            password?: string;
+        };
+        Roles: {
+            roleIds?: string[];
+        };
     };
     responses: never;
     parameters: never;
@@ -3868,6 +4282,8 @@ export interface operations {
                 executionId: string;
                 taskId: string;
                 checkpointId: string;
+                cycle?: number;
+                targetIndex?: number;
                 capturedAt?: string;
                 imageSha256?: string;
             };
@@ -4030,7 +4446,7 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody: {
+        requestBody?: {
             content: {
                 "application/json": components["schemas"]["RegisterRequest"];
             };
@@ -4679,32 +5095,6 @@ export interface operations {
             };
         };
     };
-    role: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RoleRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ApiResponseUserDto"];
-                };
-            };
-        };
-    };
     enabled: {
         parameters: {
             query?: never;
@@ -4716,7 +5106,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["EnabledRequest"];
+                "application/json": components["schemas"]["Enabled"];
             };
         };
         responses: {
@@ -5150,7 +5540,31 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["ApiResponseListUserDto"];
+                    "*/*": components["schemas"]["ApiResponseListUserAccount"];
+                };
+            };
+        };
+    };
+    createUserAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateUser"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseUserAccount"];
                 };
             };
         };
@@ -6397,6 +6811,423 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseListApproverCandidate"];
+                };
+            };
+        };
+    };
+    checkpointOptions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListMapStringObject"];
+                };
+            };
+        };
+    };
+    menus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListMenu"];
+                };
+            };
+        };
+    };
+    createMenu: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MenuChange"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseMenu"];
+                };
+            };
+        };
+    };
+    sortMenus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Positions"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListMenu"];
+                };
+            };
+        };
+    };
+    routes_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListRouteEntry"];
+                };
+            };
+        };
+    };
+    deleteMenu: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseVoid"];
+                };
+            };
+        };
+    };
+    updateMenu: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MenuChange"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseMenu"];
+                };
+            };
+        };
+    };
+    permissions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListCatalogItem"];
+                };
+            };
+        };
+    };
+    audit: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListAuditEvent"];
+                };
+            };
+        };
+    };
+    roles_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListRoleDetail"];
+                };
+            };
+        };
+    };
+    createRole: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoleChange"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseRoleDetail"];
+                };
+            };
+        };
+    };
+    deleteRole: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseVoid"];
+                };
+            };
+        };
+    };
+    updateRole: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoleChange"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseRoleDetail"];
+                };
+            };
+        };
+    };
+    grants: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Grants"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseRoleDetail"];
+                };
+            };
+        };
+    };
+    update_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EditUser"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseUserAccount"];
+                };
+            };
+        };
+    };
+    access: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseAccess"];
+                };
+            };
+        };
+    };
+    resetUserPassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Password"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseVoid"];
+                };
+            };
+        };
+    };
+    roles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Roles"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseUserAccount"];
                 };
             };
         };

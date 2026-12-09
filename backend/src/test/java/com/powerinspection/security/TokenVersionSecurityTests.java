@@ -73,25 +73,11 @@ class TokenVersionSecurityTests {
   void passwordChangeInvalidatesPreviousAccessToken() throws Exception {
     String username = "tv_pwd_" + System.currentTimeMillis();
     String phone = "1390000" + String.format("%04d", (int) (System.currentTimeMillis() % 10000));
-    String smsCode = sendRegisterSmsCode(phone);
-    mockMvc
-        .perform(
-            post("/api/v1/auth/register")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(
-                    """
-          {
-            "username":"%s",
-            "password":"Tester123",
-            "confirmPassword":"Tester123",
-            "displayName":"Token Version",
-            "phone":"%s",
-            "smsCode":"%s",
-            "agreed":true
-          }
-          """
-                        .formatted(username, phone, smsCode)))
-        .andExpect(status().isOk());
+    String adminToken = login("admin", "Admin@123");
+    mockMvc.perform(post("/api/v1/users").header("Authorization", "Bearer " + adminToken)
+        .contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsString(java.util.Map.of(
+            "username", username, "password", "Tester123", "displayName", "Token Version", "phone", phone,
+            "roleIds", java.util.List.of("VIEWER"))))).andExpect(status().isOk());
 
     String oldToken = login(username, "Tester123");
     mockMvc
@@ -169,19 +155,5 @@ class TokenVersionSecurityTests {
     return root.path("data").path("token").asText();
   }
 
-  private String sendRegisterSmsCode(String phone) throws Exception {
-    MvcResult result =
-        mockMvc
-            .perform(
-                post("/api/v1/auth/sms/send")
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .content("{\"phone\":\"" + phone + "\",\"purpose\":\"REGISTER\"}"))
-            .andExpect(status().isOk())
-            .andReturn();
-    return objectMapper
-        .readTree(result.getResponse().getContentAsString())
-        .path("data")
-        .path("debugCode")
-        .asText();
-  }
+
 }

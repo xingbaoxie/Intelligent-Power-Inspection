@@ -64,6 +64,7 @@ class PlatformStub:
                     assert b'name="executionId"' in body and b'execution-1' in body
                     assert b'name="taskId"' in body and b'task-1' in body
                     assert b'name="checkpointId"' in body and b'checkpoint-1' in body
+                    assert b'name="cycle"\r\n\r\n2' in body and b'name="targetIndex"\r\n\r\n0' in body
                     owner.inspection_upload_requests += 1
                     return self.respond_json({"data": {
                         "id": "rimg-smoke-1", "source": "ROBOT_BRIDGE",
@@ -405,6 +406,7 @@ def run_smoke(base_url, store, platform) -> None:
     inspection = b"\xff\xd8\xff\xdbsmoke-inspection-image"
     inspection_fields = {
         "executionId": "execution-1", "taskId": "task-1", "checkpointId": "checkpoint-1",
+        "cycle": "2", "targetIndex": "0",
         "capturedAt": "2026-07-18T00:00:00Z", "imageSha256": hashlib.sha256(inspection).hexdigest(),
     }
     inspection_files = {"image": ("inspection.jpg", inspection, "image/jpeg")}

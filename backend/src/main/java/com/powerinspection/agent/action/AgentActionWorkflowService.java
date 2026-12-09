@@ -88,7 +88,7 @@ public class AgentActionWorkflowService {
     String requesterId = requesterId(action);
     return userRepository.findAll().stream()
         .filter(candidate -> Boolean.TRUE.equals(candidate.getEnabled()))
-        .filter(candidate -> permissionService.has(candidate.getRole(), Permission.AGENT_APPROVE))
+        .filter(candidate -> permissionService.has(candidate, Permission.AGENT_APPROVE))
         .filter(candidate -> !candidate.getId().equals(requesterId))
         .sorted(Comparator.comparing(UserEntity::getDisplayName, Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER)))
         .map(candidate -> new AgentDtos.ApproverCandidate(candidate.getId(), candidate.getDisplayName(), candidate.getRole()))
@@ -109,7 +109,7 @@ public class AgentActionWorkflowService {
         userRepository
             .findById(request.approverId())
             .filter(candidate -> Boolean.TRUE.equals(candidate.getEnabled()))
-            .filter(candidate -> permissionService.has(candidate.getRole(), Permission.AGENT_APPROVE))
+            .filter(candidate -> permissionService.has(candidate, Permission.AGENT_APPROVE))
             .orElseThrow(() -> ApiException.badRequest("指定用户不是可用审批人"));
     if (approver.getId().equals(requesterId(action))) {
       throw ApiException.badRequest("发起人不能被指定为审批人");
@@ -420,7 +420,7 @@ public class AgentActionWorkflowService {
   private void requireAssignmentManager(AgentActionEntity action, UserEntity user) {
     permissionService.requireAny(user, Permission.AGENT_RUN, Permission.AGENT_ADMIN);
     if (!user.getId().equals(requesterId(action))
-        && !permissionService.has(user.getRole(), Permission.AGENT_ADMIN)) {
+        && !permissionService.has(user, Permission.AGENT_ADMIN)) {
       throw ApiException.forbidden("只有动作发起人或 Agent 管理员可以指定审批人");
     }
   }

@@ -202,6 +202,8 @@ class LocateAnythingWorker:
 
         self.tokenizer = AutoTokenizer.from_pretrained(model_path, trust_remote_code=True)
         self.processor = AutoProcessor.from_pretrained(model_path, trust_remote_code=True)
+        image_processor = self.processor.image_processor
+        image_processor.in_token_limit = min(image_processor.in_token_limit, settings.max_vision_tokens)
         self.model = AutoModel.from_pretrained(
             model_path,
             trust_remote_code=True,
@@ -234,24 +236,35 @@ class LocateAnythingWorker:
             add_generation_prompt=True,
             tokenize=False,
         )
-        inputs = self.processor(images=[image], text=[conversation], return_tensors="pt").to(self.device)
+        images, videos = self.processor.process_vision_info(messages)
+        inputs = self.processor(
+            text=[conversation], images=images, videos=videos, return_tensors="pt",
+        ).to(self.device)
 
         with self.torch.inference_mode():
             output = self.model.generate(
-                **inputs,
+                pixel_values=inputs["pixel_values"].to(self.model.dtype),
+                input_ids=inputs["input_ids"],
+                attention_mask=inputs["attention_mask"],
+                image_grid_hws=inputs.get("image_grid_hws"),
                 tokenizer=self.tokenizer,
                 max_new_tokens=settings.max_new_tokens,
-                do_sample=False,
+                temperature=settings.temperature,
+                top_p=0.9,
+                repetition_penalty=1.1,
+                do_sample=True,
                 use_cache=True,
                 generation_mode=generation_mode,
+                verbose=False,
             )
         raw_answer = self._decode_answer(output, inputs)
         answer = compact_answer(raw_answer)
         elapsed_ms = round((time.perf_counter() - started_at) * 1000)
         logger.info(
-            "LocateAnything model generated prompt=%s elapsedMs=%s rawChars=%s answer=%s",
+            "LocateAnything model generated prompt=%s elapsedMs=%s visionPatches=%s rawChars=%s answer=%s",
             prompt,
             elapsed_ms,
+            inputs["pixel_values"].shape[0],
             len(raw_answer),
             answer,
         )
@@ -363,10 +376,11 @@ class LocateAnythingRunner:
             if self.worker is not None:
                 return
             logger.info(
-                "LocateAnything real model loading modelPath=%s device=%s dtype=%s maxNewTokens=%s",
+                "LocateAnything real model loading modelPath=%s device=%s dtype=%s maxVisionTokens=%s maxNewTokens=%s",
                 settings.model_path,
                 settings.device,
                 settings.dtype,
+                settings.max_vision_tokens,
                 settings.max_new_tokens,
             )
             started_at = time.perf_counter()

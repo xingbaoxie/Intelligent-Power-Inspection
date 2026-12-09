@@ -57,8 +57,8 @@ public class AuthController {
   }
 
   @PostMapping("/register")
-  public ApiResponse<UserDto> register(@Valid @RequestBody RegisterRequest request) {
-    return ApiResponse.ok(authService.register(request));
+  public ApiResponse<UserDto> register(@RequestBody(required = false) RegisterRequest request) {
+    throw com.powerinspection.common.ApiException.forbidden("账号由管理员创建");
   }
 
   @PostMapping("/password/reset")

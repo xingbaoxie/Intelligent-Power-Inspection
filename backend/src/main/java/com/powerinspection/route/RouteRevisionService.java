@@ -7,6 +7,7 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.powerinspection.common.ApiException;
 import com.powerinspection.common.Ids;
+import com.powerinspection.detection.DetectionTemplates;
 import com.powerinspection.data.DataCategory;
 import com.powerinspection.data.DataStoreService;
 import com.powerinspection.mapasset.MapAssetService;
@@ -74,6 +75,9 @@ public class RouteRevisionService {
     if (!issues.isEmpty()) {
       throw ApiException.badRequest("路线参数校验失败: " + issues.get(0).jsonPointer() + " " + issues.get(0).message());
     }
+
+    var inspectionIssues = resolveInspections(document, true);
+    if (!inspectionIssues.isEmpty()) throw ApiException.badRequest(inspectionIssues.get(0).message());
 
     String contentSha256 = canonicalJson.sha256(document);
     RouteRevisionEntity existing = repository.findByRouteIdAndContentSha256(routeId, contentSha256).orElse(null);
@@ -192,9 +196,39 @@ public class RouteRevisionService {
     if (normalized.path("targets").isArray() && normalized.path("targets").isEmpty()) {
       issues.add(new RouteDocumentValidator.ValidationIssue("EMPTY_TARGETS", "/targets", "路线未包含巡检点，发布后不会执行巡检", "WARNING"));
     }
+    issues.addAll(resolveInspections(normalized, false));
     boolean valid = issues.stream().noneMatch(issue -> "ERROR".equals(issue.severity()));
     return new DraftCheck(normalized, issues, valid, requiredText(mapAsset.get("id"), "地图资产缺少 id"),
       requiredText(mapAsset.get("pgmSha256"), "地图资产缺少 PGM SHA-256"), Instant.now().toString());
+  }
+
+  private List<RouteDocumentValidator.ValidationIssue> resolveInspections(JsonNode document, boolean publish) {
+    List<RouteDocumentValidator.ValidationIssue> issues = new ArrayList<>();
+    int index = -1;
+    for (JsonNode entry : document.path("targets")) {
+      index++;
+      if (!(entry instanceof ObjectNode point)) continue;
+      point.remove("detection_snapshot");
+      if (!point.has("detection_template_id")) continue;
+      String id = point.path("detection_template_id").asText("");
+      Map<String, Object> template = id.isBlank() ? null : dataStore.find(DataCategory.DETECTION_TEMPLATE, id);
+      if (point.path("capture_photo").asBoolean() && template != null && "CHECKPOINT".equals(template.get("scope"))) {
+        JsonNode config = objectMapper.valueToTree(DetectionTemplates.normalizeStored(template));
+        ArrayNode enabled = objectMapper.createArrayNode();
+        config.path("items").forEach(item -> { if (item.path("enabled").asBoolean(true)) enabled.add(item); });
+        if (!enabled.isEmpty()) {
+          if (publish) {
+            ObjectNode snapshot = point.putObject("detection_snapshot");
+            snapshot.put("name", config.path("name").asText());
+            snapshot.set("items", enabled);
+          }
+          continue;
+        }
+      }
+      issues.add(new RouteDocumentValidator.ValidationIssue("INVALID_DETECTION_TEMPLATE",
+          "/targets/" + index, point.path("name").asText() + "：请选择含启用检测项的检查点模板并开启拍照", "ERROR"));
+    }
+    return issues;
   }
 
   private Map<String, Object> storedDraftResponse(RouteDraftEntity draft) {

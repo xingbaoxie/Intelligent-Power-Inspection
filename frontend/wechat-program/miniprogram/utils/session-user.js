@@ -1,8 +1,5 @@
-const { USER_ROLE_VALUES } = require('../generated/domain-enums')
-
 function normalizeRole(role) {
   const value = String(role || '').trim().toUpperCase()
-  if (USER_ROLE_VALUES.includes(value)) return value
   return value
 }
 
@@ -17,7 +14,7 @@ function resolveSession() {
 
   const app = typeof getApp === 'function' ? getApp() : null
   let user = stored?.user || app?.globalData?.user || null
-  let permissions = Array.isArray(stored?.permissions) && stored.permissions.length
+  let permissions = Array.isArray(stored?.permissions)
     ? stored.permissions
     : (Array.isArray(app?.globalData?.permissions) ? app.globalData.permissions : [])
 
@@ -27,13 +24,15 @@ function resolveSession() {
 
   if (app && user) {
     app.globalData.user = user
-    if (permissions.length) app.globalData.permissions = permissions
+    app.globalData.permissions = permissions
   }
 
   return {
     user,
     role: user?.role || '',
     permissions,
+    menus: stored?.menus,
+    roles: stored?.roles ?? [],
   }
 }
 
@@ -55,7 +54,7 @@ function persistSessionUser(user, permissions) {
   const app = typeof getApp === 'function' ? getApp() : null
   if (app) {
     app.globalData.user = normalizedUser
-    if (next.permissions?.length) app.globalData.permissions = next.permissions
+    app.globalData.permissions = next.permissions
   }
   return normalizedUser
 }

@@ -1,4 +1,4 @@
-/** 去掉 LocateAnything 附注及中英文括号内容 */
+/** 清理历史检测附注及中英文括号内容 */
 function stripParenthetical(text) {
   return String(text || '')
     .replace(/\s*[（(]?\s*LocateAnything\s*[:：][^）)]*[\)）]?/gi, '')

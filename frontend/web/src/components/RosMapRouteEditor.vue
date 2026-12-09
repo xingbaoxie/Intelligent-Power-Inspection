@@ -83,6 +83,7 @@
               <span class="target-badge">{{ index + 1 }}</span>
               <span class="target-summary">
                 <strong>{{ target.name }}</strong>
+                <small>{{ target.detectionTemplateId !== undefined ? '拍照并识别' : target.capturePhoto ? '拍照留档' : '仅停留' }}</small>
                 <small>x {{ target.x.toFixed(2) }} · y {{ target.y.toFixed(2) }} · yaw {{ target.yaw.toFixed(1) }}</small>
               </span>
               <span class="target-actions" @click.stop>
@@ -105,7 +106,25 @@
                 <label>yaw(rad)<el-input-number v-model="selectedTarget.yaw" size="small" :step="0.001" controls-position="right" @change="updateTargetField(selectedTarget.id, 'yaw', selectedTarget.yaw)" /></label>
                 <label>停留(s)<el-input-number v-model="selectedTarget.taskDuration" size="small" :step="0.1" controls-position="right" @change="updateTargetField(selectedTarget.id, 'taskDuration', selectedTarget.taskDuration)" /></label>
               </div>
-              <el-checkbox :model-value="!!selectedTarget.capturePhoto" @change="updateTargetField(selectedTarget.id, 'capturePhoto', $event === true)">到点停稳后拍照</el-checkbox>
+              <label>巡检动作
+                <el-select :model-value="selectedTarget.detectionTemplateId !== undefined ? 'detect' : selectedTarget.capturePhoto ? 'photo' : 'stay'"
+                  @change="setInspectionAction">
+                  <el-option label="仅停留" value="stay" />
+                  <el-option label="拍照留档" value="photo" />
+                  <el-option label="拍照并识别" value="detect" />
+                </el-select>
+              </label>
+              <template v-if="selectedTarget.detectionTemplateId !== undefined">
+                <label>检测模板
+                  <el-select :model-value="selectedTarget.detectionTemplateId" placeholder="选择 AI 检测模板"
+                    @visible-change="$event && loadTemplates()" @change="updateTargetField(selectedTarget.id, 'detectionTemplateId', $event)">
+                    <el-option v-for="t in templates" :key="t.id" :label="t.name" :value="t.id" />
+                  </el-select>
+                </label>
+                <small v-for="item in activeTemplate?.items.filter(i => i.enabled)" :key="item.itemId">
+                  {{ item.name }} · {{ item.alarmMode === 'ON_FINDING' ? '命中告警 · ' + ALARM_SEVERITY_LABELS[item.alarmSeverity ?? 'MEDIUM'] : '不告警' }}
+                </small>
+              </template>
               <el-button size="small" @click="orientTarget(selectedTarget.id)"><el-icon><Position /></el-icon>在地图上设置朝向</el-button>
             </div>
           </template>
@@ -245,7 +264,9 @@
 import { computed, ref, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { useRosMapRouteEditor } from '@/composables/useRosMapRouteEditor'
-import type { MapAssetUploadFiles } from '@/types'
+import { resourcesApi } from '@/api/resources'
+import { ALARM_SEVERITY_LABELS } from '@/types'
+import type { DetectionTemplate, MapAssetUploadFiles } from '@/types'
 import type { RouteExecutorDocument } from '@/types/routeExecutor'
 import { fetchMapAssetFiles } from '@/utils/mapAsset'
 import { downloadRouteJson } from '@/utils/routeExecutorJson'
@@ -343,6 +364,22 @@ const activeKeepoutZone = computed(() =>
 )
 const canUndo = computed(() => historyIndex.value > 0)
 const canRedo = computed(() => historyIndex.value >= 0 && historyIndex.value < history.value.length - 1)
+const templates = ref<DetectionTemplate[]>([])
+const activeTemplate = computed(() => templates.value.find(t => t.id === selectedTarget.value?.detectionTemplateId))
+async function loadTemplates() {
+  try { templates.value = await resourcesApi.checkpointTemplates() }
+  catch { ElMessage.error('检测模板加载失败，请重新打开列表重试') }
+}
+watch(() => selectedTarget.value?.detectionTemplateId, id => {
+  if (id !== undefined && !templates.value.length) void loadTemplates()
+}, { immediate: true })
+function setInspectionAction(action: string) {
+  if (!selectedTarget.value) return
+  const id = selectedTarget.value.id
+  if (action === 'detect') updateTargetField(id, 'detectionTemplateId', '')
+  else updateTargetField(id, 'capturePhoto', action === 'photo')
+}
+
 const canDeleteSelection = computed(() => activeTab.value === 'targets' ? Boolean(selectedTarget.value) : activeTab.value === 'keepout' ? Boolean(activeKeepoutZone.value) : false)
 
 function hasRouteAnnotations() {

@@ -48,8 +48,6 @@ export async function loadRouteData(routeName: unknown, params: Record<string, u
     await Promise.all([
       useRobotStore().loadOne(task.robotId),
       useAlarmStore().load({ taskId: task.id }),
-      useDetectionStore().loadImages({ taskId: task.id, size: 100 }),
-      useDetectionStore().loadRuns({ taskId: task.id, size: 100 }),
     ])
     realtime.push('task', 'robot', 'alarm')
   }

@@ -39,6 +39,8 @@ public class RobotInspectionImageIngestController {
       @RequestParam String executionId,
       @RequestParam String taskId,
       @RequestParam String checkpointId,
+      @RequestParam(required = false) Integer cycle,
+      @RequestParam(required = false) Integer targetIndex,
       @RequestParam(required = false) String capturedAt,
       @RequestParam(required = false) String imageSha256,
       HttpServletRequest request) throws IOException {
@@ -48,7 +50,7 @@ public class RobotInspectionImageIngestController {
     String robotId = robotBridgeIdMapper.findPlatformId(required(bridgeRobotId, "缺少 X-Bridge-Robot-Id"))
       .orElseThrow(() -> ApiException.notFound("Bridge 机器人 ID 未配置映射"));
     RobotInspectionImageService.UploadResult result = service.importFromBridge(
-      robotId, executionId, taskId, checkpointId, capturedAt, imageSha256, idempotencyKey, image);
+      robotId, executionId, taskId, checkpointId, capturedAt, imageSha256, idempotencyKey, image, cycle, targetIndex);
     String publicBase = ServletUriComponentsBuilder.fromRequestUri(request)
       .replacePath("/model-files/").replaceQuery(null).build().toUriString();
     ApiResponse<Map<String, Object>> body = ApiResponse.ok(service.view(result.image(), publicBase));

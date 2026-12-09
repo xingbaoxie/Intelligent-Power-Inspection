@@ -1,14 +1,12 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import type { Permission } from '@/utils/permission'
-import type { UserRole } from '@/types/auth'
 
 declare module 'vue-router' {
   interface RouteMeta {
     title?: string
     public?: boolean
     requiresAuth?: boolean
-    permission?: Permission
-    roles?: UserRole[]
+    permissions?: Permission[]
     breadcrumbs?: { label: string; to?: string }[]
     supportsFocusMode?: boolean
   }
@@ -28,12 +26,6 @@ const router = createRouter({
       children: [{ path: '', name: 'Login', component: () => import('@/views/auth/Login.vue') }],
     },
     {
-      path: '/register',
-      component: () => import('@/layouts/AuthLayout.vue'),
-      meta: { public: true, title: '注册' },
-      children: [{ path: '', name: 'Register', component: () => import('@/views/auth/Register.vue') }],
-    },
-    {
       path: '/forgot-password',
       component: () => import('@/layouts/AuthLayout.vue'),
       meta: { public: true, title: '找回密码' },
@@ -48,91 +40,91 @@ const router = createRouter({
           path: 'dashboard',
           name: 'Dashboard',
           component: () => import('@/views/Dashboard.vue'),
-          meta: { title: '运行总览', requiresAuth: true, breadcrumbs: [{ label: '监控中心' }, { label: '运行总览' }] },
+          meta: { title: '运行总览', requiresAuth: true, permissions: ['page:dashboard', 'task:view'], breadcrumbs: [{ label: '监控中心' }, { label: '运行总览' }] },
         },
         {
           path: 'monitor',
           name: 'Monitor',
           component: () => import('@/views/Monitor.vue'),
-          meta: { title: '实时监控', requiresAuth: true, supportsFocusMode: true, breadcrumbs: [{ label: '监控中心' }, { label: '实时监控' }] },
+          meta: { title: '实时监控', requiresAuth: true, permissions: ['page:monitor', 'task:view'], supportsFocusMode: true, breadcrumbs: [{ label: '监控中心' }, { label: '实时监控' }] },
         },
         {
           path: 'alarms',
           name: 'Alarms',
           component: () => import('@/views/AlarmCenter.vue'),
-          meta: { title: '告警中心', requiresAuth: true, breadcrumbs: [{ label: '监控中心' }, { label: '告警中心' }] },
+          meta: { title: '告警中心', requiresAuth: true, permissions: ['page:alarms', 'task:view'], breadcrumbs: [{ label: '监控中心' }, { label: '告警中心' }] },
         },
         {
           path: 'workorders',
           name: 'WorkOrders',
           component: () => import('@/views/WorkOrderManage.vue'),
-          meta: { title: '工单管理', requiresAuth: true, permission: 'workorder:view', breadcrumbs: [{ label: '运维中心' }, { label: '工单管理' }] },
+          meta: { title: '工单管理', requiresAuth: true, permissions: ['page:workorders', 'workorder:view'], breadcrumbs: [{ label: '运维中心' }, { label: '工单管理' }] },
         },
         {
           path: 'notifications',
           name: 'Notifications',
           component: () => import('@/views/NotificationCenter.vue'),
-          meta: { title: '消息中心', requiresAuth: true, breadcrumbs: [{ label: '运维中心' }, { label: '消息中心' }] },
+          meta: { title: '消息中心', requiresAuth: true, permissions: ['page:notifications'], breadcrumbs: [{ label: '运维中心' }, { label: '消息中心' }] },
         },
         {
           path: 'agents',
           name: 'Agents',
           component: () => import('@/views/AgentDisposition.vue'),
-          meta: { title: '巡检处置 Agent', requiresAuth: true, permission: 'agent:view', breadcrumbs: [{ label: '运维中心' }, { label: '巡检处置 Agent' }] },
+          meta: { title: '巡检处置 Agent', requiresAuth: true, permissions: ['page:agents', 'agent:view'], breadcrumbs: [{ label: '运维中心' }, { label: '巡检处置 Agent' }] },
         },
         {
           path: 'robot-operations',
           name: 'RobotOperations',
           component: () => import('@/views/RobotOperations.vue'),
-          meta: { title: '建图管理', requiresAuth: true, breadcrumbs: [{ label: '巡检作业' }, { label: '建图管理' }] },
+          meta: { title: '建图管理', requiresAuth: true, permissions: ['page:robot-operations', 'task:view'], breadcrumbs: [{ label: '巡检作业' }, { label: '建图管理' }] },
         },
         {
           path: 'routes',
           name: 'Routes',
           component: () => import('@/views/RoutePlan.vue'),
-          meta: { title: '巡检规划', requiresAuth: true, permission: 'route:edit', supportsFocusMode: true, breadcrumbs: [{ label: '巡检业务' }, { label: 'ROS 地图路线标注' }] },
+          meta: { title: '巡检规划', requiresAuth: true, permissions: ['page:routes', 'route:edit'], supportsFocusMode: true, breadcrumbs: [{ label: '巡检业务' }, { label: 'ROS 地图路线标注' }] },
         },
         {
           path: 'tasks',
           name: 'Tasks',
           component: () => import('@/views/TaskManage.vue'),
-          meta: { title: '任务调度', requiresAuth: true, permission: 'task:view', breadcrumbs: [{ label: '巡检业务' }, { label: '任务调度' }] },
+          meta: { title: '任务调度', requiresAuth: true, permissions: ['page:tasks', 'task:view'], breadcrumbs: [{ label: '巡检业务' }, { label: '任务调度' }] },
         },
         {
           path: 'tasks/:id',
           name: 'TaskDetail',
           component: () => import('@/views/TaskDetail.vue'),
-          meta: { title: '任务详情', requiresAuth: true, permission: 'task:view', breadcrumbs: [{ label: '巡检业务' }, { label: '任务调度', to: '/tasks' }, { label: '任务详情' }] },
+          meta: { title: '任务详情', requiresAuth: true, permissions: ['page:tasks', 'task:view'], breadcrumbs: [{ label: '巡检业务' }, { label: '任务调度', to: '/tasks' }, { label: '任务详情' }] },
         },
         {
           path: 'robots',
           name: 'Robots',
           component: () => import('@/views/RobotManage.vue'),
-          meta: { title: '机器人管理', requiresAuth: true, permission: 'robot:manage', breadcrumbs: [{ label: '资产感知' }, { label: '机器人管理' }] },
+          meta: { title: '机器人管理', requiresAuth: true, permissions: ['page:robots', 'robot:manage'], breadcrumbs: [{ label: '资产感知' }, { label: '机器人管理' }] },
         },
         {
           path: 'robots/status',
           name: 'RobotStatus',
           component: () => import('@/views/RobotStatus.vue'),
-          meta: { title: '机器人在线状态', requiresAuth: true, permission: 'robot:manage', breadcrumbs: [{ label: '资产感知' }, { label: '机器人在线状态' }] },
+          meta: { title: '机器人在线状态', requiresAuth: true, permissions: ['page:robots', 'robot:manage'], breadcrumbs: [{ label: '资产感知' }, { label: '机器人在线状态' }] },
         },
         {
           path: 'detection',
           name: 'Detection',
           component: () => import('@/views/DetectionStrategy.vue'),
-          meta: { title: '检测策略', requiresAuth: true, permission: 'detection:manage', breadcrumbs: [{ label: '资产感知' }, { label: '检测策略' }] },
+          meta: { title: '检测策略', requiresAuth: true, permissions: ['page:detection', 'detection:manage'], breadcrumbs: [{ label: '资产感知' }, { label: '检测策略' }] },
         },
         {
           path: 'records',
           name: 'Records',
           component: () => import('@/views/RecordList.vue'),
-          meta: { title: '巡检记录', requiresAuth: true, breadcrumbs: [{ label: '数据中心' }, { label: '巡检记录' }] },
+          meta: { title: '巡检记录', requiresAuth: true, permissions: ['page:records', 'task:view'], breadcrumbs: [{ label: '数据中心' }, { label: '巡检记录' }] },
         },
         {
           path: 'statistics',
           name: 'Statistics',
           component: () => import('@/views/Statistics.vue'),
-          meta: { title: '统计分析', requiresAuth: true, breadcrumbs: [{ label: '数据中心' }, { label: '统计分析' }] },
+          meta: { title: '统计分析', requiresAuth: true, permissions: ['page:statistics', 'task:view'], breadcrumbs: [{ label: '数据中心' }, { label: '统计分析' }] },
         },
         {
           path: 'profile',
@@ -176,7 +168,23 @@ const router = createRouter({
           path: 'users',
           name: 'Users',
           component: () => import('@/views/UserManage.vue'),
-          meta: { title: '用户管理', requiresAuth: true, roles: ['ADMIN'], permission: 'user:manage', breadcrumbs: [{ label: '系统管理' }, { label: '用户管理' }] },
+          meta: { title: '用户管理', requiresAuth: true, permissions: ['page:users', 'user:manage'], breadcrumbs: [{ label: '系统管理' }, { label: '用户管理' }] },
+        },
+        {
+          path: 'roles', name: 'RoleManage', component: () => import('@/views/RoleManage.vue'),
+          meta: { title: '角色管理', requiresAuth: true, permissions: ['page:roles', 'user:manage'] },
+        },
+        {
+          path: 'menus', name: 'MenuManage', component: () => import('@/views/MenuManage.vue'),
+          meta: { title: '菜单管理', requiresAuth: true, permissions: ['page:menus', 'user:manage'] },
+        },
+        {
+          path: 'permissions', name: 'PermissionManage', component: () => import('@/views/PermissionManage.vue'),
+          meta: { title: '权限管理', requiresAuth: true, permissions: ['page:permissions', 'user:manage'] },
+        },
+        {
+          path: 'access-empty', name: 'AccessEmpty', component: () => import('@/views/AccessEmpty.vue'),
+          meta: { title: '访问权限', requiresAuth: true },
         },
         {
           path: '403',
@@ -190,7 +198,7 @@ const router = createRouter({
       path: '/bigscreen',
       name: 'BigScreen',
       component: () => import('@/views/BigScreen.vue'),
-      meta: { title: '集控大屏', requiresAuth: true },
+      meta: { title: '集控大屏', requiresAuth: true, permissions: ['page:monitor', 'task:view'] },
     },
   ],
 })

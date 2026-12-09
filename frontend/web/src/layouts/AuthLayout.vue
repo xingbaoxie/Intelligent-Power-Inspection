@@ -13,7 +13,6 @@
           <div class="brand-copy">
             <p class="brand-eyebrow">SMART INSPECTION PLATFORM</p>
             <h1 id="platform-title">智能巡检平台</h1>
-            <p class="brand-positioning">LocateAnything · ROS 建图 · 智能巡检</p>
           </div>
         </div>
 
@@ -139,13 +138,6 @@ import logoUrl from '../../img/logo.png'
   white-space: nowrap;
 }
 
-.brand-positioning {
-  margin: 14px 0 0;
-  color: #5e708b;
-  font-family: 'Bahnschrift', 'Microsoft YaHei', sans-serif;
-  font-size: clamp(15px, 1.3vw, 20px);
-  letter-spacing: 0.045em;
-}
 
 .brand-intro {
   max-width: 620px;
@@ -380,9 +372,6 @@ import logoUrl from '../../img/logo.png'
     white-space: normal;
   }
 
-  .brand-positioning {
-    font-size: 14px;
-  }
 
   .brand-intro {
     margin-top: 26px;
@@ -445,10 +434,6 @@ import logoUrl from '../../img/logo.png'
     white-space: nowrap;
   }
 
-  .brand-positioning {
-    margin-top: 7px;
-    font-size: 12px;
-  }
 
   .brand-intro,
   .capability-list,
@@ -481,9 +466,6 @@ import logoUrl from '../../img/logo.png'
     font-size: 23px;
   }
 
-  .brand-positioning {
-    letter-spacing: 0;
-  }
 
   .auth-panel :deep(.auth-card) {
     padding: 34px 24px 28px;

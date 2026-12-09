@@ -1,6 +1,6 @@
 import { http } from '@/api/http'
 import { openapiClient } from '@/generated/api-client'
-import type { AuthSession, ProfileForm, RegisterForm, User, UserRole } from '@/types/auth'
+import type { AuthSession, ProfileForm, User } from '@/types/auth'
 
 export function validateUsername(username: string): string | null {
   if (!username || username.length < 4 || username.length > 20) {
@@ -34,10 +34,6 @@ export interface SendSmsResult {
   message?: string
 }
 
-export async function sendRegisterSmsApi(phone: string): Promise<SendSmsResult> {
-  return http.post<SendSmsResult>('/auth/sms/send', { phone, purpose: 'REGISTER' })
-}
-
 export async function sendResetPasswordSmsApi(phone: string): Promise<SendSmsResult> {
   return http.post<SendSmsResult>('/auth/sms/send', { phone, purpose: 'RESET_PASSWORD' })
 }
@@ -51,16 +47,8 @@ export async function resetPasswordApi(payload: {
   await http.post<void>('/auth/password/reset', payload)
 }
 
-export async function registerApi(form: RegisterForm): Promise<User> {
-  return http.post<User>('/auth/register', form)
-}
-
-export function listUsersApi(): Promise<User[]> {
-  return http.get<User[]>('/users')
-}
-
-export async function updateUserRoleApi(userId: string, role: UserRole): Promise<User> {
-  return http.patch<User>(`/users/${userId}/role`, { role })
+export async function listUsersApi(): Promise<User[]> {
+  return (await http.get<{user: User}[]>('/users')).map(item => item.user)
 }
 
 export async function updateProfileApi(userId: string, form: ProfileForm): Promise<User> {

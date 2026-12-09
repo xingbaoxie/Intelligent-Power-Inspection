@@ -1,35 +1,29 @@
 const api = require('../../../services/index')
-const { ROLE_LABELS } = require('../../../utils/constants')
-const { USER_ROLE_VALUES } = require('../../../generated/domain-enums')
 const { syncTabBar, refreshTabBarBadges } = require('../../../utils/tab-page')
 const { formatDateTimeShort } = require('../../../utils/date-time')
-
-const ROLE_OPTIONS = USER_ROLE_VALUES.map((value) => ({ value, label: ROLE_LABELS[value] || value }))
 
 Page({
   data: {
     users: [],
-    roleOptions: ROLE_OPTIONS,
     loading: false,
   },
 
   onShow() {
     const app = getApp()
     if (!app.requireAuth('/pages/profile/users/index')) return
-    if (!app.requirePermission('user:manage', ['ADMIN'])) return
+    if (!app.requirePermission('user:manage')) return
     if (typeof wx.hideHomeButton === 'function') wx.hideHomeButton()
     syncTabBar(this)
     refreshTabBarBadges(this)
     this.load()
   },
 
-  decorate(user, currentUserId) {
-    const roleIndex = ROLE_OPTIONS.findIndex((o) => o.value === user.role)
+  decorate(account, currentUserId) {
+    const {user, roles} = account
     const enabled = user.enabled !== false
     return {
       ...user,
-      roleLabel: ROLE_LABELS[user.role] || user.role,
-      roleIndex: roleIndex < 0 ? 0 : roleIndex,
+      roleLabel: roles.map(role => role.name).join('、') || '未分配',
       enabled,
       statusLabel: enabled ? '已启用' : '已禁用',
       createdLabel: formatDateTimeShort(user.createdAt),
@@ -44,26 +38,13 @@ Page({
       const list = await api.listUsers()
       const users = list
         .slice()
-        .sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt))
+        .sort((a, b) => new Date(a.user.createdAt) - new Date(b.user.createdAt))
         .map((u) => this.decorate(u, currentUserId))
       this.setData({ users })
     } catch (e) {
       wx.showToast({ title: e.message || '加载失败', icon: 'none' })
     } finally {
       this.setData({ loading: false })
-    }
-  },
-
-  async onRoleChange(e) {
-    const { id } = e.currentTarget.dataset
-    const option = ROLE_OPTIONS[Number(e.detail.value)]
-    if (!option) return
-    try {
-      await api.updateUserRole(id, option.value)
-      wx.showToast({ title: '角色已更新' })
-      this.load()
-    } catch (err) {
-      wx.showToast({ title: err.message || '更新失败', icon: 'none' })
     }
   },
 

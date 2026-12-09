@@ -18,6 +18,10 @@ import com.powerinspection.robot.RobotInspectionImage;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import java.io.IOException;
+import org.springframework.context.event.EventListener;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -86,6 +90,10 @@ public class DetectionRunService {
   void recoverInterruptedRuns() {
     String now = Instant.now().toString();
     for (DetectionRunEntity run : repository.findByStatus("RUNNING")) {
+      if ("ROUTE_SNAPSHOT".equals(run.getSourceType())) {
+        executor.submit(() -> execute(run.getId()));
+        continue;
+      }
       run.setStatus("FAILED");
       run.setErrorMessage("后端重启，未完成的检测运行已终止，请重新提交");
       run.setCompletedAt(now);
@@ -100,10 +108,30 @@ public class DetectionRunService {
     RobotInspectionImageEntity image = imageService.requireAvailable(imageId);
     List<Map<String, Object>> detections = normalizeDetections(rawDetections);
     if (detections.isEmpty()) throw ApiException.badRequest("请至少启用一个检测项");
+    DetectionRunEntity saved = newImageRun(image, detections, "ROBOT_IMAGE", createdBy,
+      imageService.publicImageUrl(image, publicModelFileBaseUrl));
+    executor.submit(() -> execute(saved.getId()));
+    return saved;
+  }
+
+  @EventListener
+  public void queueCapturedImage(RobotInspectionImageService.InspectionCaptured event) {
+    var image = event.image();
+    var run = newImageRun(image, event.detections(), "ROUTE_SNAPSHOT", image.getRobotId(),
+        imageService.publicImageUrl(image, null));
+    // The run and the original image must become visible in the same commit.
+    TransactionSynchronizationManager.registerSynchronization(
+      new TransactionSynchronization() {
+        @Override public void afterCommit() { executor.submit(() -> execute(run.getId())); }
+      });
+  }
+
+  private DetectionRunEntity newImageRun(RobotInspectionImageEntity image, List<Map<String, Object>> detections,
+      String source, String createdBy, String inputUrl) {
     String now = Instant.now().toString();
     DetectionRunEntity run = new DetectionRunEntity();
     run.setId(Ids.next("det_run"));
-    run.setSourceType("ROBOT_IMAGE");
+    run.setSourceType(source);
     run.setImageId(image.getId());
     run.setTaskId(image.getTaskId());
     run.setCheckpointId(image.getCheckpointId());
@@ -111,13 +139,11 @@ public class DetectionRunService {
     run.setDetectionsJson(json(detections));
     run.setFindingsJson("[]");
     run.setWarningsJson("[]");
-    run.setInputImageUrl(imageService.publicImageUrl(image, publicModelFileBaseUrl));
+    run.setInputImageUrl(inputUrl);
     run.setCreatedBy(createdBy);
     run.setCreatedAt(now);
     run.setUpdatedAt(now);
-    DetectionRunEntity saved = repository.saveAndFlush(run);
-    executor.submit(() -> execute(saved.getId()));
-    return saved;
+    return repository.saveAndFlush(run);
   }
 
   public DetectionRunEntity recordTaskResult(
@@ -218,7 +244,7 @@ public class DetectionRunService {
       List<Map<String, Object>> detections = read(run.getDetectionsJson(), DETECTION_LIST, List.of());
       LocateAnythingResult modelResult = gateway.detectCheckpoint(new LocateAnythingRequest(
         context.task(), context.route(), context.checkpoint(), imageService.modelImageUrl(image),
-        image.getWidth(), image.getHeight(), detections));
+        image.getWidth(), image.getHeight(), detections, run.getId()));
       String advertised = firstText(modelResult.resultImageUrl(), modelResult.findings().stream()
         .map(LocateAnythingFinding::imageUrl).filter(StringUtils::hasText).findFirst().orElse(null));
       StoredResult stored = storeAnnotatedImage(runId, advertised);
@@ -229,6 +255,12 @@ public class DetectionRunService {
       run.setResultImageUrl(stored == null ? null : stored.publicUrl());
       run.setResultStorageKey(stored == null ? null : stored.storageKey());
       run.setErrorMessage(null);
+      if ("ROUTE_SNAPSHOT".equals(run.getSourceType())) {
+        run.setStatus("ALARM_PENDING");
+        repository.saveAndFlush(run);
+        deliverSnapshotAlarms(run.getId());
+        return;
+      }
       createAlarms(run, image, context, detections, findings);
     } catch (Exception ex) {
       run.setStatus("FAILED");
@@ -242,6 +274,32 @@ public class DetectionRunService {
     if ("FAILED".equals(run.getStatus())) {
       notifyFailure(run, "DETECTION_RUN_FAILED", "检测任务失败", "检测运行 " + run.getId() + " 执行失败：" + run.getErrorMessage(), "failed");
     }
+  }
+
+  @Scheduled(fixedDelay = 30000)
+  public void retryPendingAlarms() {
+    for (var run : repository.findByStatus("ALARM_PENDING")) {
+      deliverSnapshotAlarms(run.getId());
+    }
+  }
+
+  private synchronized void deliverSnapshotAlarms(String id) {
+    var run = repository.findById(id).orElseThrow();
+    if (!"ALARM_PENDING".equals(run.getStatus())) return;
+    try {
+      var image = imageService.get(run.getImageId());
+      createAlarms(run, image, imageService.detectionContext(image), read(run.getDetectionsJson(), DETECTION_LIST, List.of()),
+          read(run.getFindingsJson(), FINDING_LIST, List.of()));
+    } catch (RuntimeException ex) {
+      run.setErrorMessage("告警待补发：" + safeMessage(ex));
+      repository.save(run);
+      return;
+    }
+    run.setErrorMessage(null);
+    run.setStatus("SUCCEEDED");
+    run.setCompletedAt(Instant.now().toString());
+    run.setUpdatedAt(run.getCompletedAt());
+    repository.save(run);
   }
 
   private void notifyFailure(DetectionRunEntity run, String eventCode, String title, String content, String suffix) {
@@ -266,6 +324,10 @@ public class DetectionRunService {
     alarmContext.put("checkpointId", run.getCheckpointId());
     alarmContext.put("checkpointName", image.getCheckpointName());
     alarmContext.put("imageId", run.getImageId());
+    if ("ROUTE_SNAPSHOT".equals(run.getSourceType())) {
+      detectionAlarmService.createAlarms(run.getId(), "DETECTION_RUN", alarmContext, detections, findings);
+      return;
+    }
     try {
       detectionAlarmService.createAlarms(run.getId(), "DETECTION_RUN", alarmContext, detections, findings);
     } catch (RuntimeException ignored) {
@@ -282,29 +344,29 @@ public class DetectionRunService {
     if (!StringUtils.hasText(imageUrl)) return null;
     URI advertised = URI.create(imageUrl);
     if (advertised.getPath() == null || !advertised.getPath().startsWith("/files/annotated/")) {
-      throw new ModelServiceException("LocateAnything 标注图地址非法");
+      throw new ModelServiceException("检测结果标注图地址非法");
     }
     URI source = modelBaseUri.resolve(advertised.getPath());
     try {
       HttpResponse<byte[]> response = httpClient.send(HttpRequest.newBuilder(source).timeout(timeout).GET().build(),
         HttpResponse.BodyHandlers.ofByteArray());
-      if (response.statusCode() < 200 || response.statusCode() >= 300) throw new ModelServiceException("LocateAnything 标注图下载失败");
+      if (response.statusCode() < 200 || response.statusCode() >= 300) throw new ModelServiceException("检测结果标注图下载失败");
       String contentType = response.headers().firstValue("Content-Type").orElse("").toLowerCase(Locale.ROOT);
       if (!contentType.startsWith("image/") || response.body().length > MAX_RESULT_BYTES) {
-        throw new ModelServiceException("LocateAnything 标注图响应非法");
+        throw new ModelServiceException("检测结果标注图响应非法");
       }
       String extension = extension(advertised.getPath());
       String storageKey = "detection-runs/" + runId + "_annotated" + extension;
       Path target = ModelFileWebConfig.MODEL_FILE_ROOT.resolve(storageKey).normalize();
-      if (!target.startsWith(RESULT_ROOT)) throw new ModelServiceException("LocateAnything 标注图路径非法");
+      if (!target.startsWith(RESULT_ROOT)) throw new ModelServiceException("检测结果标注图路径非法");
       Files.createDirectories(target.getParent());
       Files.write(target, response.body());
       return new StoredResult(storageKey, "/model-files/" + storageKey);
     } catch (InterruptedException ex) {
       Thread.currentThread().interrupt();
-      throw new ModelServiceException("LocateAnything 标注图下载被中断", ex);
+      throw new ModelServiceException("检测结果标注图下载被中断", ex);
     } catch (IOException ex) {
-      throw new ModelServiceException("LocateAnything 标注图下载失败", ex);
+      throw new ModelServiceException("检测结果标注图下载失败", ex);
     }
   }
 

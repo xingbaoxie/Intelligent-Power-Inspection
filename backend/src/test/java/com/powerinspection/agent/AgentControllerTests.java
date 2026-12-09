@@ -38,6 +38,7 @@ class AgentControllerTests {
   private static final String HIGH_ALARM_ID = "agent_controller_alarm_high";
   private static final String MEDIUM_ALARM_ID = "agent_controller_alarm_medium";
 
+  @Autowired com.powerinspection.rbac.RbacService rbac;
   @Autowired MockMvc mockMvc;
 
   @Autowired ObjectMapper objectMapper;
@@ -197,7 +198,8 @@ class AgentControllerTests {
     user.setRole(role);
     user.setEnabled(true);
     user.setCreatedAt(Instant.now().toString());
-    userRepository.save(user);
+    userRepository.saveAndFlush(user);
+    rbac.replaceUserRoles(user.getId(), java.util.List.of(role.name()));
   }
 
   private void saveAlarm(String id, String severity, String message) {

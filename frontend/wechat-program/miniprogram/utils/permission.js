@@ -5,7 +5,6 @@ function hasPermission(permissions, permission) {
 
 function canViewWorkOrders(role, permissions) {
   return hasPermission(permissions, 'workorder:view')
-    || String(role || '').trim().toUpperCase() === 'VIEWER'
 }
 
 function canAccessByRole(role, allowedRoles) {

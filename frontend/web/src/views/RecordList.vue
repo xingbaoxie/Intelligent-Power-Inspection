@@ -69,7 +69,7 @@
       <ListPagination :total="taskStore.recordTotal" :page="recordPage" @change="loadRecordPage" />
     </el-card>
 
-    <el-dialog v-model="detailVisible" title="巡检报告" width="680px" class="report-dialog">
+    <el-dialog v-model="detailVisible" title="巡检报告" width="min(1200px, 94vw)" destroy-on-close class="report-dialog">
       <template v-if="detailRecord">
         <div class="report-summary">
           <div class="report-title">
@@ -78,7 +78,7 @@
               {{ detailRecord.alarmCount > 0 ? `${detailRecord.alarmCount} 条告警` : '无告警' }}
             </el-tag>
           </div>
-          <p>{{ detailRecord.summary }}</p>
+          <p v-if="!detailRecord.executionId">{{ detailRecord.summary }}</p>
         </div>
         <el-descriptions :column="2" border size="small" class="report-meta">
           <el-descriptions-item label="路线">{{ detailRecord.routeName }}</el-descriptions-item>
@@ -86,7 +86,7 @@
           <el-descriptions-item label="耗时">{{ detailRecord.duration }}</el-descriptions-item>
           <el-descriptions-item label="检查点">{{ detailRecord.checkpointCount }} 个</el-descriptions-item>
         </el-descriptions>
-        <ExecutionReport v-if="detailRecord.executionId" :execution-id="detailRecord.executionId" />
+        <ExecutionReport v-if="detailRecord.executionId" :execution-id="detailRecord.executionId" @loaded="refreshAlarmCount" />
         <el-empty v-else description="此历史记录仅有汇总，未关联车端执行明细" :image-size="48" />
       </template>
     </el-dialog>
@@ -145,6 +145,10 @@ function formatTime(iso: string) {
   return new Date(iso).toLocaleString('zh-CN')
 }
 
+function refreshAlarmCount(summary: {executionId:string; alarmCount:number}) {
+  if (detailRecord.value?.executionId === summary.executionId)
+    detailRecord.value = { ...detailRecord.value, alarmCount: summary.alarmCount }
+}
 function showDetail(record: InspectionRecord) {
   detailRecord.value = record
   detailVisible.value = true

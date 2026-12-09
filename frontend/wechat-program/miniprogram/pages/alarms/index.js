@@ -33,11 +33,6 @@ Page({
   onShow() {
     const app = getApp()
     if (!app.requireAuth('/pages/alarms/index')) return
-    const role = resolveSession().role
-    if (role === 'DISPATCHER') {
-      wx.switchTab({ url: '/pages/workorders/index' })
-      return
-    }
     if (typeof wx.hideHomeButton === 'function') wx.hideHomeButton()
     const perms = app.globalData.permissions
     this.setData({

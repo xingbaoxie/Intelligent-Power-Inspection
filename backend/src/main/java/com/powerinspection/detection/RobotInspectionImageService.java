@@ -16,6 +16,7 @@ import com.powerinspection.task.TaskExecutionRepository;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import org.springframework.context.ApplicationEventPublisher;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -51,6 +52,7 @@ public class RobotInspectionImageService {
   private final RouteRevisionRepository revisionRepository;
   private final ObjectMapper objectMapper;
   private final ModelProperties modelProperties;
+  private final ApplicationEventPublisher events;
   private final long maxBytes;
   private final long maxPixels;
 
@@ -61,8 +63,10 @@ public class RobotInspectionImageService {
       RouteRevisionRepository revisionRepository,
       ObjectMapper objectMapper,
       ModelProperties modelProperties,
+      ApplicationEventPublisher events,
       @Value("${app.robot-inspection.max-image-bytes:20971520}") long maxBytes,
       @Value("${app.robot-inspection.max-image-pixels:40000000}") long maxPixels) {
+    this.events = events;
     this.repository = repository;
     this.dataStore = dataStore;
     this.executionRepository = executionRepository;
@@ -76,26 +80,36 @@ public class RobotInspectionImageService {
   @Transactional
   public RobotInspectionImageEntity importForAdministrator(
       String taskId, String robotId, String checkpointId, String capturedAt, String createdBy, MultipartFile image) throws IOException {
-    ImageContext context = context(taskId, robotId, checkpointId, null, false);
+    ImageContext context = context(taskId, robotId, checkpointId, null, false, null);
     PreparedImage prepared = prepare(image, null);
     return store("ADMIN_IMPORT", null, context, capturedAt, createdBy, prepared);
   }
 
   @Transactional
   public UploadResult importFromBridge(String robotId, String executionId, String taskId, String checkpointId,
-      String capturedAt, String expectedSha256, String idempotencyKey, MultipartFile image) throws IOException {
+      String capturedAt, String expectedSha256, String idempotencyKey, MultipartFile image, Integer cycle, Integer targetIndex) throws IOException {
+    if ((cycle == null) != (targetIndex == null) || (cycle != null && (cycle < 1 || targetIndex < 0)))
+      throw ApiException.badRequest("圈次与点序无效");
     String normalizedKey = required(idempotencyKey, "缺少 Idempotency-Key");
     if (normalizedKey.length() > 160) throw ApiException.badRequest("Idempotency-Key 长度超过限制");
     PreparedImage prepared = prepare(image, expectedSha256);
     RobotInspectionImageEntity existing = repository.findByRobotIdAndIdempotencyKey(robotId, normalizedKey).orElse(null);
     if (existing != null) {
-      if (!existing.getSha256().equals(prepared.sha256())) {
+      if (!existing.getSha256().equals(prepared.sha256()) || !executionId.equals(existing.getExecutionId())
+          || !checkpointId.equals(existing.getCheckpointId()) || !taskId.equals(existing.getTaskId())
+          || !java.util.Objects.equals(cycle, existing.getCycle()) || !java.util.Objects.equals(targetIndex, existing.getTargetIndex())) {
         throw ApiException.conflict("相同 Idempotency-Key 已用于不同图片");
       }
       return new UploadResult(existing, false);
     }
-    ImageContext context = context(taskId, robotId, checkpointId, executionId, true);
-    return new UploadResult(store("ROBOT_BRIDGE", normalizedKey, context, capturedAt, robotId, prepared), true);
+    ImageContext context = context(taskId, robotId, checkpointId, executionId, true, targetIndex);
+    var saved = store("ROBOT_BRIDGE", normalizedKey, context, capturedAt, robotId, prepared);
+    saved.setVisit(cycle, targetIndex);
+    if (context.snapshot() instanceof Map<?, ?> snapshot && snapshot.get("items") instanceof List<?> items && !items.isEmpty()) {
+      List<Map<String, Object>> detections = objectMapper.convertValue(items, new TypeReference<>() {});
+      events.publishEvent(new InspectionCaptured(saved, detections));
+    }
+    return new UploadResult(saved, true);
   }
 
   public Page<RobotInspectionImageEntity> search(int page, int size, String taskId, String checkpointId,
@@ -250,7 +264,7 @@ public class RobotInspectionImageService {
     return new PreparedImage(bytes, format.contentType, format.extension, width, height, sha256);
   }
 
-  private ImageContext context(String taskId, String robotId, String checkpointId, String executionId, boolean requireExecution) {
+  private ImageContext context(String taskId, String robotId, String checkpointId, String executionId, boolean requireExecution, Integer targetIndex) {
     String normalizedTaskId = required(taskId, "请选择关联任务");
     String normalizedRobotId = required(robotId, "请选择机器人");
     String normalizedCheckpointId = required(checkpointId, "请选择检查点");
@@ -284,18 +298,22 @@ public class RobotInspectionImageService {
       } catch (IOException ex) {
         throw ApiException.conflict("路线修订内容无法读取");
       }
-      Map<String, Object> target = RouteExecutorSupport.orderedTargets(executor).stream()
+      var ordered = RouteExecutorSupport.orderedTargets(executor);
+      if (targetIndex != null && (targetIndex >= ordered.size()
+          || !normalizedCheckpointId.equals(text(ordered.get(targetIndex).get("id")))))
+        throw ApiException.badRequest("上传点序与发布路线不匹配");
+      Map<String, Object> target = ordered.stream()
         .filter(item -> normalizedCheckpointId.equals(text(item.get("id"))))
         .findFirst().orElseThrow(() -> ApiException.badRequest("检查点不属于任务路线修订"));
       return new ImageContext(normalizedRobotId, normalizedTaskId, execution.getExecutionId(), revision.getRouteId(),
-        revision.getId(), normalizedCheckpointId, required(text(target.get("name")), "检查点名称缺失"));
+        revision.getId(), normalizedCheckpointId, required(text(target.get("name")), "检查点名称缺失"), target.get("detection_snapshot"));
     }
 
     Map<String, Object> checkpoint = RouteExecutorSupport.compatibleCheckpoints(route).stream()
       .filter(item -> normalizedCheckpointId.equals(text(item.get("id"))))
       .findFirst().orElseThrow(() -> ApiException.badRequest("检查点不属于任务路线"));
     return new ImageContext(normalizedRobotId, normalizedTaskId, null, routeId, null,
-      normalizedCheckpointId, required(text(checkpoint.get("name")), "检查点名称缺失"));
+      normalizedCheckpointId, required(text(checkpoint.get("name")), "检查点名称缺失"), null);
   }
 
   private Instant parseCapturedAt(String value) {
@@ -347,7 +365,8 @@ public class RobotInspectionImageService {
 
   private record PreparedImage(byte[] bytes, String contentType, String extension, Integer width, Integer height, String sha256) {}
   private record ImageContext(String robotId, String taskId, String executionId, String routeId, String routeRevisionId,
-                              String checkpointId, String checkpointName) {}
+                              String checkpointId, String checkpointName, Object snapshot) {}
+  public record InspectionCaptured(RobotInspectionImageEntity image, List<Map<String, Object>> detections) {}
   public record UploadResult(RobotInspectionImageEntity image, boolean created) {}
   public record DetectionContext(Map<String, Object> task, Map<String, Object> route, Map<String, Object> checkpoint) {}
 }

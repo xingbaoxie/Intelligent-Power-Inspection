@@ -10,6 +10,7 @@ class Settings:
     model_version: str = os.getenv("LOCATE_ANYTHING_MODEL_VERSION", model_path)
     device: str = os.getenv("LOCATE_ANYTHING_DEVICE", "cuda")
     dtype: str = os.getenv("LOCATE_ANYTHING_DTYPE", "bfloat16")
+    max_vision_tokens: int = int(os.getenv("LOCATE_ANYTHING_MAX_VISION_TOKENS", "4096"))
     max_new_tokens: int = int(os.getenv("LOCATE_ANYTHING_MAX_NEW_TOKENS", "128"))
     temperature: float = float(os.getenv("LOCATE_ANYTHING_TEMPERATURE", "0.7"))
     max_raw_answer_chars: int = int(os.getenv("LOCATE_ANYTHING_MAX_RAW_ANSWER_CHARS", "2000"))

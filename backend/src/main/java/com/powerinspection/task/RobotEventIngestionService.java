@@ -392,7 +392,7 @@ public class RobotEventIngestionService {
   private String payloadSummary(Map<String, Object> payload) {
     try {
       Map<String, Object> filtered = new LinkedHashMap<>();
-      for (String field : List.of("target_id", "target_index", "progress", "reason", "code")) {
+      for (String field : List.of("target_id", "target_index", "cycle", "capture_task_id", "capture_failed", "progress", "reason", "code")) {
         if (payload.containsKey(field)) filtered.put(field, safePayloadValue(payload.get(field)));
       }
       return objectMapper.writeValueAsString(filtered);

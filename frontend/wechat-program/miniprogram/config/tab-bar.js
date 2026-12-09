@@ -1,5 +1,5 @@
 const { hasPermission } = require('../utils/permission')
-const { normalizeRole } = require('../utils/session-user')
+const { resolveSession } = require('../utils/session-user')
 
 const TAB_DASHBOARD = {
   pagePath: '/pages/dashboard/index',
@@ -7,8 +7,6 @@ const TAB_DASHBOARD = {
   iconPath: '/assets/tabbar/dashboard.png',
   selectedIconPath: '/assets/tabbar/dashboard-active.png',
 }
-
-const TAB_DASHBOARD_ALARM_BADGE = TAB_DASHBOARD
 
 const TAB_MONITOR = {
   pagePath: '/pages/monitor/index',
@@ -52,38 +50,8 @@ const TAB_PROFILE = {
   selectedIconPath: '/assets/tabbar/profile-active.png',
 }
 
-/** 调度员：总览 / 工单 / 监控 / 任务 / 我的（无告警中心） */
-const TAB_LIST_DISPATCHER = [
-  TAB_DASHBOARD,
-  TAB_WORKORDERS,
-  TAB_MONITOR,
-  TAB_TASKS,
-  TAB_PROFILE,
-]
-
 /** 管理员/调度员告警中心（非底部 Tab，带仿底栏） */
 const ADMIN_ALARMS_PAGE = '/pages/alarms/center/index'
-
-const ALARM_PAGE_PATHS = [
-  TAB_ALARMS.pagePath,
-  ADMIN_ALARMS_PAGE,
-]
-
-const TAB_WORKORDERS_VIEWER = {
-  pagePath: TAB_WORKORDERS.pagePath,
-  text: TAB_WORKORDERS.text,
-  iconPath: TAB_WORKORDERS.iconPath,
-  selectedIconPath: TAB_WORKORDERS.selectedIconPath,
-}
-
-/** 观察员：监控 + 告警 + 工单（只读） */
-const TAB_LIST_VIEWER = [
-  TAB_DASHBOARD,
-  TAB_MONITOR,
-  TAB_ALARMS,
-  TAB_WORKORDERS_VIEWER,
-  TAB_PROFILE,
-]
 
 /**
  * app.json tabBar.list — 原生 Tab 槽位（最多 5 个）：总览/监控/用户/工单/我的
@@ -110,30 +78,41 @@ function normalizePath(url) {
   return path.startsWith('/') ? path : `/${path}`
 }
 
-function isAlarmPage(url) {
-  const path = normalizePath(url)
-  return ALARM_PAGE_PATHS.some((p) => path === p || path.endsWith(p.replace(/^\//, '')))
-}
-
 function isNativeTabPage(url) {
   const path = normalizePath(url)
   if (!path) return false
   return NATIVE_TAB_PATHS.some((p) => path === p || path.endsWith(p.replace(/^\//, '')))
 }
 
-function getTabList(permissions, role) {
-  const normalizedRole = normalizeRole(role)
-  if (normalizedRole === 'VIEWER') {
-    return TAB_LIST_VIEWER
+const MODULE_TABS = [
+  [TAB_DASHBOARD, '/dashboard', ['page:dashboard', 'task:view']],
+  [TAB_WORKORDERS, '/workorders', ['page:workorders', 'workorder:view']],
+  [TAB_MONITOR, '/monitor', ['page:monitor', 'task:view']],
+  [TAB_ALARMS, '/alarms', ['page:alarms', 'task:view']],
+  [TAB_TASKS, '/tasks', ['page:tasks', 'task:view']],
+  [TAB_USERS, '/users', ['page:users', 'user:manage']],
+]
+
+function requiredForPath(url) {
+  const path = normalizePath(url)
+  if (path.startsWith('/pages/notifications/')) return ['page:notifications']
+  for (const [tab, , codes] of MODULE_TABS) {
+    const prefix = tab.pagePath.replace(/index$/, '')
+    if (path.startsWith(prefix)) return codes
   }
-  const tail = [TAB_PROFILE]
-  if (normalizedRole === 'ADMIN' && hasPermission(permissions, 'user:manage')) {
-    return [TAB_DASHBOARD_ALARM_BADGE, TAB_WORKORDERS, TAB_MONITOR, TAB_USERS, ...tail]
-  }
-  if (normalizedRole === 'DISPATCHER') {
-    return TAB_LIST_DISPATCHER
-  }
-  return [TAB_DASHBOARD_ALARM_BADGE, TAB_WORKORDERS, TAB_MONITOR, TAB_TASKS, ...tail]
+  return []
+}
+
+function getTabList(permissions) {
+  const menus = resolveSession().menus ?? []
+  const pathOrder = menus.filter(menu => menu.path).map(menu => menu.path)
+  const visible = MODULE_TABS
+    .filter(([, path, codes]) => pathOrder.includes(path) && codes.every(code => hasPermission(permissions, code)))
+    .sort((left, right) => pathOrder.indexOf(left[1]) - pathOrder.indexOf(right[1]))
+  return [...visible.map(([tab, path]) => {
+    const menu = menus.find(item => item.path === path)
+    return { ...tab, text: menu?.name ?? tab.text }
+  }), TAB_PROFILE]
 }
 
 function isUserTabPage(url, permissions, role) {
@@ -156,11 +135,10 @@ function resolveTarget(url, permissions, role) {
   const raw = String(url || '')
   const path = normalizePath(raw)
   const query = raw.includes('?') ? raw.slice(raw.indexOf('?')) : ''
-  const normalizedRole = normalizeRole(role)
   let targetPath = path
-  if (normalizedRole === 'DISPATCHER' && isAlarmPage(path)) {
-    targetPath = TAB_WORKORDERS.pagePath
-  } else if (path === TAB_ALARMS.pagePath && normalizedRole === 'ADMIN' && hasPermission(permissions, 'workorder:create')) {
+  if (!path || requiredForPath(path).some(code => !hasPermission(permissions, code))) {
+    targetPath = getTabList(permissions)[0].pagePath
+  } else if (path === TAB_ALARMS.pagePath && hasPermission(permissions, 'workorder:create')) {
     targetPath = ADMIN_ALARMS_PAGE
   }
   return `${targetPath}${query}`
@@ -245,8 +223,7 @@ module.exports = {
   preloadTabBarIcons,
   openPage,
   NATIVE_TAB_PATHS,
-  TAB_LIST_VIEWER,
-  TAB_LIST_DISPATCHER,
+  requiredForPath,
   ADMIN_ALARMS_PAGE,
   TAB_ALARMS,
   TAB_USERS,

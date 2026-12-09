@@ -9,7 +9,6 @@
     "pages/alarms/index",
     "pages/alarms/center/index",
     "pages/tasks/index",
-    "pages/auth/register/index",
     "pages/auth/forgot-password/index",
     "pages/forbidden/index",
     "pages/notifications/index",

@@ -9,7 +9,7 @@ import com.powerinspection.user.PermissionService;
 import org.junit.jupiter.api.Test;
 
 class DefaultAgentPolicyServiceTests {
-  private final DefaultAgentPolicyService policy = new DefaultAgentPolicyService(new PermissionService(), null);
+  private final DefaultAgentPolicyService policy = new DefaultAgentPolicyService(org.mockito.Mockito.mock(PermissionService.class), null);
 
   @Test
   void deniesUnknownActionsAndRequiresApprovalForWhitelistedActionsWithNullUser() {

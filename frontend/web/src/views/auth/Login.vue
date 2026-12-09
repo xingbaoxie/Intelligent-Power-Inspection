@@ -50,24 +50,6 @@
       </el-form-item>
     </el-form>
 
-    <div class="auth-footer">
-      还没有账号？
-      <router-link to="/register">立即注册</router-link>
-    </div>
-
-    <el-divider>演示账号</el-divider>
-    <div class="demo-accounts" aria-label="演示账号快捷登录">
-      <el-tag class="demo-tag" effect="plain" role="button" tabindex="0" @click="fillDemo('admin', 'Admin@123')" @keydown.enter="fillDemo('admin', 'Admin@123')">
-        管理员 admin
-      </el-tag>
-      <el-tag type="success" class="demo-tag" effect="plain" role="button" tabindex="0" @click="fillDemo('dispatcher', 'Disp@123')" @keydown.enter="fillDemo('dispatcher', 'Disp@123')">
-        调度员 dispatcher
-      </el-tag>
-      <el-tag type="warning" class="demo-tag" effect="plain" role="button" tabindex="0" @click="fillDemo('viewer', 'View@123')" @keydown.enter="fillDemo('viewer', 'View@123')">
-        观察员 viewer
-      </el-tag>
-    </div>
-
     <p class="security-note">仅限授权人员访问，登录行为将被安全审计</p>
   </article>
 </template>
@@ -103,11 +85,6 @@ const rules: FormRules = {
   ],
 }
 
-function fillDemo(username: string, password: string) {
-  form.username = username
-  form.password = password
-}
-
 async function handleLogin() {
   const valid = await formRef.value?.validate().catch(() => false)
   if (!valid) return
@@ -116,7 +93,7 @@ async function handleLogin() {
   try {
     await authStore.login(form.username, form.password, form.remember)
     ElMessage.success('登录成功')
-    const redirect = typeof route.query.redirect === 'string' ? route.query.redirect : '/dashboard'
+    const redirect = typeof route.query.redirect === 'string' ? route.query.redirect : authStore.landingPath
     await router.replace(redirect)
   } catch (e) {
     ElMessage.error(e instanceof Error ? e.message : '登录失败')

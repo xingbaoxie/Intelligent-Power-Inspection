@@ -1,0 +1,8 @@
+*
+!common/
+common/*
+!common/*.py
+!locate-anything-service/
+locate-anything-service/*
+!locate-anything-service/*.py
+!locate-anything-service/requirements-api.txt

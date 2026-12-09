@@ -226,7 +226,7 @@ public class AgentService {
     }
     addStep(run, "TOOL_COMPLETED", "关联工单查询完成", map("tool", "queryWorkOrders", "count", workOrders.size()));
 
-    addStep(run, "TOOL_STARTED", "调用 LocateAnything 复核", map("tool", "locateAnything"));
+    addStep(run, "TOOL_STARTED", "开始复核告警图像", map("tool", "locateAnything"));
     for (Map<String, Object> item : toolService.locateAnythingEvidence(taskContext, alarms)) {
       evidence.add(saveEvidence(
         session,
@@ -239,7 +239,7 @@ public class AgentService {
         payload(item)
       ));
     }
-    addStep(run, "TOOL_COMPLETED", "LocateAnything 复核完成", map("tool", "locateAnything"));
+    addStep(run, "TOOL_COMPLETED", "告警图像复核完成", map("tool", "locateAnything"));
 
     if (hasText(text(session.get("prompt")))) {
       evidence.add(saveEvidence(session, run, "OPERATOR_PROMPT", null, "人工补充说明", text(session.get("prompt")), null, map("prompt", session.get("prompt"))));
@@ -356,7 +356,7 @@ public class AgentService {
         cause = firstText(alarm.get("message"), cause);
       }
     }
-    return new AgentLlmAnalysis(level, cause, List.of("复核告警截图和模型结果", "必要时创建工单并安排现场确认"), List.of("告警证据", "LocateAnything 复核结果"), 0.55);
+    return new AgentLlmAnalysis(level, cause, List.of("复核告警截图和模型结果", "必要时创建工单并安排现场确认"), List.of("告警证据", "图像复核结果"), 0.55);
   }
 
   private Map<String, Object> summary(AgentLlmAnalysis analysis) {

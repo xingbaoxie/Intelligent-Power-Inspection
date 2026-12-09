@@ -14,7 +14,7 @@ describe('DetectionStrategy running progress', () => {
   })
 
   it('shows elapsed time while the model is running', () => {
-    expect(source).toContain('模型检测中')
+    expect(source).toContain('正在检测')
     expect(source).toContain('manualElapsedLabel')
   })
 

@@ -27,7 +27,10 @@ public class RecordController {
   private final PermissionService permissionService;
   private final CurrentUser currentUser;
 
-  public RecordController(DataStoreService dataStore, PermissionService permissionService, CurrentUser currentUser) {
+  private final InspectionRecordService summaries;
+
+  public RecordController(DataStoreService dataStore, PermissionService permissionService, CurrentUser currentUser, InspectionRecordService summaries) {
+    this.summaries = summaries;
     this.dataStore = dataStore;
     this.permissionService = permissionService;
     this.currentUser = currentUser;
@@ -36,17 +39,20 @@ public class RecordController {
   @GetMapping
   public ApiResponse<PageResult<Map<String, Object>>> records(ListQuery query) {
     permissionService.require(currentUser.get(), Permission.TASK_VIEW);
-    return ApiResponse.ok(dataStore.page(
+    var page = dataStore.page(
       DataCategory.RECORD, query.getPage(), query.getSize(), query.getSort(), query.getDirection(),
       query.getUpdatedAfter(), query.getQ(), query.filters("routeId", "robotId", "status")
-    ));
+    );
+    return ApiResponse.ok(new PageResult<>(page.items().stream().map(summaries::currentSummary).toList(),
+        page.total(), page.page(), page.size(), page.hasMore(), page.nextCursor()));
   }
 
   @PostMapping("/export")
   public ResponseEntity<byte[]> exportCsv() {
     permissionService.require(currentUser.get(), Permission.RECORD_EXPORT);
     StringBuilder csv = new StringBuilder("taskName,routeName,robotName,alarmCount,checkpointCount,duration,completedAt\n");
-    for (Map<String, Object> record : dataStore.list(DataCategory.RECORD)) {
+    for (var stored : dataStore.list(DataCategory.RECORD)) {
+      var record = summaries.currentSummary(stored);
       csv.append(escape(record.get("taskName"))).append(',')
         .append(escape(record.get("routeName"))).append(',')
         .append(escape(record.get("robotName"))).append(',')

@@ -64,7 +64,6 @@
             <el-descriptions-item label="路线哈希">{{ shortHash(execution.routeContentSha256) }}</el-descriptions-item>
             <el-descriptions-item label="地图哈希">{{ shortHash(execution.mapImageSha256) }}</el-descriptions-item>
           </el-descriptions>
-          <ExecutionReport v-if="execution" :execution-id="execution.executionId" :last-event-at="execution.lastEventAt" />
           <section v-if="startable" class="start-control-panel" aria-labelledby="start-control-title">
             <div class="start-control-head">
               <div>
@@ -169,13 +168,17 @@
           />
         </el-card>
 
-        <el-card shadow="never">
+        <el-card v-if="execution || task.executionId" shadow="never">
+          <ExecutionReport :execution-id="(execution?.executionId || task.executionId)!" @loaded="reportSummary = $event" live />
+        </el-card>
+        <el-card v-else shadow="never">
           <template #header>
             <div class="photo-section-header">
               <span>巡检照片</span>
               <span>{{ taskPhotos.length }} 张</span>
             </div>
           </template>
+          <el-alert v-if="photoLoadError" :title="photoLoadError" type="warning" />
           <el-collapse v-if="taskPhotos.length" v-model="expandedPhotoGroups" class="photo-checkpoint-collapse">
             <el-collapse-item v-for="group in taskPhotoGroups" :key="group.id" :name="group.id">
               <template #title>
@@ -209,7 +212,16 @@
                       <figcaption>模型标注结果</figcaption>
                     </figure>
                   </div>
-                  <p v-if="photo.run" class="muted">定位结果 {{ photo.run.findings.length }} 项；定位结果不等于异常结论</p>
+                  <template v-if="photo.run">
+                    <p>{{ photo.run.sourceType === 'ROUTE_SNAPSHOT' ? '路线自动识别' : '图片检测' }} · {{ photo.run.detections.map(item => item.name).join('、') }}</p>
+                    <p v-if="photo.run.status === 'SUCCEEDED' || photo.run.status === 'ALARM_PENDING'">
+                      {{ photo.run.findings.length ? '识别到：' + photo.run.findings.map(item => item.label).join('、') : photo.run.warnings.length ? '请复核模型反馈' : '未定位到目标' }}
+                      <router-link v-if="photo.run.alarmCount" :to="{ path: '/alarms', query: { detectionRunId: photo.run.runId } }">
+                        查看 {{ photo.run.alarmCount }} 条告警
+                      </router-link>
+                    </p>
+                    <small v-for="warning in photo.run.warnings" :key="warning">{{ warning }}</small>
+                  </template>
                 </article>
               </div>
             </el-collapse-item>
@@ -240,7 +252,7 @@
             />
           </div>
         </el-card>
-        <el-card shadow="never">
+        <el-card v-if="!execution && !task.executionId" shadow="never">
           <template #header>关联告警 ({{ taskAlarms.length }})</template>
           <el-table :data="taskAlarms" size="small" max-height="240">
             <el-table-column prop="message" label="内容" show-overflow-tooltip />
@@ -272,7 +284,7 @@ import { useAlarmStore } from '@/stores/alarm'
 import { useRobotStore } from '@/stores/robot'
 import { useRouteStore } from '@/stores/route'
 import { useTaskStore } from '@/stores/task'
-import { useDetectionStore } from '@/stores/detection'
+import type { ListQuery, PageResult } from '@/types/pagination'
 import type { DetectionRun, RobotInspectionImage, Route, RouteRevision } from '@/types'
 import type { RouteExecutorDocument, RouteTarget } from '@/types/routeExecutor'
 import { DEPLOYMENT_STATE_LABELS } from '@/utils/routeDeployment'
@@ -281,7 +293,9 @@ import { startReceiptOf } from '@/utils/taskExecution'
 const router = useRouter()
 const routeParam = useRoute()
 const taskStore = useTaskStore()
-const detectionStore = useDetectionStore()
+const images = ref<RobotInspectionImage[]>([])
+const runs = ref<DetectionRun[]>([])
+const photoLoadError = ref('')
 const startBusy = ref(false)
 const expandedPhotoGroups = ref<string[]>([])
 const taskRevision = ref<RouteRevision | null>(null)
@@ -296,13 +310,46 @@ const taskId = computed(() => routeParam.params.id as string)
 const task = computed(() => taskStore.getTaskById(taskId.value))
 const route = computed(() => (task.value ? routeStore.getRouteById(task.value.routeId) : undefined))
 const robot = computed(() => (task.value ? robotStore.getRobotById(task.value.robotId) : undefined))
-const taskRuns = computed<DetectionRun[]>(() => detectionStore.runs.filter((run) => run.taskId === taskId.value))
+async function loadPages<T>(fetchPage: (query: ListQuery) => Promise<PageResult<T>>, id: string) {
+  const items: T[] = []
+  for (let page = 0; ; page++) {
+    const result = await fetchPage({ taskId: id, page, size: 100 })
+    items.push(...result.items)
+    if (!result.hasMore || !result.items.length) return items
+  }
+}
+watch([taskId, () => task.value?.executionId], ([id, executionId], _, cleanup) => {
+  let active = true
+  let timer: ReturnType<typeof setTimeout>
+  images.value = []
+  runs.value = []
+  photoLoadError.value = ''
+  async function refresh() {
+    try {
+      const [photos, results] = await Promise.all([
+        loadPages(resourcesApi.listRobotInspectionImages, id), loadPages(resourcesApi.listDetectionRuns, id),
+      ])
+      if (active) {
+        images.value = photos
+        runs.value = results
+        photoLoadError.value = ''
+      }
+    } catch {
+      if (active) photoLoadError.value = '巡检照片和检测结果读取失败，正在重试'
+    } finally {
+      if (active) timer = setTimeout(refresh, 6000)
+    }
+  }
+  if (id && !executionId) void refresh()
+  cleanup(() => { active = false; clearTimeout(timer) })
+}, { immediate: true })
 type TaskPhoto = RobotInspectionImage & { run?: DetectionRun }
-const taskPhotos = computed<TaskPhoto[]>(() => detectionStore.images
-  .filter((image) => image.taskId === taskId.value)
+const taskPhotos = computed<TaskPhoto[]>(() => images.value
+  .filter((image) => image.taskId === taskId.value && (!image.executionId || image.executionId === (execution.value?.executionId ?? task.value?.executionId)))
   .map((image) => ({
     ...image,
-    run: taskRuns.value.find((run) => run.imageId === image.id),
+    run: runs.value.find(run => run.imageId === image.id && run.sourceType === 'ROUTE_SNAPSHOT')
+      ?? runs.value.find(run => run.imageId === image.id),
   })))
 const taskAlarms = computed(() => alarmStore.alarms.filter((a) => a.taskId === taskId.value))
 const execution = computed(() => taskStore.executionFor(taskId.value))
@@ -398,7 +445,10 @@ const commandFeedback = computed(() => {
 const startReceipt = computed(() => startReceiptOf(execution.value))
 
 const robotPos = computed(() => robot.value?.position ?? null)
-const alarmCheckpointIds = computed(() => taskAlarms.value
+const reportSummary = ref<{executionId:string; alarmPoints:string[]}>()
+const alarmCheckpointIds = computed(() => (execution.value || task.value?.executionId)
+  ? (reportSummary.value?.executionId === (execution.value?.executionId || task.value?.executionId) ? reportSummary.value?.alarmPoints ?? [] : [])
+  : taskAlarms.value
   .map((alarm) => alarm.checkpointId)
   .filter((checkpointId): checkpointId is string => Boolean(checkpointId)))
 
@@ -434,6 +484,7 @@ function fmt(iso: string) {
 }
 
 function detectionStatusLabel(run: DetectionRun) {
+  if (run.status === 'ALARM_PENDING') return '识别完成 · 告警处理中'
   return run.status === 'SUCCEEDED' ? '检测成功' : run.status === 'FAILED' ? '检测失败' : '检测中'
 }
 

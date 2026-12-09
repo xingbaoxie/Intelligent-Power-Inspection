@@ -382,7 +382,7 @@ public class TaskService {
             "云台调整 P" + cp.get("pan") + "° T" + cp.get("tilt") + "°，已采集真实图像",
             cpName,
             inspectionImage.url());
-        addEvent(taskId, "DETECT", "调用 LocateAnything 执行检查点级检测", cpName, inspectionImage.url());
+        addEvent(taskId, "DETECT", "开始识别巡检点图片", cpName, inspectionImage.url());
         detectCheckpoint(task, route, cp, inspectionImage);
       }
     }
@@ -481,7 +481,7 @@ public class TaskService {
         addEvent(
             text(task.get("id")),
             "DETECT_WARNING",
-            "LocateAnything 警告：" + warning,
+            "图像检测提示：" + warning,
             text(cp.get("name")),
             image.url());
       }
@@ -491,7 +491,7 @@ public class TaskService {
       addEvent(
           text(task.get("id")),
           "DETECT_FAILED",
-          "LocateAnything 检测失败：" + ex.getMessage(),
+          "图像检测失败：" + ex.getMessage(),
           text(cp.get("name")),
           image.url());
     }

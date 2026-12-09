@@ -12,18 +12,25 @@ import org.springframework.web.socket.config.annotation.WebSocketMessageBrokerCo
 @EnableWebSocketMessageBroker
 public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
   private final CorsProperties corsProperties;
+  private final com.powerinspection.security.LiveUserSockets sockets;
   private final WebSocketAuthorizationInterceptor authorizationInterceptor;
 
   public WebSocketConfig(
       CorsProperties corsProperties,
-      WebSocketAuthorizationInterceptor authorizationInterceptor) {
+      WebSocketAuthorizationInterceptor authorizationInterceptor, com.powerinspection.security.LiveUserSockets sockets) {
     this.corsProperties = corsProperties;
+    this.sockets = sockets;
     this.authorizationInterceptor = authorizationInterceptor;
   }
 
   @Override
   public void registerStompEndpoints(StompEndpointRegistry registry) {
     registry.addEndpoint("/ws").setAllowedOrigins(corsProperties.getAllowedOrigins().toArray(String[]::new));
+  }
+
+  @Override
+  public void configureWebSocketTransport(org.springframework.web.socket.config.annotation.WebSocketTransportRegistration registration) {
+    registration.addDecoratorFactory(sockets::decorate);
   }
 
   @Override

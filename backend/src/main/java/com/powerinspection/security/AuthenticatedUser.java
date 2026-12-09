@@ -29,7 +29,7 @@ public class AuthenticatedUser implements UserDetails {
 
   @Override
   public Collection<? extends GrantedAuthority> getAuthorities() {
-    return List.of(() -> "ROLE_" + user.getRole().name());
+    return List.of();
   }
 
   @Override

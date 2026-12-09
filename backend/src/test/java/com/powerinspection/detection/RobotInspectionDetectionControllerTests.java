@@ -59,6 +59,7 @@ class RobotInspectionDetectionControllerTests {
   @Autowired DetectionRunRepository runRepository;
   @Autowired RouteRevisionRepository revisionRepository;
   @Autowired TaskExecutionRepository executionRepository;
+  @Autowired com.powerinspection.task.RobotExecutionEventRepository eventRepository;
   @MockBean LocateAnythingGateway locateAnythingGateway;
 
   @BeforeEach
@@ -254,7 +255,9 @@ class RobotInspectionDetectionControllerTests {
     revision.setRouteId("route_demo_002");
     revision.setRevisionNo(System.nanoTime());
     revision.setExecutorJson("""
-      {"schema_version":"3.0","active_route_id":"route_demo_002","targets":[{"id":"cp_demo_101","name":"控制柜 A 区","pose":{"x":1,"y":2,"yaw":0}}],"routes":[{"id":"route_demo_002","name":"城西控制室日常巡检","target_ids":["cp_demo_101"]}],"schedules":[]}
+      {"schema_version":"3.0","active_route_id":"route_demo_002","targets":[{"id":"cp_demo_101","name":"控制柜 A 区","pose":{"x":1,"y":2,"yaw":0}},
+        {"id":"cp_detect","name":"识别点","capture_photo":true,"detection_template_id":"frozen-template",
+         "detection_snapshot":{"name":"冻结配置","items":[{"itemId":"oil","name":"设备漏油","type":"OIL_LEAK","displayLabel":"油迹","prompt":"冻结的漏油提示词","enabled":true,"alarmMode":"ON_FINDING","alarmSeverity":"HIGH"}]}}],"routes":[{"id":"route_demo_002","name":"城西控制室日常巡检","loop":{"enabled":true,"max_cycles":2},"target_ids":["cp_demo_101","cp_detect"]}],"schedules":[]}
       """);
     revision.setContentSha256("a".repeat(64));
     revision.setMapAssetId("map-test");
@@ -267,6 +270,7 @@ class RobotInspectionDetectionControllerTests {
     execution.setTaskId("task_demo_active");
     execution.setExecutionId("exec-image-test");
     execution.setRouteRevisionId(revisionId);
+    execution.setExecutorRouteId("route_demo_002");
     execution.setRobotId("robot_demo_004");
     execution.setRouteContentSha256("a".repeat(64));
     execution.setMapImageSha256("b".repeat(64));
@@ -274,6 +278,32 @@ class RobotInspectionDetectionControllerTests {
     execution.setCreatedAt("2026-07-18T00:00:00Z");
     execution.setUpdatedAt("2026-07-18T00:00:00Z");
     executionRepository.saveAndFlush(execution);
+
+    String reportPath = "/api/v1/records/executions/exec-image-test";
+    String viewer = bearer(login("viewer", "View@123"));
+    mockMvc.perform(get(reportPath).header("Authorization", viewer))
+        .andExpect(status().isOk()).andExpect(jsonPath("$.data.points.length()").value(2))
+        .andExpect(jsonPath("$.data.points[0].action").value("仅停留"))
+        .andExpect(jsonPath("$.data.points[1].photoStatus").value("无采集回执"));
+
+    var receipt = new com.powerinspection.task.RobotExecutionEventEntity();
+    receipt.setExecutionId(execution.getExecutionId());
+    receipt.setRobotId(execution.getRobotId());
+    receipt.setDeploymentId("deployment-test");
+    receipt.setId("receipt-test");
+    receipt.setEventId("receipt-test");
+    receipt.setSequence(1);
+    receipt.setReceivedAt(execution.getCreatedAt());
+    receipt.setOccurredAt(execution.getCreatedAt());
+    receipt.setEventType("target_task_finished");
+    receipt.setProcessingResult("AUDITED");
+    receipt.setPayloadSummary("""
+        {"cycle":1,"target_index":1,"target_id":"cp_detect","capture_task_id":"cap-test"}
+        """);
+    eventRepository.saveAndFlush(receipt);
+    mockMvc.perform(get(reportPath).header("Authorization", viewer))
+        .andExpect(jsonPath("$.data.points[1].arrival").value("已到达"))
+        .andExpect(jsonPath("$.data.points[1].photoStatus").value("已拍待传"));
 
     String key = UUID.randomUUID().toString();
     byte[] image = testImage();
@@ -291,6 +321,47 @@ class RobotInspectionDetectionControllerTests {
       .andExpect(jsonPath("$.data.id").value(imageId));
     mockMvc.perform(bridgeUpload(key, differentImage()).header("Authorization", "Bearer test-bridge-token"))
       .andExpect(status().isConflict());
+    org.mockito.Mockito.verifyNoInteractions(locateAnythingGateway);
+    given(locateAnythingGateway.detectCheckpoint(any())).willReturn(new LocateAnythingResult(List.of(
+        new LocateAnythingFinding("oil", "OIL_LEAK", "冻结的漏油提示词", 0.9, List.of(0, 0, 4, 3), "油迹", null, Map.of())), List.of(), null));
+    String captureKey = key + "-detect";
+    String upload = mockMvc.perform(bridgeUpload(captureKey, image, "cp_detect")
+        .header("Authorization", "Bearer test-bridge-token"))
+        .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+    String capturedId = objectMapper.readTree(upload).path("data").path("id").asText();
+    mockMvc.perform(bridgeUpload(captureKey, image, "cp_detect").header("Authorization", "Bearer test-bridge-token"))
+        .andExpect(status().isOk()).andExpect(jsonPath("$.data.id").value(capturedId));
+    var matches = runRepository.search("task_demo_active", capturedId, null, org.springframework.data.domain.Pageable.unpaged());
+    assertThat(matches.getTotalElements()).isEqualTo(1);
+    var completed = awaitRun(matches.getContent().get(0).getId(), login("viewer", "View@123"));
+    assertThat(completed.path("sourceType").asText()).isEqualTo("ROUTE_SNAPSHOT");
+    assertThat(completed.path("status").asText()).isEqualTo("SUCCEEDED");
+    assertThat(completed.path("findings").get(0).path("label").asText()).isEqualTo("油迹");
+    assertThat(completed.path("alarmCount").asInt()).isEqualTo(1);
+    var request = ArgumentCaptor.forClass(LocateAnythingRequest.class);
+    verify(locateAnythingGateway).detectCheckpoint(request.capture());
+    assertThat(request.getValue().detections().get(0)).containsEntry("prompt", "冻结的漏油提示词");
+
+    given(locateAnythingGateway.detectCheckpoint(any())).willThrow(new com.powerinspection.model.ModelServiceException("模型连接超时"));
+    String failedUpload = mockMvc.perform(bridgeUpload(key + "-failed", image, "cp_detect")
+        .header("Authorization", "Bearer test-bridge-token"))
+        .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+    String failedImage = objectMapper.readTree(failedUpload).path("data").path("id").asText();
+    var failedRun = runRepository.search("task_demo_active", failedImage, null, org.springframework.data.domain.Pageable.unpaged())
+        .getContent().get(0);
+    var failure = awaitRun(failedRun.getId(), login("viewer", "View@123"));
+    assertThat(failure.path("status").asText()).isEqualTo("FAILED");
+    assertThat(failure.path("errorMessage").asText()).contains("超时");
+    assertThat(failure.path("alarmCount").asInt()).isZero();
+    mockMvc.perform(get(reportPath).header("Authorization", viewer))
+        .andExpect(status().isOk()).andExpect(jsonPath("$.data.points.length()").value(4))
+        .andExpect(jsonPath("$.data.points[1].photos[0].results[0].alarms.length()").value(1))
+        .andExpect(jsonPath("$.data.points[3].cycle").value(2))
+        .andExpect(jsonPath("$.data.points[3].photos[0].results[0].detail").value("模型连接超时"));
+    var csv = mockMvc.perform(get(reportPath + "/export").header("Authorization", bearer(login("dispatcher", "Disp@123"))))
+        .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+    assertThat(csv).contains(capturedId, failedImage, "模型连接超时", "设备漏油", "油迹", "/model-files/");
+
   }
 
   private org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder importImage(
@@ -305,11 +376,17 @@ class RobotInspectionDetectionControllerTests {
   }
 
   private org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder bridgeUpload(String key, byte[] bytes) {
+    return bridgeUpload(key, bytes, "cp_demo_101");
+  }
+
+  private org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder bridgeUpload(String key, byte[] bytes, String checkpoint) {
     return multipart("/api/v1/internal/robot-inspection-images")
       .file(new MockMultipartFile("image", "inspection.jpg", MediaType.IMAGE_JPEG_VALUE, bytes))
       .param("executionId", "exec-image-test")
       .param("taskId", "task_demo_active")
-      .param("checkpointId", "cp_demo_101")
+      .param("checkpointId", checkpoint)
+      .param("cycle", key.endsWith("-failed") ? "2" : "1")
+      .param("targetIndex", "cp_detect".equals(checkpoint) ? "1" : "0")
       .param("capturedAt", "2026-07-18T00:00:00Z")
       .param("imageSha256", sha256(bytes))
       .header("X-Bridge-Robot-Id", "robot-device-004")
@@ -329,7 +406,7 @@ class RobotInspectionDetectionControllerTests {
         .andExpect(status().isOk())
         .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
       JsonNode data = objectMapper.readTree(response).path("data");
-      if (!"RUNNING".equals(data.path("status").asText())) return data;
+      if (!List.of("RUNNING", "ALARM_PENDING").contains(data.path("status").asText())) return data;
       Thread.sleep(100);
     }
     throw new AssertionError("robot image detection did not finish");

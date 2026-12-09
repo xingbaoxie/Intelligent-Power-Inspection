@@ -35,6 +35,27 @@ App({
     else setTimeout(restore, 100)
   },
 
+  onShow() {
+    if (this.globalData.user) void this.refreshAccess()
+  },
+
+  refreshAccess() {
+    if (!api.getSession()?.token) return Promise.resolve()
+    if (this._refreshAccess) return this._refreshAccess
+    const oldGrants = this.globalData.permissions.join('|')
+    this._refreshAccess = api.refreshMe().then(session => {
+      if (!session) return
+      const changed = oldGrants !== session.permissions.join('|')
+      this.applySession(session, { skipBadges: !changed, reloadPages: changed })
+      const current = getCurrentPages().slice(-1)[0]?.route
+      const { requiredForPath } = require('./config/tab-bar')
+      if (current && requiredForPath(current).some(code => !hasPermission(session.permissions, code))) {
+        this.relaunchToRoleHome()
+      }
+    }).catch(() => {}).finally(() => { this._refreshAccess = null })
+    return this._refreshAccess
+  },
+
   reloadVisiblePages() {
     getCurrentPages().forEach((page) => {
       if (page && typeof page.load === 'function') {
@@ -101,12 +122,11 @@ App({
   },
 
   applySession(session, options = {}) {
-    if (!session?.user || !Array.isArray(session.permissions) || !session.permissions.length) {
+    if (!session?.user || !Array.isArray(session.permissions)) {
       this.clearUser()
       return
     }
-    const prevRole = this.globalData.user?.role
-    const { normalizeRole, persistSessionUser } = require('./utils/session-user')
+    const { persistSessionUser } = require('./utils/session-user')
     const user = persistSessionUser(session.user, session.permissions)
     this.globalData.user = user
     this.globalData.permissions = session.permissions
@@ -119,8 +139,7 @@ App({
     if (options.reloadPages === true) {
       this.reloadVisiblePages()
     }
-    const roleChanged = prevRole && normalizeRole(prevRole) !== user.role
-    if (options.relaunch || roleChanged) {
+    if (options.relaunch) {
       this.relaunchToRoleHome(options.landingUrl)
     }
   },
@@ -132,7 +151,7 @@ App({
     const { resolveSession } = require('./utils/session-user')
     const { role, permissions } = resolveSession()
     return enterMainApp(
-      url || getRoleLandingPath(role),
+      url || getRoleLandingPath(permissions),
       permissions,
       role,
     )
@@ -146,7 +165,7 @@ App({
     const { enterMainApp } = require('./config/tab-bar')
     const { getRoleLandingPath } = require('./utils/role-landing')
     return enterMainApp(
-      url || getRoleLandingPath(this.globalData.user.role),
+      url || getRoleLandingPath(this.globalData.permissions),
       this.globalData.permissions,
       this.globalData.user.role,
     )
@@ -192,7 +211,7 @@ App({
       return
     }
     const shouldLoadWorkOrders = canViewWorkOrders(user.role, this.globalData.permissions)
-    const needAlarms = user.role !== 'DISPATCHER'
+    const needAlarms = hasPermission(this.globalData.permissions, 'page:alarms')
     try {
       const [unreadNotifications, unackAlarms, orders] = await Promise.all([
         api.countUnreadNotifications(),
@@ -333,6 +352,11 @@ App({
     if (!session?.token || !this.globalData.user) {
       this.clearUser({ redirect: false })
       this.redirectToLogin(redirectUrl)
+      return false
+    }
+    const { requiredForPath } = require('./config/tab-bar')
+    if (requiredForPath(redirectUrl).some(code => !hasPermission(session.permissions, code))) {
+      wx.redirectTo({ url: '/pages/forbidden/index' })
       return false
     }
     return true

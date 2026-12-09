@@ -2,6 +2,7 @@ import logging
 import os, sys
 import time
 from contextlib import asynccontextmanager
+from threading import Lock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
@@ -17,6 +18,7 @@ from model_runner import runner
 
 configure_logging()
 logger = logging.getLogger(__name__)
+inference_lock = Lock()
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -52,13 +54,15 @@ def locate_checkpoint(request: LocateCheckpointRequest) -> LocateCheckpointRespo
         request.generationMode,
     )
     try:
-        findings, result_image_url = runner.locate_checkpoint(request)
+        with inference_lock:
+            findings, result_image_url = runner.locate_checkpoint(request)
+            warnings = runner.warnings.copy()
         elapsed_ms = round((time.perf_counter() - started_at) * 1000)
         response = LocateCheckpointResponse(
             modelVersion=runner.model_version,
             resultImageUrl=result_image_url,
             findings=findings,
-            warnings=runner.warnings,
+            warnings=warnings,
         )
         logger.info(
             "Locate request done requestId=%s status=%s findings=%s warnings=%s elapsedMs=%s",

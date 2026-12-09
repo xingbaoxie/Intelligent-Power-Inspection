@@ -41,7 +41,6 @@ Page({
   onPass(e) { this.setData({ password: e.detail.value }) },
   toggleRemember() { this.setData({ remember: !this.data.remember }) },
 
-  goRegister() { wx.navigateTo({ url: '/pages/auth/register/index' }) },
 
   goForgotPassword() { wx.navigateTo({ url: '/pages/auth/forgot-password/index' }) },
 
@@ -56,7 +55,7 @@ Page({
       const app = getApp()
       app.clearUser({ redirect: false })
       const session = await api.login(username, password, remember)
-      const url = this.data.redirect || getRoleLandingPath(session.user.role)
+      const url = this.data.redirect || getRoleLandingPath(session.permissions)
       app.applySession(session, {
         reloadPages: false,
         skipBadges: true,

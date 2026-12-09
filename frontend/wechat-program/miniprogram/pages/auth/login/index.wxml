@@ -25,7 +25,6 @@
         <text class="link" bindtap="goForgotPassword">忘记密码？</text>
       </view>
       <view class="footer-item">
-        还没有账号？<text class="link" bindtap="goRegister">立即注册</text>
       </view>
     </view>
   </view>

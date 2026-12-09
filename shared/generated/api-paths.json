@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-09T01:26:08.455Z",
+  "generatedAt": "2026-12-09T07:39:37.073Z",
   "paths": [
     {
       "apiPath": "/api/v1/agent-actions/{actionId}",
@@ -192,6 +192,11 @@
       "name": "detectionTemplates"
     },
     {
+      "apiPath": "/api/v1/detection-templates/checkpoint-options",
+      "relPath": "/detection-templates/checkpoint-options",
+      "name": "detectionTemplatesCheckpointOptions"
+    },
+    {
       "apiPath": "/api/v1/detection-templates/{id}",
       "relPath": "/detection-templates/{id}",
       "name": "detectionTemplatesId"
@@ -272,6 +277,26 @@
       "name": "mapAssetsIdYaml"
     },
     {
+      "apiPath": "/api/v1/menus",
+      "relPath": "/menus",
+      "name": "menus"
+    },
+    {
+      "apiPath": "/api/v1/menus/order",
+      "relPath": "/menus/order",
+      "name": "menusOrder"
+    },
+    {
+      "apiPath": "/api/v1/menus/routes",
+      "relPath": "/menus/routes",
+      "name": "menusRoutes"
+    },
+    {
+      "apiPath": "/api/v1/menus/{id}",
+      "relPath": "/menus/{id}",
+      "name": "menusId"
+    },
+    {
       "apiPath": "/api/v1/notifications",
       "relPath": "/notifications",
       "name": "notifications"
@@ -290,6 +315,16 @@
       "apiPath": "/api/v1/notifications/{id}/read",
       "relPath": "/notifications/{id}/read",
       "name": "notificationsIdRead"
+    },
+    {
+      "apiPath": "/api/v1/permissions",
+      "relPath": "/permissions",
+      "name": "permissions"
+    },
+    {
+      "apiPath": "/api/v1/rbac/audit-events",
+      "relPath": "/rbac/audit-events",
+      "name": "rbacAuditEvents"
     },
     {
       "apiPath": "/api/v1/records",
@@ -390,6 +425,21 @@
       "apiPath": "/api/v1/robots/{robotId}/track",
       "relPath": "/robots/{robotId}/track",
       "name": "robotsRobotIdTrack"
+    },
+    {
+      "apiPath": "/api/v1/roles",
+      "relPath": "/roles",
+      "name": "roles"
+    },
+    {
+      "apiPath": "/api/v1/roles/{id}",
+      "relPath": "/roles/{id}",
+      "name": "rolesId"
+    },
+    {
+      "apiPath": "/api/v1/roles/{id}/permissions",
+      "relPath": "/roles/{id}/permissions",
+      "name": "rolesIdPermissions"
     },
     {
       "apiPath": "/api/v1/route-deployments/{deploymentId}",
@@ -572,14 +622,29 @@
       "name": "usersMePreferences"
     },
     {
+      "apiPath": "/api/v1/users/{id}",
+      "relPath": "/users/{id}",
+      "name": "usersId"
+    },
+    {
+      "apiPath": "/api/v1/users/{id}/access",
+      "relPath": "/users/{id}/access",
+      "name": "usersIdAccess"
+    },
+    {
       "apiPath": "/api/v1/users/{id}/enabled",
       "relPath": "/users/{id}/enabled",
       "name": "usersIdEnabled"
     },
     {
-      "apiPath": "/api/v1/users/{id}/role",
-      "relPath": "/users/{id}/role",
-      "name": "usersIdRole"
+      "apiPath": "/api/v1/users/{id}/password-reset",
+      "relPath": "/users/{id}/password-reset",
+      "name": "usersIdPasswordReset"
+    },
+    {
+      "apiPath": "/api/v1/users/{id}/roles",
+      "relPath": "/users/{id}/roles",
+      "name": "usersIdRoles"
     },
     {
       "apiPath": "/api/v1/work-orders",

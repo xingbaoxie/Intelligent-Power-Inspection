@@ -2,7 +2,7 @@
   <div v-loading="initialLoading" class="route-page">
     <PageHeader
       title="巡检路线规划"
-      description="基于 ROS 地图配置起点、巡检点、朝向、禁行区及执行参数，校验通过后发布至机器人执行。"
+      description="基于 ROS 地图配置起点、巡检点、朝向、禁行区及执行参数，校验后发布路线版本，再选择机器人部署。"
       :breadcrumbs="[{ label: '巡检业务' }, { label: '巡检规划' }]"
     >
       <template #actions>
@@ -23,7 +23,11 @@
             <h2>{{ currentRoute.name }}</h2>
             <el-tag size="small" effect="plain">草稿 v{{ draftState?.draft?.version ?? 1 }}</el-tag>
           </div>
-          <p>{{ targetCount(currentRoute) }} 个巡检点</p>
+          <p>{{ targetCount(currentRoute) }} 个巡检点
+            <el-button v-if="latestPublishedNo && can('route:edit')" link type="primary" @click="openDeploymentPanel">
+              最新发布 r{{ latestPublishedNo }} · 查看部署
+            </el-button>
+          </p>
         </div>
 
         <dl class="context-facts">
@@ -54,7 +58,7 @@
         <div v-if="can('route:edit')" class="context-actions">
           <el-button :loading="validatingRoute" :disabled="hasUnsavedChanges || savingRoute" @click="validateDraft">校验</el-button>
           <el-button :loading="savingRoute" @click="saveDraft">保存草稿</el-button>
-          <el-button type="primary" :title="publishBlockReason" :disabled="!canCreateRevision" :loading="creatingRevision" @click="createRevision">发布</el-button>
+          <el-button type="primary" :title="publishBlockReason" :disabled="!canCreateRevision" :loading="creatingRevision" @click="createRevision">发布版本</el-button>
           <el-dropdown trigger="click" @command="handleMoreCommand">
             <el-button>更多<el-icon class="el-icon--right"><ArrowDown /></el-icon></el-button>
             <template #dropdown>
@@ -183,7 +187,7 @@
 
               <el-collapse-item name="deployment">
                 <template #title>
-                  <div class="panel-title">
+                  <div ref="deploymentHeading" class="panel-title">
                     <span class="table-title">机器人部署</span>
                     <el-tag size="small" effect="plain" type="info">{{ deploymentRobots.length }} 台机器人</el-tag>
                   </div>
@@ -226,6 +230,9 @@
                     <el-button v-if="can('robot:manage')" :disabled="!selectedRevisionId || !selectedDeploymentRobotId" :loading="checkingLoadedMap" @click="checkLoadedMap">核对车端地图</el-button>
                     <el-button v-if="can('task:dispatch')" type="primary" :loading="creatingDeployment" :disabled="!canCreateDeployment" @click="createDeployment">发起部署</el-button>
                   </div>
+                  <p v-if="selectedRevisionId && !deploymentLoading && !deploymentError && !deployments.some(item => item.routeRevisionId === selectedRevisionId)" role="status">
+                    {{ revisionLabel(selectedRevisionId) }} 尚无部署记录<span v-if="can('task:dispatch')">，请选择机器人后发起部署</span>。
+                  </p>
                   <p v-if="loadedMapResult" role="status">{{ loadedMapResult }}</p>
                   <el-alert v-if="selectedDeploymentRobot && !selectedDeploymentRobot.eligibility.eligible" class="deployment-alert" type="warning" :closable="false" :title="selectedDeploymentRobot.eligibility.reason" />
                   <el-alert v-if="deploymentError" class="deployment-alert" type="error" :closable="false" :title="deploymentError" />
@@ -374,6 +381,7 @@ const creatingDeployment = ref(false)
 const deploymentError = ref('')
 const reconcilingDeploymentId = ref('')
 let deploymentLoadedRouteId = ''
+let deploymentRequest = 0
 let deploymentLoadingRouteId = ''
 const mapAssets = ref<MapAsset[]>([])
 const mapAssetsLoading = ref(false)
@@ -390,6 +398,20 @@ let initializeRequest = 0
 const routeKeyword = ref('')
 const routeStatusFilter = ref<'all' | 'draft' | 'published'>('all')
 const routeSort = ref<'time' | 'name'>('time')
+const deploymentHeading = ref<HTMLElement | null>(null)
+const publishedVersions = ref<Record<string, number>>({})
+const latestPublishedNo = computed(() => publishedVersions.value[selectedRouteId.value])
+function rememberRevision(revision: RouteRevision) {
+  const previous = publishedVersions.value[revision.routeId] ?? 0
+  if (revision.revisionNo > previous) publishedVersions.value[revision.routeId] = revision.revisionNo
+}
+
+async function openDeploymentPanel() {
+  if (!bottomPanels.value.includes('deployment')) bottomPanels.value.push('deployment')
+  await nextTick()
+  deploymentHeading.value?.scrollIntoView({ block: 'start' })
+}
+
 const bottomPanels = ref<string[]>(['validation'])
 
 const routes = computed<Route[]>(() => routeStore.routes)
@@ -474,7 +496,7 @@ function targetCount(route: Route) {
 }
 
 function routeLifecycleLabel(route: Route) {
-  if (route.published || (route.id === selectedRouteId.value && revisions.value.length)) return '已发布'
+  if (route.published || publishedVersions.value[route.id] || (route.id === selectedRouteId.value && revisions.value.length)) return '已发布'
   return route.configured || route.executorJson ? '草稿' : '未配置'
 }
 
@@ -553,6 +575,10 @@ async function loadDraft(routeId: string) {
     return
   }
   try {
+    if (can('route:edit') && !bottomPanels.value.includes('deployment')) {
+      void resourcesApi.listRouteRevisions(routeId).then(list => list.forEach(rememberRevision))
+        .catch(() => { /* The deployment panel offers a retry with error details. */ })
+    }
     const [state] = await Promise.all([
       resourcesApi.getRouteDraft(routeId),
       routeStore.loadOne(routeId),
@@ -921,19 +947,26 @@ async function createRevision() {
     ElMessage.warning(publishBlockReason.value || '草稿尚不可发布')
     return
   }
+  const routeId = currentRoute.value.id
   creatingRevision.value = true
   try {
-    const check = await resourcesApi.getRouteDraftCheck(currentRoute.value.id)
+    const check = await resourcesApi.getRouteDraftCheck(routeId)
+    if (selectedRouteId.value !== routeId) return
     draftState.value = check
     draftValidation.value = check
     if (!check.publishable) {
       ElMessage.error('发布前检查未通过，请处理 ERROR 或地图身份不一致的问题')
       return
     }
-    const revision = await resourcesApi.createRouteRevision(currentRoute.value.id)
-    await loadDeploymentData(currentRoute.value.id, true)
+    const revision = await resourcesApi.createRouteRevision(routeId)
+    rememberRevision(revision)
+    if (selectedRouteId.value !== routeId) return
+    if (!revisions.value.some(item => item.id === revision.id)) revisions.value.unshift(revision)
     selectedRevisionId.value = revision.id
-    ElMessage.success(`已创建路线修订 r${revision.revisionNo}`)
+    ElMessage.success(`路线已发布为 r${revision.revisionNo}，可在下方查看或发起部署`)
+    const refresh = loadDeploymentData(routeId, true)
+    await openDeploymentPanel()
+    await refresh
   } catch (error) {
     ElMessage.error(errorMessage(error, '创建路线修订失败'))
   } finally {
@@ -942,7 +975,8 @@ async function createRevision() {
 }
 
 async function loadDeploymentData(routeId: string, force = false) {
-  if (!routeId || (deploymentLoadedRouteId === routeId && !force) || deploymentLoadingRouteId === routeId) return
+  if (!routeId || (deploymentLoadedRouteId === routeId && !force) || (!force && deploymentLoadingRouteId === routeId)) return
+  const request = ++deploymentRequest
   deploymentLoadingRouteId = routeId
   deploymentLoading.value = true
   deploymentError.value = ''
@@ -952,21 +986,22 @@ async function loadDeploymentData(routeId: string, force = false) {
       resourcesApi.listRobotHeartbeatStatus({ size: 100, sort: 'displayName', direction: 'asc' }),
       robotStore.robots.length ? Promise.resolve() : robotStore.load(),
     ])
-    if (routeId !== selectedRouteId.value) return
+    if (request !== deploymentRequest || routeId !== selectedRouteId.value) return
+    loadedRevisions.forEach(rememberRevision)
     revisions.value = loadedRevisions
     deploymentRobotStatuses.value = statusPage.items
     if (!loadedRevisions.some((revision) => revision.id === selectedRevisionId.value)) {
       selectedRevisionId.value = loadedRevisions[0]?.id ?? ''
     }
     const groups = await Promise.all(loadedRevisions.map((revision) => resourcesApi.listRouteDeployments(revision.id)))
-    if (routeId !== selectedRouteId.value) return
+    if (request !== deploymentRequest || routeId !== selectedRouteId.value) return
     deployments.value = groups.flat().sort((left, right) => right.createdAt.localeCompare(left.createdAt))
     deploymentLoadedRouteId = routeId
   } catch (error) {
-    if (routeId === selectedRouteId.value) deploymentError.value = errorMessage(error, '无法加载路线部署信息')
+    if (request === deploymentRequest && routeId === selectedRouteId.value) deploymentError.value = errorMessage(error, '无法加载路线部署信息')
   } finally {
-    if (deploymentLoadingRouteId === routeId) deploymentLoadingRouteId = ''
-    if (routeId === selectedRouteId.value) deploymentLoading.value = false
+    if (request === deploymentRequest && deploymentLoadingRouteId === routeId) deploymentLoadingRouteId = ''
+    if (request === deploymentRequest && routeId === selectedRouteId.value) deploymentLoading.value = false
   }
 }
 

@@ -36,8 +36,8 @@ public class DefaultAgentPolicyService implements AgentPolicyService {
     UserEntity user = context.user();
     if (user == null
         || !Boolean.TRUE.equals(user.getEnabled())
-        || !(permissionService.has(user.getRole(), Permission.AGENT_RUN)
-            || permissionService.has(user.getRole(), Permission.AGENT_APPROVE))) {
+        || !(permissionService.has(user, Permission.AGENT_RUN)
+            || permissionService.has(user, Permission.AGENT_APPROVE))) {
       return deny(
           AgentEnums.RiskLevel.HIGH, "AGENT_RUN_PERMISSION_REQUIRED", "当前用户无权提出、审批或执行 Agent 动作。");
     }

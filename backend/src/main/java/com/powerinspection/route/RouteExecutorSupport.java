@@ -227,6 +227,12 @@ public final class RouteExecutorSupport {
       List<?> routeList = (List<?>) rawRoutes;
       if (!routeList.isEmpty() && routeList.get(0) instanceof Map<?, ?>) {
         Map<?, ?> routeDef = (Map<?, ?>) routeList.get(0);
+        for (var entry : routeList) {
+          if (entry instanceof Map<?, ?> candidate && java.util.Objects.equals(candidate.get("id"), executor.get("active_route_id"))) {
+            routeDef = candidate;
+            break;
+          }
+        }
         Object rawIds = routeDef.get("target_ids");
         if (rawIds instanceof List<?> && !((List<?>) rawIds).isEmpty()) {
           List<Map<String, Object>> ordered = new ArrayList<>();

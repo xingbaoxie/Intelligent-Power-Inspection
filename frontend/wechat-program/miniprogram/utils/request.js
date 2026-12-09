@@ -229,8 +229,10 @@ function request({ url, method = 'GET', data, auth = true, headers = {}, retried
         const body = res.data
         const hasAppEnvelope = body && typeof body === 'object' && 'code' in body
         const isAuthFailure = res.statusCode === 401
-          || (res.statusCode === 403 && !hasAppEnvelope && !isPublicAuthPath(url))
 
+        if (res.statusCode === 403 && !skipAuth && url !== '/auth/me' && typeof getApp === 'function') {
+          void getApp()?.refreshAccess?.()
+        }
         if (isAuthFailure && !skipAuth && allowsAutomaticRefresh && !retried) {
           tryRefreshSession().then((refreshed) => {
             if (refreshed) {
@@ -339,7 +341,6 @@ function uploadFile({ url, filePath, name = 'file', formData = {}, auth = true, 
         }
         const hasAppEnvelope = body && typeof body === 'object' && 'code' in body
         const isAuthFailure = res.statusCode === 401
-          || (res.statusCode === 403 && !hasAppEnvelope)
 
         if (isAuthFailure && !skipAuth && !retried) {
           tryRefreshSession().then((refreshed) => {

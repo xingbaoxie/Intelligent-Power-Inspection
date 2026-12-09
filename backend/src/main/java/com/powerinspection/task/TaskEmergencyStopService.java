@@ -4,11 +4,9 @@ import com.powerinspection.common.ApiException;
 import com.powerinspection.notification.NotificationService;
 import com.powerinspection.user.UserEntity;
 import com.powerinspection.user.UserRepository;
-import com.powerinspection.user.UserRole;
-import java.util.LinkedHashSet;
-import java.util.List;
+import com.powerinspection.user.Permission;
+import com.powerinspection.user.PermissionService;
 import java.util.Map;
-import java.util.Set;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,18 +17,20 @@ public class TaskEmergencyStopService {
   private final TaskService taskService;
   private final NotificationService notificationService;
   private final UserRepository userRepository;
+  private final PermissionService permissions;
 
   public TaskEmergencyStopService(
       TaskExecutionLifecycleService executionLifecycleService,
       TaskExecutionControlService executionControlService,
       TaskService taskService,
       NotificationService notificationService,
-      UserRepository userRepository) {
+      UserRepository userRepository, PermissionService permissions) {
     this.executionLifecycleService = executionLifecycleService;
     this.executionControlService = executionControlService;
     this.taskService = taskService;
     this.notificationService = notificationService;
     this.userRepository = userRepository;
+    this.permissions = permissions;
   }
 
   @Transactional
@@ -70,12 +70,9 @@ public class TaskEmergencyStopService {
     String title = "任务远程急停";
     String content = operatorName + " 对任务 " + taskId + " 发起远程急停：" + reason;
     String link = "/tasks/" + taskId;
-    Set<String> notified = new LinkedHashSet<>();
-    for (UserRole role : List.of(UserRole.DISPATCHER, UserRole.ADMIN)) {
-      for (UserEntity user : userRepository.findByRoleAndEnabledTrue(role)) {
-        if (!notified.add(user.getId())) {
-          continue;
-        }
+    for (UserEntity user : userRepository.findByEnabledTrue()) {
+      var grants = permissions.permissionValuesFor(user);
+      if (grants.contains(Permission.TASK_CONTROL.value()) || grants.contains(Permission.TASK_ESTOP.value())) {
         notificationService.push(user.getId(), "TASK", title, content, link);
       }
     }

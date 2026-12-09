@@ -37,6 +37,7 @@ export const authRegister = '/api/v1/auth/register' as const
 export const authSmsSend = '/api/v1/auth/sms/send' as const
 export const dashboardOverview = '/api/v1/dashboard/overview' as const
 export const detectionTemplates = '/api/v1/detection-templates' as const
+export const detectionTemplatesCheckpointOptions = '/api/v1/detection-templates/checkpoint-options' as const
 export const detectionTemplatesId = '/api/v1/detection-templates/{id}' as const
 export const detectionsManual = '/api/v1/detections/manual' as const
 export const detectionsManualRequestId = '/api/v1/detections/manual/{requestId}' as const
@@ -53,10 +54,16 @@ export const mapAssetsId = '/api/v1/map-assets/{id}' as const
 export const mapAssetsIdFiles = '/api/v1/map-assets/{id}/files' as const
 export const mapAssetsIdPgm = '/api/v1/map-assets/{id}/pgm' as const
 export const mapAssetsIdYaml = '/api/v1/map-assets/{id}/yaml' as const
+export const menus = '/api/v1/menus' as const
+export const menusOrder = '/api/v1/menus/order' as const
+export const menusRoutes = '/api/v1/menus/routes' as const
+export const menusId = '/api/v1/menus/{id}' as const
 export const notifications = '/api/v1/notifications' as const
 export const notificationsReadAll = '/api/v1/notifications/read-all' as const
 export const notificationsId = '/api/v1/notifications/{id}' as const
 export const notificationsIdRead = '/api/v1/notifications/{id}/read' as const
+export const permissions = '/api/v1/permissions' as const
+export const rbacAuditEvents = '/api/v1/rbac/audit-events' as const
 export const records = '/api/v1/records' as const
 export const recordsExecutionsId = '/api/v1/records/executions/{id}' as const
 export const recordsExecutionsIdExport = '/api/v1/records/executions/{id}/export' as const
@@ -77,6 +84,9 @@ export const robotsIdTelemetry = '/api/v1/robots/{id}/telemetry' as const
 export const robotsRobotIdLocation = '/api/v1/robots/{robotId}/location' as const
 export const robotsRobotIdStatus = '/api/v1/robots/{robotId}/status' as const
 export const robotsRobotIdTrack = '/api/v1/robots/{robotId}/track' as const
+export const roles = '/api/v1/roles' as const
+export const rolesId = '/api/v1/roles/{id}' as const
+export const rolesIdPermissions = '/api/v1/roles/{id}/permissions' as const
 export const routeDeploymentsDeploymentId = '/api/v1/route-deployments/{deploymentId}' as const
 export const routeDeploymentsDeploymentIdReconcile = '/api/v1/route-deployments/{deploymentId}/reconcile' as const
 export const routeRevisionsRevisionId = '/api/v1/route-revisions/{revisionId}' as const
@@ -113,8 +123,11 @@ export const users = '/api/v1/users' as const
 export const usersMe = '/api/v1/users/me' as const
 export const usersMeActivities = '/api/v1/users/me/activities' as const
 export const usersMePreferences = '/api/v1/users/me/preferences' as const
+export const usersId = '/api/v1/users/{id}' as const
+export const usersIdAccess = '/api/v1/users/{id}/access' as const
 export const usersIdEnabled = '/api/v1/users/{id}/enabled' as const
-export const usersIdRole = '/api/v1/users/{id}/role' as const
+export const usersIdPasswordReset = '/api/v1/users/{id}/password-reset' as const
+export const usersIdRoles = '/api/v1/users/{id}/roles' as const
 export const workOrders = '/api/v1/work-orders' as const
 export const workOrdersFromAlarmAlarmId = '/api/v1/work-orders/from-alarm/{alarmId}' as const
 export const workOrdersId = '/api/v1/work-orders/{id}' as const
@@ -161,6 +174,7 @@ export const API_PATHS = {
   authSmsSend: '/api/v1/auth/sms/send',
   dashboardOverview: '/api/v1/dashboard/overview',
   detectionTemplates: '/api/v1/detection-templates',
+  detectionTemplatesCheckpointOptions: '/api/v1/detection-templates/checkpoint-options',
   detectionTemplatesId: '/api/v1/detection-templates/{id}',
   detectionsManual: '/api/v1/detections/manual',
   detectionsManualRequestId: '/api/v1/detections/manual/{requestId}',
@@ -177,10 +191,16 @@ export const API_PATHS = {
   mapAssetsIdFiles: '/api/v1/map-assets/{id}/files',
   mapAssetsIdPgm: '/api/v1/map-assets/{id}/pgm',
   mapAssetsIdYaml: '/api/v1/map-assets/{id}/yaml',
+  menus: '/api/v1/menus',
+  menusOrder: '/api/v1/menus/order',
+  menusRoutes: '/api/v1/menus/routes',
+  menusId: '/api/v1/menus/{id}',
   notifications: '/api/v1/notifications',
   notificationsReadAll: '/api/v1/notifications/read-all',
   notificationsId: '/api/v1/notifications/{id}',
   notificationsIdRead: '/api/v1/notifications/{id}/read',
+  permissions: '/api/v1/permissions',
+  rbacAuditEvents: '/api/v1/rbac/audit-events',
   records: '/api/v1/records',
   recordsExecutionsId: '/api/v1/records/executions/{id}',
   recordsExecutionsIdExport: '/api/v1/records/executions/{id}/export',
@@ -201,6 +221,9 @@ export const API_PATHS = {
   robotsRobotIdLocation: '/api/v1/robots/{robotId}/location',
   robotsRobotIdStatus: '/api/v1/robots/{robotId}/status',
   robotsRobotIdTrack: '/api/v1/robots/{robotId}/track',
+  roles: '/api/v1/roles',
+  rolesId: '/api/v1/roles/{id}',
+  rolesIdPermissions: '/api/v1/roles/{id}/permissions',
   routeDeploymentsDeploymentId: '/api/v1/route-deployments/{deploymentId}',
   routeDeploymentsDeploymentIdReconcile: '/api/v1/route-deployments/{deploymentId}/reconcile',
   routeRevisionsRevisionId: '/api/v1/route-revisions/{revisionId}',
@@ -237,8 +260,11 @@ export const API_PATHS = {
   usersMe: '/api/v1/users/me',
   usersMeActivities: '/api/v1/users/me/activities',
   usersMePreferences: '/api/v1/users/me/preferences',
+  usersId: '/api/v1/users/{id}',
+  usersIdAccess: '/api/v1/users/{id}/access',
   usersIdEnabled: '/api/v1/users/{id}/enabled',
-  usersIdRole: '/api/v1/users/{id}/role',
+  usersIdPasswordReset: '/api/v1/users/{id}/password-reset',
+  usersIdRoles: '/api/v1/users/{id}/roles',
   workOrders: '/api/v1/work-orders',
   workOrdersFromAlarmAlarmId: '/api/v1/work-orders/from-alarm/{alarmId}',
   workOrdersId: '/api/v1/work-orders/{id}',

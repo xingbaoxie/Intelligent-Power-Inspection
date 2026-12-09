@@ -22,11 +22,12 @@ import org.mockito.junit.jupiter.MockitoExtension;
 @ExtendWith(MockitoExtension.class)
 class InspectionRecordServiceTests {
   @Mock private DataStoreService dataStore;
+  @Mock private com.powerinspection.alarm.AlarmRepository alarms;
   private InspectionRecordService service;
 
   @BeforeEach
   void setUp() {
-    service = new InspectionRecordService(dataStore);
+    service = new InspectionRecordService(dataStore, alarms);
   }
 
   @Test
@@ -38,7 +39,7 @@ class InspectionRecordServiceTests {
     when(dataStore.find(DataCategory.RECORD, "record_exec-1")).thenReturn(null);
     when(dataStore.find(DataCategory.ROBOT, "robot-1"))
         .thenReturn(Map.of("id", "robot-1", "name", "巡检机器人"));
-    when(dataStore.count(DataCategory.ALARM, null, null, Map.of("taskId", "task-1")))
+    when(alarms.countForExecution("exec-1"))
         .thenReturn(2L);
     when(dataStore.upsert(eq(DataCategory.RECORD), org.mockito.ArgumentMatchers.any()))
         .thenAnswer(invocation -> invocation.getArgument(1));

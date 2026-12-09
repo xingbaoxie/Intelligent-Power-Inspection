@@ -13,5 +13,7 @@ public interface UserRepository extends JpaRepository<UserEntity, String> {
 
   List<UserEntity> findByPhone(String phone);
 
+  List<UserEntity> findByEnabledTrue();
+
   List<UserEntity> findByRoleAndEnabledTrue(UserRole role);
 }

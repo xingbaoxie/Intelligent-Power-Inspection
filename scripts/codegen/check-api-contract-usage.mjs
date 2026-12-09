@@ -20,6 +20,7 @@ const targets = [
   'frontend/web/src/api/resources.ts',
   'frontend/web/src/api/profile.ts',
   'frontend/web/src/api/auth.ts',
+  'frontend/web/src/api/rbac.ts',
 ]
 
 const mpServicesPath = 'frontend/wechat-program/miniprogram/services/index.js'
@@ -88,7 +89,7 @@ function normalizeCallPath(raw) {
   return result
 }
 
-function toSegments(normalizedPath) {
+function toSegments(pathWithQuery) {  const normalizedPath = pathWithQuery.split('?')[0]
   const full = `/api/v1${normalizedPath.startsWith('/') ? normalizedPath : `/${normalizedPath}`}`
   return full.split('/').filter(Boolean).map((seg) => ({
     isParam: seg === '__PARAM__',

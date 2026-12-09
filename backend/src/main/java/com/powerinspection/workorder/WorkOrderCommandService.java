@@ -6,7 +6,8 @@ import com.powerinspection.data.DataStoreService;
 import com.powerinspection.notification.NotificationService;
 import com.powerinspection.user.UserEntity;
 import com.powerinspection.user.UserRepository;
-import com.powerinspection.user.UserRole;
+import com.powerinspection.user.Permission;
+import com.powerinspection.user.PermissionService;
 import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -18,18 +19,20 @@ public class WorkOrderCommandService {
   private final DataStoreService dataStore;
   private final NotificationService notificationService;
   private final UserRepository userRepository;
+  private final PermissionService permissions;
   private final WorkOrderRepository workOrderRepository;
   private final WorkOrderTransitionRepository transitionRepository;
 
   public WorkOrderCommandService(
       DataStoreService dataStore,
       NotificationService notificationService,
-      UserRepository userRepository,
+      UserRepository userRepository, PermissionService permissions,
       WorkOrderRepository workOrderRepository,
       WorkOrderTransitionRepository transitionRepository) {
     this.dataStore = dataStore;
     this.notificationService = notificationService;
     this.userRepository = userRepository;
+    this.permissions = permissions;
     this.workOrderRepository = workOrderRepository;
     this.transitionRepository = transitionRepository;
   }
@@ -133,7 +136,8 @@ public class WorkOrderCommandService {
     String title = String.valueOf(order.get("title"));
     switch (source) {
       case AUTO -> notificationService.pushToAll("WORKORDER", "告警已自动转工单", title, "/workorders");
-      case MANUAL -> userRepository.findByRoleAndEnabledTrue(UserRole.DISPATCHER)
+      case MANUAL -> userRepository.findByEnabledTrue().stream()
+        .filter(candidate -> permissions.has(candidate, Permission.WORKORDER_PROCESS))
         .forEach(dispatcher -> notificationService.push(
           dispatcher.getId(), "WORKORDER", "新工单待接单", title, "/workorders"
         ));

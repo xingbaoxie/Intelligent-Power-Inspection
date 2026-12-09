@@ -41,6 +41,31 @@ class RouteRevisionControllerTests {
   @Autowired RobotHeartbeatService heartbeatService;
 
   @Test
+  void recognitionPointPublishesTemplateSnapshot() throws Exception {
+    String auth = bearer(login("dispatcher", "Disp@123"));
+    String routeId = "route_inspection_actions";
+    String mapId = createMapAsset("site_001", "map_inspection_actions");
+    dataStore.upsert(DataCategory.ROUTE, map("id", routeId, "name", "动作验证", "mapId", mapId));
+    mockMvc.perform(get("/api/v1/detection-templates/checkpoint-options").header("Authorization", auth))
+        .andExpect(status().isOk()).andExpect(jsonPath("$.data[0].items").isArray());
+    var doc = objectMapper.valueToTree(validV3Executor());
+    var point = (com.fasterxml.jackson.databind.node.ObjectNode) doc.path("targets").get(0);
+    point.put("capture_photo", true);
+    point.put("detection_template_id", "");
+    mockMvc.perform(post("/api/v1/routes/{id}/draft:validate", routeId).header("Authorization", auth)
+        .contentType(MediaType.APPLICATION_JSON).content(json("executorJson", doc, "mapAssetId", mapId)))
+        .andExpect(jsonPath("$.data.valid").value(false));
+    point.put("detection_template_id", "tpl_cp_002");
+    mockMvc.perform(put("/api/v1/routes/{id}/draft", routeId).header("Authorization", auth)
+        .contentType(MediaType.APPLICATION_JSON).content(json("executorJson", doc, "mapAssetId", mapId)))
+        .andExpect(jsonPath("$.data.publishable").value(true));
+    mockMvc.perform(post("/api/v1/routes/{id}/revisions", routeId).header("Authorization", auth))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.executorJson.targets[0].detection_snapshot.name").value("设备渗漏检测"))
+        .andExpect(jsonPath("$.data.executorJson.targets[0].detection_snapshot.items[0].prompt").isNotEmpty());
+  }
+
+  @Test
   void deleteRouteArchivesHistoricalReferencesAndKeepsRouteReadOnly() throws Exception {
     String token = login("dispatcher", "Disp@123");
     String siteId = "site_route_archive";

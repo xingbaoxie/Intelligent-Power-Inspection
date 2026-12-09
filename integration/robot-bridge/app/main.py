@@ -702,6 +702,8 @@ def create_app() -> FastAPI:
         checkpoint_id: str = Form(alias="checkpointId"),
         captured_at: str = Form(alias="capturedAt"),
         image_sha256: str = Form(alias="imageSha256"),
+        cycle: int | None = Form(default=None, ge=1),
+        target_index: int | None = Form(default=None, alias="targetIndex", ge=0),
         width: str = Form(default=""),
         height: str = Form(default=""),
     ):
@@ -732,6 +734,10 @@ def create_app() -> FastAPI:
                 "capturedAt": captured_at.strip(),
                 "imageSha256": actual_sha,
             }
+            if (cycle is None) != (target_index is None):
+                raise BridgeError("INVALID_REQUEST", "cycle and targetIndex must be supplied together")
+            if cycle is not None:
+                data.update(cycle=str(cycle), targetIndex=str(target_index))
             if width.strip():
                 data["width"] = width.strip()
             if height.strip():

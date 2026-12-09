@@ -114,7 +114,7 @@ public class AgentToolService {
       }
       if (alarm.get("finding") instanceof Map<?, ?> finding) {
         items.add(map(
-          "title", "已有 LocateAnything 结果",
+          "title", "已有图像检测结果",
           "content", "告警已携带模型识别结果，可直接作为引用依据。",
           "sourceId", alarm.get("id"),
           "imageUrl", firstText(finding.get("imageUrl"), alarm.get("imageUrl")),
@@ -125,7 +125,7 @@ public class AgentToolService {
       String imageUrl = text(alarm.get("imageUrl"));
       if (!hasText(imageUrl)) {
         items.add(map(
-          "title", "LocateAnything 未执行",
+          "title", "尚未执行图像复核",
           "content", "告警缺少 imageUrl，无法重新调用视觉模型。",
           "sourceId", alarm.get("id"),
           "payload", map("reason", "missing_image_url")
@@ -140,7 +140,7 @@ public class AgentToolService {
         List<LocateAnythingFinding> findings = result.findings();
         if (findings.isEmpty()) {
           items.add(map(
-            "title", "LocateAnything 未发现新增异常",
+            "title", "图像复核未发现新增异常",
             "content", "视觉模型完成复核，但未返回新的异常框选结果。",
             "sourceId", alarm.get("id"),
             "imageUrl", imageUrl,
@@ -149,7 +149,7 @@ public class AgentToolService {
         }
         for (LocateAnythingFinding finding : findings) {
           items.add(map(
-            "title", "LocateAnything 复核结果",
+            "title", "图像复核结果",
             "content", "模型识别到 " + firstText(finding.label(), finding.type(), "abnormal") + "，置信度 " + finding.score(),
             "sourceId", alarm.get("id"),
             "imageUrl", firstText(finding.imageUrl(), imageUrl),
@@ -158,7 +158,7 @@ public class AgentToolService {
         }
       } catch (ModelServiceException ex) {
         items.add(map(
-          "title", "LocateAnything 调用失败",
+          "title", "图像复核失败",
           "content", ex.getMessage(),
           "sourceId", alarm.get("id"),
           "imageUrl", imageUrl,

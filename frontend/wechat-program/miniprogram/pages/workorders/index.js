@@ -105,9 +105,9 @@ Page({
       return
     }
     syncTabBar(this)
-    const isAdmin = role === 'ADMIN'
-    const isDispatcher = role === 'DISPATCHER'
-    const isViewer = role === 'VIEWER'
+    const isAdmin = hasPermission(perms, 'workorder:review')
+    const isDispatcher = hasPermission(perms, 'workorder:process')
+    const isViewer = !isDispatcher && !isAdmin
     const pageTitle = isViewer ? '工单' : '工单管理'
     wx.setNavigationBarTitle({ title: pageTitle })
     this.setData({
@@ -142,9 +142,9 @@ Page({
       let pendingAlarms = []
       let orders = []
 
-      const isDispatcherRole = role === 'DISPATCHER'
-      const isViewerRole = role === 'VIEWER'
-      const allAlarms = isDispatcherRole ? [] : await api.getAlarms().catch(() => [])
+      const isDispatcherRole = hasPermission(perms, 'workorder:process')
+      const isViewerRole = !isDispatcherRole && !hasPermission(perms, 'workorder:review')
+      const allAlarms = hasPermission(perms, 'task:view') ? await api.getAlarms().catch(() => []) : []
       const locationContext = buildLocationContext(allAlarms)
 
       if (canCreate) {
@@ -173,7 +173,6 @@ Page({
       } else {
         orders = await api.getWorkOrders()
       }
-      orders = workOrderPerm.filterVisibleWorkOrders(orders, userRef)
       orders = orders.map((o) => {
         const enriched = enrichWorkOrder({
           ...o,
@@ -188,12 +187,12 @@ Page({
           canConfirmReview: workOrderPerm.canConfirmReview(o, userRef, perms),
         })
       })
-      if (role === 'VIEWER') {
+      if (isViewerRole) {
         orders.sort((a, b) => String(b.updatedAt || b.createdAt || '')
           .localeCompare(String(a.updatedAt || a.createdAt || '')))
       }
 
-      const isDispatcher = role === 'DISPATCHER'
+      const isDispatcher = hasPermission(perms, 'workorder:process')
       const poolCount = isDispatcher ? orders.filter((o) => isWorkOrderUnassigned(o)).length : 0
       const mineCount = isDispatcher
         ? orders.filter((o) => workOrderPerm.isWorkOrderAssignee(o, userRef)).length
@@ -204,7 +203,7 @@ Page({
     } catch (e) {
       const message = e.message || '加载失败'
       const loadError = message.includes('无权限')
-        ? '当前后端未开放观察员工单查看权限，请更新并重启后端服务后重新登录'
+        ? '当前账号无工单访问权限'
         : message
       this.setData({ loadError, orders: [], filtered: [] })
       wx.showToast({ title: loadError, icon: 'none', duration: 3000 })

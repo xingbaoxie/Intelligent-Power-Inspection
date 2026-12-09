@@ -7,8 +7,9 @@ import 'element-plus/dist/index.css'
 import 'leaflet/dist/leaflet.css'
 
 import App from './App.vue'
-import { setSessionExpiredHandler } from './api/http'
+import { setPermissionDeniedHandler, setSessionExpiredHandler } from './api/http'
 import router from './router'
+import { setRealtimeAccessChanged } from './api/realtime'
 import { setupRouterGuards } from './router/guards'
 import { useAuthStore } from './stores/auth'
 import { loadAppData } from './stores/bootstrap'
@@ -23,7 +24,6 @@ for (const [key, component] of Object.entries(ElementPlusIconsVue)) {
 }
 
 app.use(pinia)
-app.use(router)
 
 const authStore = useAuthStore()
 setSessionExpiredHandler(() => {
@@ -32,12 +32,28 @@ setSessionExpiredHandler(() => {
   if (current.path === '/login' || current.meta.public === true) return
   void router.replace({ path: '/login', query: { redirect: current.fullPath } })
 })
+async function refreshCurrentAccess() {
+  if (!authStore.isLoggedIn) return
+  await authStore.refreshMe().then(() => {
+    const path = router.currentRoute.value
+    if (!authStore.isLoggedIn || !authStore.ready || path.meta.public) return
+    if (path.matched.some(({ meta }) => meta.permissions?.some(code => !authStore.permissions.includes(code)))) {
+      void router.replace(authStore.landingPath === path.path ? '/403' : authStore.landingPath)
+    }
+  })
+}
+setPermissionDeniedHandler(refreshCurrentAccess)
+setRealtimeAccessChanged(refreshCurrentAccess)
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') refreshCurrentAccess()
+})
 authStore.restoreSession()
 if (authStore.isLoggedIn) {
   void loadAppData()
 }
 
 setupRouterGuards(router)
+app.use(router)
 router.afterEach((to) => {
   if (to.name !== 'Routes' && to.matched.some((record) => record.meta.requiresAuth) && authStore.isLoggedIn) {
     void loadRouteData(to.name, to.params).catch(() => {})

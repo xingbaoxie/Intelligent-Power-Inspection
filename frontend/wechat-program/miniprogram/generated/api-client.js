@@ -82,6 +82,7 @@ const openapiClient = {
     removeTemplate(id) { return del(buildPath(API_PATHS.detectionTemplatesId, { id })) },
     template(id, query) { return get(buildPath(API_PATHS.detectionTemplatesId, { id }), query) },
     updateTemplate(id, body) { return patch(buildPath(API_PATHS.detectionTemplatesId, { id }), body) },
+    checkpointOptions(query) { return get(buildPath(API_PATHS.detectionTemplatesCheckpointOptions), query) },
   },
   health: {
     health(query) { return get(buildPath(API_PATHS.health), query) },
@@ -101,12 +102,26 @@ const openapiClient = {
     pgm(id, query) { return get(buildPath(API_PATHS.mapAssetsIdPgm, { id }), query) },
     yaml(id, query) { return get(buildPath(API_PATHS.mapAssetsIdYaml, { id }), query) },
   },
+  menus: {
+    menus(query) { return get(buildPath(API_PATHS.menus), query) },
+    createMenu(body) { return post(buildPath(API_PATHS.menus), body) },
+    deleteMenu(id) { return del(buildPath(API_PATHS.menusId, { id })) },
+    updateMenu(id, body) { return patch(buildPath(API_PATHS.menusId, { id }), body) },
+    sortMenus(body) { return put(buildPath(API_PATHS.menusOrder), body) },
+    routes1(query) { return get(buildPath(API_PATHS.menusRoutes), query) },
+  },
   notifications: {
     getNotifications(query) { return get(buildPath(API_PATHS.notifications), query) },
     remove(id) { return del(buildPath(API_PATHS.notificationsId, { id })) },
     notification(id, query) { return get(buildPath(API_PATHS.notificationsId, { id }), query) },
     markRead(id, body) { return patch(buildPath(API_PATHS.notificationsIdRead, { id }), body) },
     markAllRead(body) { return patch(buildPath(API_PATHS.notificationsReadAll), body) },
+  },
+  permissions: {
+    permissions(query) { return get(buildPath(API_PATHS.permissions), query) },
+  },
+  rbac: {
+    audit(query) { return get(buildPath(API_PATHS.rbacAuditEvents), query) },
   },
   records: {
     getRecords(query) { return get(buildPath(API_PATHS.records), query) },
@@ -137,6 +152,13 @@ const openapiClient = {
     track(robotId, query) { return get(buildPath(API_PATHS.robotsRobotIdTrack, { robotId }), query) },
     listLocations(query) { return get(buildPath(API_PATHS.robotsLocations), query) },
     getStatus(query) { return get(buildPath(API_PATHS.robotsStatus), query) },
+  },
+  roles: {
+    roles1(query) { return get(buildPath(API_PATHS.roles), query) },
+    createRole(body) { return post(buildPath(API_PATHS.roles), body) },
+    deleteRole(id) { return del(buildPath(API_PATHS.rolesId, { id })) },
+    updateRole(id, body) { return patch(buildPath(API_PATHS.rolesId, { id }), body) },
+    grants(id, body) { return put(buildPath(API_PATHS.rolesIdPermissions, { id }), body) },
   },
   routeDeployments: {
     get2(deploymentId, query) { return get(buildPath(API_PATHS.routeDeploymentsDeploymentId, { deploymentId }), query) },
@@ -195,8 +217,12 @@ const openapiClient = {
   },
   users: {
     getUsers(query) { return get(buildPath(API_PATHS.users), query) },
+    createUserAccount(body) { return post(buildPath(API_PATHS.users), body) },
+    update1(id, body) { return patch(buildPath(API_PATHS.usersId, { id }), body) },
+    access(id, query) { return get(buildPath(API_PATHS.usersIdAccess, { id }), query) },
     patchEnabled(id, body) { return patch(buildPath(API_PATHS.usersIdEnabled, { id }), body) },
-    patchRole(id, body) { return patch(buildPath(API_PATHS.usersIdRole, { id }), body) },
+    resetUserPassword(id, body) { return post(buildPath(API_PATHS.usersIdPasswordReset, { id }), body) },
+    roles(id, body) { return put(buildPath(API_PATHS.usersIdRoles, { id }), body) },
     updateMe(body) { return patch(buildPath(API_PATHS.usersMe), body) },
     activities(query) { return get(buildPath(API_PATHS.usersMeActivities), query) },
     preferences(query) { return get(buildPath(API_PATHS.usersMePreferences), query) },
@@ -229,7 +255,6 @@ const services = {
     ackAll: (...args) => openapiClient.alarms.acknowledgeAll(...args),
   },
   auth: {
-    register: (...args) => openapiClient.auth.register(...args),
     logout: (...args) => openapiClient.auth.logout(...args),
     changePassword: (...args) => openapiClient.auth.changePassword(...args),
   },
@@ -272,7 +297,6 @@ const services = {
   users: {
     list: (...args) => openapiClient.users.getUsers(...args),
     updateMe: (...args) => openapiClient.users.updateMe(...args),
-    updateRole: (...args) => openapiClient.users.patchRole(...args),
     toggleEnabled: (...args) => openapiClient.users.patchEnabled(...args),
     getPreferences: (...args) => openapiClient.users.preferences(...args),
     savePreferences: (...args) => openapiClient.users.savePreferences(...args),

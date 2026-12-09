@@ -2,7 +2,7 @@
   <div class="task-page">
     <PageHeader
       title="任务调度"
-      :description="can('task:create') ? '创建、下发与控制巡检任务' : '查看巡检任务进度（管理员仅可应急急停）'"
+      :description="can('task:create') ? '创建、下发与控制巡检任务' : '查看巡检任务进度'"
       :breadcrumbs="[{ label: '巡检业务' }, { label: '任务调度' }]"
     >
       <template #actions>

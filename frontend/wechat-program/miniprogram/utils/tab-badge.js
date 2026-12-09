@@ -11,11 +11,11 @@ function effectiveCount(actual, dismissedAt) {
   return n > dismissedAt ? n : 0
 }
 
-const { normalizeRole } = require('./session-user')
+const { hasPermission } = require('./permission')
 
 /** 调度员 Tab 角标：仅工单、我的；其余角色保持原逻辑 */
 function getDisplayBadges(globalData) {
-  const role = normalizeRole(globalData.user?.role)
+  const permissions = globalData.permissions
   const dismissed = globalData.badgeDismissedAt || {}
   const badges = {
     alarms: 0,
@@ -23,20 +23,8 @@ function getDisplayBadges(globalData) {
     profile: 0,
   }
 
-  if (role === 'DISPATCHER') {
-    badges.workorders = effectiveCount(globalData.pendingWorkOrders, dismissed.workorders)
-    badges.profile = effectiveCount(globalData.unreadNotifications, dismissed.profile)
-    return badges
-  }
-
-  if (role === 'VIEWER') {
-    badges.alarms = effectiveCount(globalData.unackAlarms, dismissed.alarms)
-    badges.profile = effectiveCount(globalData.unreadNotifications, dismissed.profile)
-    return badges
-  }
-
-  badges.alarms = effectiveCount(globalData.unackAlarms, dismissed.alarms)
-  badges.workorders = effectiveCount(globalData.pendingWorkOrders, dismissed.workorders)
+  if (hasPermission(permissions, 'page:alarms')) badges.alarms = effectiveCount(globalData.unackAlarms, dismissed.alarms)
+  if (hasPermission(permissions, 'page:workorders')) badges.workorders = effectiveCount(globalData.pendingWorkOrders, dismissed.workorders)
   badges.profile = effectiveCount(globalData.unreadNotifications, dismissed.profile)
   return badges
 }

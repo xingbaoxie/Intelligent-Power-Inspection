@@ -29,6 +29,14 @@ public class SeedDataInitializer implements ApplicationRunner {
   private final AuthService authService;
   private final RobotProperties robotProperties;
   private final AlarmService alarmService;
+  private final com.powerinspection.rbac.RbacService rbac;
+  private final com.powerinspection.user.UserAdminService userAdmin;
+  @org.springframework.beans.factory.annotation.Value("${app.demo-accounts.enabled:false}")
+  private boolean demoAccounts;
+  @org.springframework.beans.factory.annotation.Value("${app.bootstrap-admin.username:}")
+  private String bootstrapUsername;
+  @org.springframework.beans.factory.annotation.Value("${app.bootstrap-admin.password:}")
+  private String bootstrapPassword;
 
   public SeedDataInitializer(
       UserRepository userRepository,
@@ -37,7 +45,8 @@ public class SeedDataInitializer implements ApplicationRunner {
       DataStoreService dataStore,
       AuthService authService,
       RobotProperties robotProperties,
-      AlarmService alarmService) {
+      AlarmService alarmService, com.powerinspection.rbac.RbacService rbac,
+      com.powerinspection.user.UserAdminService userAdmin) {
     this.userRepository = userRepository;
     this.preferenceRepository = preferenceRepository;
     this.passwordEncoder = passwordEncoder;
@@ -45,12 +54,18 @@ public class SeedDataInitializer implements ApplicationRunner {
     this.authService = authService;
     this.robotProperties = robotProperties;
     this.alarmService = alarmService;
+    this.rbac = rbac;
+    this.userAdmin = userAdmin;
   }
 
   @Override
   @Transactional
   public void run(ApplicationArguments args) {
-    seedUsers();
+    if (demoAccounts) seedUsers();
+    else if (!bootstrapUsername.isBlank() || !bootstrapPassword.isBlank()) {
+      userAdmin.bootstrap(new com.powerinspection.user.UserAdminService.CreateUser(
+          bootstrapUsername, "系统管理员", null, bootstrapPassword, List.of("ADMIN")));
+    }
     seedBusinessData();
   }
 
@@ -67,21 +82,6 @@ public class SeedDataInitializer implements ApplicationRunner {
         "日常巡检任务调度与告警处置");
     seedUser(
         "user_viewer", "viewer", "View@123", "李观察", UserRole.VIEWER, "13800000003", "只读查看监控与巡检记录");
-    ensureDemoRole("admin", UserRole.ADMIN);
-    ensureDemoRole("dispatcher", UserRole.DISPATCHER);
-    ensureDemoRole("viewer", UserRole.VIEWER);
-  }
-
-  /** 演示账号角色被误改后，启动时按用户名纠正（避免调度员变成观察员） */
-  private void ensureDemoRole(String username, UserRole expectedRole) {
-    userRepository
-        .findByUsername(username)
-        .filter(user -> user.getRole() != expectedRole)
-        .ifPresent(
-            user -> {
-              user.setRole(expectedRole);
-              userRepository.save(user);
-            });
   }
 
   private void seedUser(
@@ -92,12 +92,11 @@ public class SeedDataInitializer implements ApplicationRunner {
       UserRole role,
       String phone,
       String bio) {
-    UserEntity user = userRepository.findById(id).orElseGet(UserEntity::new);
-    if (user.getId() == null) {
-      user.setId(id);
-      user.setCreatedAt("2026-01-01T00:00:00Z");
-      user.setPasswordHash(passwordEncoder.encode(password));
-    }
+    if (userRepository.existsById(id) || userRepository.existsByUsername(username)) return;
+    UserEntity user = new UserEntity();
+    user.setId(id);
+    user.setCreatedAt("2026-01-01T00:00:00Z");
+    user.setPasswordHash(passwordEncoder.encode(password));
     user.setUsername(username);
     user.setDisplayName(displayName);
     user.setRole(role);
@@ -105,7 +104,8 @@ public class SeedDataInitializer implements ApplicationRunner {
     user.setBio(bio);
     user.setAvatarUrl("https://api.dicebear.com/9.x/initials/svg?seed=" + displayName + "-" + id);
     user.setEnabled(true);
-    userRepository.save(user);
+    userRepository.saveAndFlush(user);
+    rbac.replaceUserRoles(id, List.of(role.name()));
 
     if (!preferenceRepository.existsById(id)) {
       UserPreferenceEntity preference = new UserPreferenceEntity();
@@ -1493,7 +1493,7 @@ public class SeedDataInitializer implements ApplicationRunner {
             "sourceId",
             "alarm_demo_002",
             "title",
-            "LocateAnything 复核",
+            "告警图像复核",
             "content",
             "热点区域置信度 0.91，建议紧急现场复核。",
             "imageUrl",

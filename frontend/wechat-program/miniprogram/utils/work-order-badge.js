@@ -1,19 +1,17 @@
 const { hasPermission } = require('./permission')
 const { isWorkOrderUnassigned } = require('./work-order')
-const { filterVisibleWorkOrders, isWorkOrderAssignee } = require('./work-order-permission')
+const { isWorkOrderAssignee } = require('./work-order-permission')
 
 function countWorkOrderBadge(orders, user, permissions) {
   if (!user || !hasPermission(permissions, 'workorder:view')) return 0
-  if (user.role === 'ADMIN') {
-    return orders.filter((o) => o.status === 'REVIEW').length
-  }
-  if (user.role === 'DISPATCHER') {
-    const visible = filterVisibleWorkOrders(orders, user)
+  const review = hasPermission(permissions, 'workorder:review') ? orders.filter(o => o.status === 'REVIEW').length : 0
+  if (hasPermission(permissions, 'workorder:process')) {
+    const visible = orders
     const pool = visible.filter((o) => isWorkOrderUnassigned(o) && o.status === 'PENDING').length
     const mine = visible.filter((o) => isWorkOrderAssignee(o, user) && o.status === 'PROCESSING').length
-    return pool + mine
+    return pool + mine + review
   }
-  return 0
+  return review
 }
 
 module.exports = { countWorkOrderBadge }

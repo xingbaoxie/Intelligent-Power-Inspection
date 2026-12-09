@@ -65,7 +65,7 @@ class PowerInspectionApplicationTests {
         .andExpect(jsonPath("$.data.user.role").value("ADMIN"))
         .andExpect(jsonPath("$.data.permissions").isArray())
         .andExpect(jsonPath("$.data.permissions[?(@ == 'workorder:view')]").exists())
-        .andExpect(jsonPath("$.data.permissions[?(@ == 'task:dispatch')]").doesNotExist());
+        .andExpect(jsonPath("$.data.permissions[?(@ == 'task:dispatch')]").exists());
 
     mockMvc
         .perform(get("/api/v1/auth/me").header("Authorization", bearer(dispatcherToken)))
@@ -80,7 +80,7 @@ class PowerInspectionApplicationTests {
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.data.user.username").value("viewer"))
         .andExpect(jsonPath("$.data.user.role").value("VIEWER"))
-        .andExpect(jsonPath("$.data.permissions.length()").value(3))
+        .andExpect(jsonPath("$.data.permissions[?(@ == 'workorder:view-all')]").exists())
         .andExpect(jsonPath("$.data.permissions[?(@ == 'task:view')]").exists())
         .andExpect(jsonPath("$.data.permissions[?(@ == 'workorder:view')]").exists())
         .andExpect(jsonPath("$.data.permissions[?(@ == 'robot:location:view')]").exists())
@@ -94,13 +94,11 @@ class PowerInspectionApplicationTests {
 
     mockMvc
         .perform(get("/api/v1/users").header("Authorization", bearer(viewerToken)))
-        .andExpect(status().isForbidden())
-        .andExpect(jsonPath("$.message").value("无权限访问"));
+        .andExpect(status().isForbidden());
 
     mockMvc
         .perform(get("/api/v1/users").header("Authorization", bearer(dispatcherToken)))
-        .andExpect(status().isForbidden())
-        .andExpect(jsonPath("$.message").value("无权限访问"));
+        .andExpect(status().isForbidden());
 
     mockMvc
         .perform(
@@ -112,19 +110,9 @@ class PowerInspectionApplicationTests {
         .andExpect(jsonPath("$.message").value("无权限访问"));
 
     mockMvc
-        .perform(
-            post("/api/v1/tasks")
-                .header("Authorization", bearer(adminToken))
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(json("id", "task_admin_denied", "name", "admin denied")))
-        .andExpect(status().isForbidden())
-        .andExpect(jsonPath("$.message").value("无权限访问"));
-
-    mockMvc
-        .perform(
-            post("/api/v1/alarms/alarm_seed_003/ack").header("Authorization", bearer(adminToken)))
-        .andExpect(status().isForbidden())
-        .andExpect(jsonPath("$.message").value("无权限访问"));
+        .perform(get("/api/v1/auth/me").header("Authorization", bearer(adminToken)))
+        .andExpect(jsonPath("$.data.permissions[?(@ == 'task:create')]").exists())
+        .andExpect(jsonPath("$.data.permissions[?(@ == 'alarm:ack')]").exists());
 
     mockMvc
         .perform(get("/api/v1/work-orders").header("Authorization", bearer(viewerToken)))
@@ -138,46 +126,16 @@ class PowerInspectionApplicationTests {
     Path manifestPath = Path.of("..", "shared", "generated", "permissions.json");
     JsonNode manifest =
         objectMapper.readTree(Files.readString(manifestPath, StandardCharsets.UTF_8));
-    for (String role : List.of("ADMIN", "DISPATCHER", "VIEWER")) {
-      String password =
-          "ADMIN".equals(role) ? "Admin@123" : "DISPATCHER".equals(role) ? "Disp@123" : "View@123";
-      String username = role.toLowerCase();
-      String token = login(username, password);
-      String body =
-          mockMvc
-              .perform(get("/api/v1/auth/me").header("Authorization", bearer(token)))
-              .andExpect(status().isOk())
-              .andReturn()
-              .getResponse()
-              .getContentAsString(StandardCharsets.UTF_8);
-      JsonNode permissions = objectMapper.readTree(body).path("data").path("permissions");
-      JsonNode expected = manifest.path("byRole").path(role);
-      if (permissions.size() != expected.size()) {
-        throw new AssertionError(
-            role
-                + " permissions size mismatch: api="
-                + permissions.size()
-                + " manifest="
-                + expected.size());
-      }
-      for (JsonNode perm : expected) {
-        boolean found = false;
-        for (JsonNode actual : permissions) {
-          if (perm.asText().equals(actual.asText())) {
-            found = true;
-            break;
-          }
-        }
-        if (!found) {
-          throw new AssertionError(role + " missing permission from manifest: " + perm.asText());
-        }
-      }
-    }
+    var response = mockMvc.perform(get("/api/v1/auth/me").header("Authorization", bearer(login("admin", "Admin@123"))))
+        .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+    org.junit.jupiter.api.Assertions.assertEquals(manifest.path("permissions"),
+        objectMapper.readTree(response).path("data").path("permissions"));
   }
 
-  @Test
-  void dispatcherCanCreateAndDispatchTask() throws Exception {
-    String token = login("dispatcher", "Disp@123");
+  @org.junit.jupiter.params.ParameterizedTest
+  @org.junit.jupiter.params.provider.CsvSource({"dispatcher,Disp@123", "admin,Admin@123"})
+  void operatorCanCreateAndDispatchTask(String username, String password) throws Exception {
+    String token = login(username, password);
     String routeId = "route_task_dispatch_test";
     ensureTestRoute(routeId);
 
@@ -233,23 +191,11 @@ class PowerInspectionApplicationTests {
     String newPassword = "Tester456";
 
     String phone = "13800009999";
-    String smsCode = sendRegisterSmsCode(phone);
-    mockMvc
-        .perform(
-            post("/api/v1/auth/register")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(
-                    json(
-                        "username", username,
-                        "password", password,
-                        "confirmPassword", password,
-                        "displayName", "测试用户",
-                        "phone", phone,
-                        "smsCode", smsCode,
-                        "agreed", true)))
-        .andExpect(status().isOk())
-        .andExpect(jsonPath("$.data.username").value(username))
-        .andExpect(jsonPath("$.data.role").value("VIEWER"));
+    mockMvc.perform(post("/api/v1/users").header("Authorization", bearer(login("admin", "Admin@123")))
+        .contentType(MediaType.APPLICATION_JSON).content(json("username", username, "password", password,
+            "displayName", "测试用户", "phone", phone, "roleIds", List.of("VIEWER"))))
+        .andExpect(status().isOk()).andExpect(jsonPath("$.data.user.username").value(username))
+        .andExpect(jsonPath("$.data.roles[0].code").value("VIEWER"));
 
     String token = login(username, password);
 
@@ -712,7 +658,7 @@ class PowerInspectionApplicationTests {
         .perform(
             post("/api/v1/work-orders/" + workOrderId + "/claim")
                 .header("Authorization", bearer(adminToken)))
-        .andExpect(status().isForbidden());
+        .andExpect(status().isBadRequest());
 
     mockMvc
         .perform(get("/api/v1/notifications").header("Authorization", bearer(adminToken)))
@@ -797,21 +743,6 @@ class PowerInspectionApplicationTests {
             .getContentAsString(StandardCharsets.UTF_8);
     JsonNode root = objectMapper.readTree(response);
     return root.path("data").path("token").asText();
-  }
-
-  private String sendRegisterSmsCode(String phone) throws Exception {
-    String response =
-        mockMvc
-            .perform(
-                post("/api/v1/auth/sms/send")
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .content(json("phone", phone, "purpose", "REGISTER")))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.data.debugCode").isNotEmpty())
-            .andReturn()
-            .getResponse()
-            .getContentAsString(StandardCharsets.UTF_8);
-    return objectMapper.readTree(response).path("data").path("debugCode").asText();
   }
 
   private String bearer(String token) {

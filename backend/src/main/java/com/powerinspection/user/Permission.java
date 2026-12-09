@@ -25,7 +25,25 @@ public enum Permission {
   AGENT_VIEW("agent:view"),
   AGENT_RUN("agent:run"),
   AGENT_APPROVE("agent:approve"),
-  AGENT_ADMIN("agent:admin");
+  AGENT_ADMIN("agent:admin"),
+  WORKORDER_VIEW_ALL("workorder:view-all"),
+  PAGE_DASHBOARD("page:dashboard"),
+  PAGE_MONITOR("page:monitor"),
+  PAGE_ALARMS("page:alarms"),
+  PAGE_WORKORDERS("page:workorders"),
+  PAGE_AGENTS("page:agents"),
+  PAGE_NOTIFICATIONS("page:notifications"),
+  PAGE_ROBOT_OPERATIONS("page:robot-operations"),
+  PAGE_TASKS("page:tasks"),
+  PAGE_ROUTES("page:routes"),
+  PAGE_ROBOTS("page:robots"),
+  PAGE_DETECTION("page:detection"),
+  PAGE_RECORDS("page:records"),
+  PAGE_STATISTICS("page:statistics"),
+  PAGE_USERS("page:users"),
+  PAGE_ROLES("page:roles"),
+  PAGE_MENUS("page:menus"),
+  PAGE_PERMISSIONS("page:permissions");
 
   private final String value;
 

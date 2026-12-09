@@ -36,6 +36,12 @@ public class RobotInspectionImageEntity {
   @Column(name = "updated_at", nullable = false, length = 40) private String updatedAt;
   @Version private long version;
 
+  @Column(name = "patrol_cycle") private Integer cycle;
+  @Column(name = "target_index") private Integer targetIndex;
+  public Integer getCycle() { return cycle; }
+  public Integer getTargetIndex() { return targetIndex; }
+  public void setVisit(Integer cycle, Integer targetIndex) { this.cycle = cycle; this.targetIndex = targetIndex; }
+
   public String getId() { return id; }
   public void setId(String value) { id = value; }
   public String getSource() { return source; }

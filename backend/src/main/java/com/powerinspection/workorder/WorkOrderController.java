@@ -13,7 +13,6 @@ import com.powerinspection.user.Permission;
 import com.powerinspection.user.PermissionService;
 import com.powerinspection.user.UserEntity;
 import com.powerinspection.user.UserRepository;
-import com.powerinspection.user.UserRole;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -76,7 +75,7 @@ public class WorkOrderController {
   public ApiResponse<PageResult<Map<String, Object>>> orders(ListQuery query) {
     UserEntity user = currentUser.get();
     permissionService.require(user, Permission.WORKORDER_VIEW);
-    if (user.getRole() != UserRole.DISPATCHER) {
+    if (permissionService.has(user, Permission.WORKORDER_VIEW_ALL)) {
       return ApiResponse.ok(
           dataStore.page(
               DataCategory.WORK_ORDER,
@@ -163,7 +162,7 @@ public class WorkOrderController {
       throw ApiException.badRequest("仅待处理工单可接单");
     }
     if (!isUnassigned(order)) {
-      throw ApiException.badRequest("工单已被其他调度员接单");
+      throw ApiException.badRequest("工单已被其他用户接单");
     }
     Map<String, Object> patch = new LinkedHashMap<>();
     patch.put("assigneeId", user.getId());
@@ -280,7 +279,7 @@ public class WorkOrderController {
     }
     permissionService.require(user, requiredPermission);
     if ("PROCESSING->REVIEW".equals(transitionKey)) {
-      // 只有接单的调度员本人才能提交复核，避免其他调度员越权处理不属于自己的工单。
+      // 只有接单人才能提交复核，避免其他调度员越权处理不属于自己的工单。
       requireAssignee(order, user);
     }
     Map<String, Object> patch = new LinkedHashMap<>();
@@ -319,7 +318,8 @@ public class WorkOrderController {
   private void notifyDispatchersNewWorkOrder(Map<String, Object> order, String eventCode) {
     String title = String.valueOf(order.get("title"));
     userRepository
-        .findByRoleAndEnabledTrue(UserRole.DISPATCHER)
+        .findByEnabledTrue().stream()
+        .filter(candidate -> permissionService.has(candidate, Permission.WORKORDER_PROCESS))
         .forEach(
             dispatcher ->
                 notificationService.pushEvent(
@@ -357,7 +357,7 @@ public class WorkOrderController {
   }
 
   private boolean canView(Map<String, Object> order, UserEntity user) {
-    if (user.getRole() != UserRole.DISPATCHER) {
+    if (permissionService.has(user, Permission.WORKORDER_VIEW_ALL)) {
       return true;
     }
     String assigneeId = text(order.get("assigneeId"));

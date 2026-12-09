@@ -20,18 +20,7 @@
     <view class="user-actions">
       <view class="role-picker-wrap">
         <text class="muted">角色</text>
-        <picker
-          wx:if="{{!item.isSelf}}"
-          mode="selector"
-          range="{{roleOptions}}"
-          range-key="label"
-          value="{{item.roleIndex}}"
-          data-id="{{item.id}}"
-          bindchange="onRoleChange"
-        >
-          <view class="picker-val">{{item.roleLabel}} ▾</view>
-        </picker>
-        <text wx:else class="tag tag-primary">{{item.roleLabel}}</text>
+        <text class="tag tag-primary">{{item.roleLabel}}</text>
       </view>
       <text
         wx:if="{{!item.isSelf}}"

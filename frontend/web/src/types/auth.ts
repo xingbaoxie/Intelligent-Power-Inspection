@@ -1,3 +1,5 @@
+import type { MenuEntry, Role } from '@/types/rbac'
+
 export type UserRole = 'ADMIN' | 'DISPATCHER' | 'VIEWER'
 
 export const ROLE_LABELS: Record<UserRole, string> = {
@@ -68,6 +70,8 @@ export interface RegisterForm {
 export interface AuthSession {
   token: string
   user: User
+  roles?: Role[]
+  menus?: MenuEntry[]
   permissions: string[]
   scopes?: AuthScopes
   features?: AuthFeatures
@@ -83,6 +87,8 @@ export interface AuthFeatures {
 
 export interface MeResponse {
   user: User
+  roles?: Role[]
+  menus?: MenuEntry[]
   permissions: string[]
   scopes?: AuthScopes
   features?: AuthFeatures

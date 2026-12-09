@@ -2,7 +2,7 @@
   <div class="forbidden">
     <el-result icon="warning" title="403" sub-title="您没有权限访问此页面">
       <template #extra>
-        <el-button type="primary" @click="router.push('/dashboard')">返回首页</el-button>
+        <el-button type="primary" @click="router.push(auth.landingPath)">返回首页</el-button>
       </template>
     </el-result>
   </div>
@@ -10,8 +10,10 @@
 
 <script setup lang="ts">
 import { useRouter } from 'vue-router'
+import { useAuthStore } from '@/stores/auth'
 
 const router = useRouter()
+const auth = useAuthStore()
 </script>
 
 <style scoped>

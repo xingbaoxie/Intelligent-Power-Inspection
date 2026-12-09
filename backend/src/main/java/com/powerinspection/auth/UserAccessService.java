@@ -2,6 +2,7 @@ package com.powerinspection.auth;
 
 import com.powerinspection.auth.AuthDtos.MeResponse;
 import com.powerinspection.robot.RobotProperties;
+import com.powerinspection.rbac.RbacService;
 import com.powerinspection.user.PermissionService;
 import com.powerinspection.user.UserDto;
 import com.powerinspection.user.UserEntity;
@@ -13,19 +14,24 @@ import org.springframework.stereotype.Service;
 public class UserAccessService {
   private final PermissionService permissionService;
   private final RobotProperties robotProperties;
+  private final RbacService rbac;
 
   public UserAccessService(
     PermissionService permissionService,
-    RobotProperties robotProperties
+    RobotProperties robotProperties, RbacService rbac
   ) {
     this.permissionService = permissionService;
     this.robotProperties = robotProperties;
+    this.rbac = rbac;
   }
 
   public MeResponse me(UserEntity user) {
+    var grants = permissionService.permissionValuesFor(user);
     return new MeResponse(
       UserDto.from(user),
-      permissionService.permissionValuesFor(user.getRole()),
+      permissionService.rolesFor(user.getId()),
+      grants,
+      rbac.visibleMenus(grants),
       Map.of(),
       features()
     );

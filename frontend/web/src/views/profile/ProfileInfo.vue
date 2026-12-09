@@ -44,7 +44,6 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import type { FormInstance, FormRules } from 'element-plus'
 import { ElMessage } from 'element-plus'
 import { useAuthStore } from '@/stores/auth'
-import { ROLE_LABELS } from '@/types/auth'
 
 const authStore = useAuthStore()
 const formRef = ref<FormInstance>()
@@ -61,7 +60,7 @@ const rules: FormRules = {
   bio: [{ max: 80, message: '个性签名不能超过 80 字', trigger: 'blur' }],
 }
 
-const roleLabel = computed(() => (authStore.user ? ROLE_LABELS[authStore.user.role] : ''))
+const roleLabel = computed(() => authStore.roles.filter(role => role.enabled).map(role => role.name).join('、') || '未授权')
 
 function loadForm() {
   const u = authStore.user

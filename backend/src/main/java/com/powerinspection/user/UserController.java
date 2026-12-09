@@ -1,22 +1,18 @@
 package com.powerinspection.user;
 
-import com.powerinspection.auth.AuthDtos.EnabledRequest;
 import com.powerinspection.auth.AuthDtos.PreferencesRequest;
 import com.powerinspection.auth.AuthDtos.ProfileRequest;
-import com.powerinspection.auth.AuthDtos.RoleRequest;
 import com.powerinspection.auth.AuthService;
-import com.powerinspection.auth.RefreshTokenService;
-import com.powerinspection.common.ApiException;
+import com.powerinspection.rbac.RbacService;
 import com.powerinspection.common.ApiResponse;
 import com.powerinspection.security.CurrentUser;
 import jakarta.validation.Valid;
-import java.time.Instant;
-import java.util.Comparator;
 import java.util.List;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -24,60 +20,60 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/v1/users")
 public class UserController {
-  private final UserRepository userRepository;
+  private final UserAdminService users;
+  private final RbacService rbac;
   private final PermissionService permissionService;
   private final CurrentUser currentUser;
   private final AuthService authService;
-  private final RefreshTokenService refreshTokenService;
 
   public UserController(
-      UserRepository userRepository,
+      UserAdminService users, RbacService rbac,
       PermissionService permissionService,
       CurrentUser currentUser,
-      AuthService authService,
-      RefreshTokenService refreshTokenService) {
-    this.userRepository = userRepository;
+      AuthService authService) {
+    this.users = users;
+    this.rbac = rbac;
     this.permissionService = permissionService;
     this.currentUser = currentUser;
     this.authService = authService;
-    this.refreshTokenService = refreshTokenService;
   }
 
   @GetMapping
-  public ApiResponse<List<UserDto>> list() {
-    permissionService.require(currentUser.get(), Permission.USER_MANAGE);
-    return ApiResponse.ok(
-        userRepository.findAll().stream()
-            .sorted(Comparator.comparing(UserEntity::getCreatedAt))
-            .map(UserDto::from)
-            .toList());
+  public ApiResponse<List<UserAdminService.UserAccount>> list() {
+    permissionService.requireAdmin(currentUser.get());
+    return ApiResponse.ok(users.list());
   }
 
-  @PatchMapping("/{id}/role")
-  public ApiResponse<UserDto> role(
-      @PathVariable String id, @Valid @RequestBody RoleRequest request) {
-    permissionService.require(currentUser.get(), Permission.USER_MANAGE);
-    UserEntity user = userRepository.findById(id).orElseThrow(() -> ApiException.notFound("用户不存在"));
-    user.setRole(request.role());
-    user.setUpdatedAt(Instant.now().toString());
-    return ApiResponse.ok(UserDto.from(userRepository.save(user)));
+  @PostMapping
+  public ApiResponse<UserAdminService.UserAccount> createUserAccount(@RequestBody UserAdminService.CreateUser body) {
+    return ApiResponse.ok(users.create(currentUser.get(), body));
+  }
+
+  @PatchMapping("/{id}")
+  public ApiResponse<UserAdminService.UserAccount> update(@PathVariable String id, @RequestBody UserAdminService.EditUser body) {
+    return ApiResponse.ok(users.update(currentUser.get(), id, body));
+  }
+
+  @PutMapping("/{id}/roles")
+  public ApiResponse<UserAdminService.UserAccount> roles(@PathVariable String id, @RequestBody UserAdminService.Roles body) {
+    return ApiResponse.ok(users.setRoles(currentUser.get(), id, body.roleIds()));
   }
 
   @PatchMapping("/{id}/enabled")
-  public ApiResponse<UserDto> enabled(
-      @PathVariable String id, @RequestBody EnabledRequest request) {
-    permissionService.require(currentUser.get(), Permission.USER_MANAGE);
-    UserEntity user = userRepository.findById(id).orElseThrow(() -> ApiException.notFound("用户不存在"));
-    user.setEnabled(request.enabled());
-    user.setUpdatedAt(Instant.now().toString());
-    if (!request.enabled()) {
-      user.incrementTokenVersion();
-    }
-    UserDto saved = UserDto.from(userRepository.saveAndFlush(user));
-    if (!request.enabled()) {
-      refreshTokenService.revokeAllForUser(id);
-    }
-    return ApiResponse.ok(saved);
+  public ApiResponse<UserDto> enabled(@PathVariable String id, @RequestBody UserAdminService.Enabled body) {
+    return ApiResponse.ok(users.setEnabled(currentUser.get(), id, body.enabled()));
+  }
+
+  @PostMapping("/{id}/password-reset")
+  public ApiResponse<Void> resetUserPassword(@PathVariable String id, @RequestBody UserAdminService.Password body) {
+    users.resetPassword(currentUser.get(), id, body.password());
+    return ApiResponse.ok();
+  }
+
+  @GetMapping("/{id}/access")
+  public ApiResponse<RbacService.Access> access(@PathVariable String id) {
+    permissionService.requireAdmin(currentUser.get());
+    return ApiResponse.ok(rbac.access(users.find(id)));
   }
 
   @PatchMapping("/me")

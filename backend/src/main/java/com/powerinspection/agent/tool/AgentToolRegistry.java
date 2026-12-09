@@ -46,7 +46,7 @@ public class AgentToolRegistry {
       List<Map<String, Object>> value = toolService.queryWorkOrders(input.alarmId(), input.taskId());
       return result(value, "关联工单查询完成", List.of(draft(AgentEnums.EvidenceSourceType.WORK_ORDER, first(input.alarmId(), input.taskId()), "关联工单", Map.of("items", value))));
     }));
-    register(readTool("inspect_alarm_image", "复核告警图像", "使用 LocateAnything 复核告警关联图像", AgentToolInputs.InspectAlarmImageInput.class, List.class, Set.of("alarmId", "taskId"), input -> {
+    register(readTool("inspect_alarm_image", "复核告警图像", "复核告警关联图像", AgentToolInputs.InspectAlarmImageInput.class, List.class, Set.of("alarmId", "taskId"), input -> {
       List<Map<String, Object>> value = toolService.inspectAlarmImage(input.alarmId(), input.taskId());
       return result(value, "告警图像复核完成", List.of(draft(AgentEnums.EvidenceSourceType.VISION_RESULT, input.alarmId(), "视觉复核结果", Map.of("items", value))));
     }));

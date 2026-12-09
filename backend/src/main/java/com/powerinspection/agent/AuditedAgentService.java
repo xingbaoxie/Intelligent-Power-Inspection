@@ -419,7 +419,7 @@ public class AuditedAgentService {
       evidence.add(saveEvidence(agentCase, run, orderTool.id(), AgentEnums.EvidenceSourceType.WORK_ORDER, null, "关联工单", "已发现 " + orderTool.result().size() + " 个关联工单。", map("items", orderTool.result())));
     }
 
-    ToolRun<List<Map<String, Object>>> visionTool = callTool(run, "inspect_alarm_image", map("alarmId", agentCase.getAlarmId()), "使用 LocateAnything 复核告警图像", () -> toolService.locateAnythingEvidence(taskTool.result(), alarmTool.result()));
+    ToolRun<List<Map<String, Object>>> visionTool = callTool(run, "inspect_alarm_image", map("alarmId", agentCase.getAlarmId()), "复核告警图像", () -> toolService.locateAnythingEvidence(taskTool.result(), alarmTool.result()));
     for (Map<String, Object> finding : visionTool.result()) {
       evidence.add(saveEvidence(agentCase, run, visionTool.id(), AgentEnums.EvidenceSourceType.VISION_RESULT, text(finding.get("sourceId")), firstText(finding.get("title"), "视觉复核结果"), firstText(finding.get("content"), "视觉复核已完成。"), payload(finding)));
     }

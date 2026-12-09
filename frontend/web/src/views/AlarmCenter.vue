@@ -2,7 +2,7 @@
   <div class="alarm-page">
     <PageHeader title="告警中心" description="实时告警监控与分级转工单处理" :breadcrumbs="[{ label: '监控中心' }, { label: '告警中心' }]">
       <template #actions>
-        <el-button v-if="authStore.user?.role === 'ADMIN'" @click="openPolicyDialog">
+        <el-button v-if="authStore.permissions.includes('alarm:policy')" @click="openPolicyDialog">
           <el-icon><Setting /></el-icon>
           转工单规则
         </el-button>

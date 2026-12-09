@@ -176,12 +176,10 @@ function genMpMethodBody(op) {
 
 /** 小程序 services 层使用的友好别名 → OpenAPI 路径 + HTTP 方法 */
 const MP_SERVICE_ENDPOINTS = [
-  ['auth.register', '/api/v1/auth/register', 'post'],
   ['auth.logout', '/api/v1/auth/logout', 'post'],
   ['auth.changePassword', '/api/v1/auth/password', 'put'],
   ['users.list', '/api/v1/users', 'get'],
   ['users.updateMe', '/api/v1/users/me', 'patch'],
-  ['users.updateRole', '/api/v1/users/{id}/role', 'patch'],
   ['users.toggleEnabled', '/api/v1/users/{id}/enabled', 'patch'],
   ['users.getPreferences', '/api/v1/users/me/preferences', 'get'],
   ['users.savePreferences', '/api/v1/users/me/preferences', 'put'],

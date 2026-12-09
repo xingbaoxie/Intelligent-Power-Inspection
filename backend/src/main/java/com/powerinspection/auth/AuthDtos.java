@@ -2,9 +2,9 @@ package com.powerinspection.auth;
 
 import com.powerinspection.user.UserDto;
 import com.powerinspection.user.UserPreferencesDto;
-import com.powerinspection.user.UserRole;
+import com.powerinspection.user.PermissionService.Role;
+import com.powerinspection.rbac.RbacService.Menu;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
 import java.util.List;
 import java.util.Map;
 
@@ -36,14 +36,18 @@ public final class AuthDtos {
 
   public record MeResponse(
       UserDto user,
+      List<Role> roles,
       List<String> permissions,
+      List<Menu> menus,
       Map<String, Object> scopes,
       Map<String, Object> features) {}
 
   public record LoginResponse(
       String token,
       UserDto user,
+      List<Role> roles,
       List<String> permissions,
+      List<Menu> menus,
       Map<String, Object> scopes,
       Map<String, Object> features,
       Long expiresAt) {}
@@ -62,10 +66,6 @@ public final class AuthDtos {
       @NotBlank(message = "请输入短信验证码") String smsCode,
       @NotBlank(message = "请输入新密码") String newPassword,
       @NotBlank(message = "请再次输入新密码") String confirmPassword) {}
-
-  public record RoleRequest(@NotNull(message = "请选择角色") UserRole role) {}
-
-  public record EnabledRequest(boolean enabled) {}
 
   public record PreferencesRequest(
       boolean notifyAlarm,

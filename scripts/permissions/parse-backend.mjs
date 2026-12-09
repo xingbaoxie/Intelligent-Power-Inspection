@@ -9,11 +9,6 @@ const permissionJavaPath = path.join(
   repoRoot,
   'backend/src/main/java/com/powerinspection/user/Permission.java',
 )
-const permissionServicePath = path.join(
-  repoRoot,
-  'backend/src/main/java/com/powerinspection/user/PermissionService.java',
-)
-
 /** @returns {Record<string, string>} e.g. TASK_VIEW -> task:view */
 export function parsePermissionEnum(source) {
   const map = {}
@@ -32,38 +27,7 @@ export function parseAllPermissionValues(source) {
   return Object.values(map).sort()
 }
 
-/** @returns {Record<string, string[]>} role -> sorted permission values */
-export function parseRolePermissions(source, permissionEnum) {
-  const byRole = {}
-  const blocks = source.matchAll(
-    /ROLE_PERMISSIONS\.put\(\s*UserRole\.(\w+),\s*EnumSet\.of\(([\s\S]*?)\)\s*\);/g,
-  )
-  for (const [, role, body] of blocks) {
-    const perms = [...body.matchAll(/Permission\.(\w+)/g)]
-      .map((m) => {
-        const value = permissionEnum[m[1]]
-        if (!value) throw new Error(`未知 Permission 常量: ${m[1]}`)
-        return value
-      })
-      .sort()
-    byRole[role] = perms
-  }
-  if (!Object.keys(byRole).length) {
-    throw new Error('无法解析 PermissionService.java ROLE_PERMISSIONS')
-  }
-  return byRole
-}
-
 export function loadBackendPermissionManifest() {
-  const permissionSource = fs.readFileSync(permissionJavaPath, 'utf8')
-  const serviceSource = fs.readFileSync(permissionServicePath, 'utf8')
-  const permissionEnum = parsePermissionEnum(permissionSource)
-  const permissions = parseAllPermissionValues(permissionSource)
-  const byRole = parseRolePermissions(serviceSource, permissionEnum)
-  return {
-    source: 'backend',
-    generatedAt: new Date().toISOString(),
-    permissions,
-    byRole,
-  }
+  const source = fs.readFileSync(permissionJavaPath, 'utf8')
+  return { source: 'backend', permissions: parseAllPermissionValues(source) }
 }

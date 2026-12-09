@@ -491,7 +491,7 @@ export interface InspectionRecord {
   completedAt: string
 }
 
-export interface LocateAnythingFinding {
+export interface DetectionFinding {
   itemId?: string
   type: DetectionType
   prompt?: string
@@ -504,11 +504,11 @@ export interface LocateAnythingFinding {
 
 export interface ManualDetectionResponse {
   requestId: string
-  status: 'RUNNING' | 'SUCCEEDED' | 'FAILED'
+  status: 'RUNNING' | 'SUCCEEDED' | 'FAILED' | 'ALARM_PENDING'
   inputImageUrl: string
   resultImageUrl?: string
   detections?: DetectionItem[]
-  findings: LocateAnythingFinding[]
+  findings: DetectionFinding[]
   warnings: string[]
   errorMessage?: string
   createdAt?: string
@@ -544,7 +544,7 @@ export interface RobotInspectionImage {
 
 export interface DetectionRun extends Omit<ManualDetectionResponse, 'inputImageUrl'> {
   runId: string
-  sourceType: 'LOCAL_UPLOAD' | 'ROBOT_IMAGE' | 'TASK_CHECKPOINT'
+  sourceType: 'LOCAL_UPLOAD' | 'ROBOT_IMAGE' | 'TASK_CHECKPOINT' | 'ROUTE_SNAPSHOT'
   imageId?: string
   taskId?: string
   checkpointId?: string

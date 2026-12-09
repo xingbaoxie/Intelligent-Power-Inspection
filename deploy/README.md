@@ -2,7 +2,13 @@
 
 生产入口固定为：Web/API/STOMP 使用 `https://waang.top:443`，机器人设备 API 使用 `https://waang.top:8000/robot-api/`。Bridge 管理面 `127.0.0.1:8001/bridge/v1` 不向浏览器公开。
 
-部署前备份当前 Nginx、systemd 和环境文件，并记录回滚版本：
+## 升级与数据库备份
+
+部署前记录当前 release 和数据库迁移版本，并备份 Nginx、systemd、环境文件与业务数据库。文件型 H2 应先停止后端，再备份数据库文件。MySQL 按现场备份流程一致性导出业务库及 `flyway_schema_history`，保存到受保护位置。Bridge 自有的 SQLite 和部署缓存按 [Bridge 部署指南](../integration/robot-bridge/deploy/README.md)备份。
+
+V39 新增图片圈次与点序，V40 迁移账号角色并初始化权限目录、菜单、角色与审计表。现有账号在升级时保留账号标识、密码和启用状态。全新正式库用 `APP_BOOTSTRAP_ADMIN_USERNAME`、`APP_BOOTSTRAP_ADMIN_PASSWORD` 创建首个管理员。演示账号开关保持关闭。
+
+备份配置文件并记录 release：
 
 ```bash
 sudo cp -a /www/server/panel/vhost/nginx/waang.top.conf /www/server/panel/vhost/nginx/waang.top.conf.bak
@@ -33,4 +39,6 @@ ss -lntp | grep -E ':8080|:8001'
 
 预期 8080/8001 仅监听回环；登录 API 可用；机器人继续 heartbeat。Nginx 公网 `/bridge/v1/health` 必须为 404。systemd 日志由 journald 归档，使用 `journalctl -u power-inspection-backend` 查询。
 
-回滚时停止新服务，恢复三份 `.bak`，把 `/opt/power-inspection/current` 切回旧 release，执行 `daemon-reload`、`nginx -t` 后重启。回滚判据为本机/公网 health、登录和机器人 heartbeat 恢复。
+## 回滚
+
+停止新服务并保留故障现场数据。确认旧 release 与数据库版本的兼容性，需要恢复数据库时，使用升级前一致性备份，单独记录备份时间点之后产生的业务数据。恢复配置与旧 release 后执行 `daemon-reload`、`nginx -t` 再启动。复核本机和公网 health、现有账号登录、机器人心跳及历史任务读取。

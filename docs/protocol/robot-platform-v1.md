@@ -5,10 +5,10 @@
 | 项目 | 值 |
 | --- | --- |
 | 线上 `protocolVersion` | `1.0` |
-| 文档修订号 | `1.2.0` |
-| 适用提交 | Robot `79df249` 及以后；Platform Bridge `c5b16e7` 及以后 |
-| 更新时间 | 2026-07-17 |
-| 稳定性等级 | RC：源码闭环已实现，待服务器部署与实机验收 |
+| 文档修订号 | `1.3.0` |
+| 适用范围 | 当前平台与车端源码；旧版设备的可选字段与能力按协议兼容 |
+| 更新时间 | 2026-12-09 |
+| 验收依据 | 以部署版本和对应 Runbook 结果为准 |
 | 责任人 | 平台后端、Robot Bridge 与 Jetson 机器人端共同维护 |
 | 单一事实来源 | 平台仓库 `docs/protocol/robot-platform-v1.md`；机器人仓库同路径为字节一致副本 |
 
@@ -366,6 +366,12 @@ P5
 
 HTTP：`200`、`401`、`404`。必须对完整字节计算 SHA-256 并等于 `mapImageSha256`；失败不得安装。
 
+### 6.9 `POST /robot-api/v1/inspection-images`
+
+设备以令牌鉴权建立 multipart 请求。字段为 `image`、`executionId`、`taskId`、`checkpointId`、`capturedAt` 和 `imageSha256`，并提供持久化的 `Idempotency-Key`。正式路线上传还带 `cycle` 和 `targetIndex`，分别从 1 和 0 开始。兼容请求可同时省略两字段，提供时须成对出现。平台校验目标点序与修订、任务、设备的关联。
+
+已接收原图的首次请求返回 `201` 与 `imageId`。同一幂等键下，内容及关联一致的重传返回 `200` 与原图片 ID；冲突返回 `409`。图片上传与事件上报独立，可按任意先后到达。
+
 ## 7. 管理 API
 
 所有管理请求都使用 `Authorization: Bearer token-placeholder`，只允许 Spring Boot 或 SSH tunnel 中的运维调用。生产 Nginx 不公开 `/bridge/`。成功响应为原始 JSON。
@@ -580,6 +586,8 @@ Spring 平台状态包括 `CREATED/STARTING/WAITING_LOCAL_CONFIRM/RUNNING/PAUSIN
 - 控制结果事件必须绑定对应控制 command；路线进度事件与 `route_finished/route_failed` 继续绑定 START command。
 - `start_waiting_local_confirmation` 只把 `LOCAL_CONFIRM` 执行推进到 `WAITING_LOCAL_CONFIRM`；可选的 `local_start_confirmed` 仅用于审计。两种启动模式都只有 `route_started` 能进入 `RUNNING`。
 
+ROSOrin 的点位事件在 `payload` 带巡检圈次 `cycle`、点序 `target_index`。拍摄已进入车端上传队列时，`target_task_finished` 带 `capture_task_id`；平台在图片未到时可据此显示「已拍待传」。采集失败由 `route_interrupted` 的 `capture_failed` 和原因字段记录。对应图片的圈次和点序随上传表单提供。
+
 ## 11. Deployment 合同
 
 - `routeRevisionContentSha256`：平台不可变 revision 的 canonical `executorJson` SHA-256。
@@ -588,6 +596,8 @@ Spring 平台状态包括 `CREATED/STARTING/WAITING_LOCAL_CONFIRM/RUNNING/PAUSIN
 - `yamlName`、`pgmName` 保留原始文件名，只允许 basename 与 `.yaml/.yml/.pgm` 安全后缀。
 - deployment 不可变：同一 deploymentId 相同身份与完整内容可幂等返回；不同内容或不完整缓存返回 `409 DEPLOYMENT_CONFLICT`。
 - Jetson 校验顺序：manifest 身份 → 下载 route/YAML/PGM → 大小限制 → 路线 JSON 与 schema → route 两类哈希 → PGM 哈希 → YAML image 文件名 → route-map 绑定 → staging 原子安装。
+
+发起部署使 Bridge 缓存进入 `READY_FOR_ROBOT`。当前任务启动时，车端按部署 ID 查找本地包，缺少时下载并校验。部署包按 ID 保存，当前导航地图由独立的地图加载操作管理。
 
 ## 12. 错误码
 

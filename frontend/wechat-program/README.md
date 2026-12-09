@@ -31,7 +31,7 @@ npm run miniprogram:env:mock  # 与 miniprogram:env:openapi 相同，指向 :401
 
 ## 权限与领域枚举
 
-- 运行时权限来自 `/auth/login`、`/auth/me` 的 `permissions[]`
+- 运行时根据登录和 `/auth/me` 返回的 `roles[]`、`permissions[]` 及 `menus[]` 展示功能，账号在 Web 系统管理创建
 - 状态枚举（任务/工单/告警等）来自 `miniprogram/generated/domain-enums.js`
 - 仓库根目录校验三端一致性：
 

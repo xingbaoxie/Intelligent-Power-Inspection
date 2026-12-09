@@ -99,7 +99,7 @@ online 不是巡检可运行的充分条件；START 前仍需 deployment READY�
 | `route_started` | START→APPLIED | RUNNING | DISPATCH/START |
 | `target_reached` | START 保持 APPLIED | RUNNING | ARRIVE |
 | `target_task_started` | START 保持 APPLIED | RUNNING | INSPECT |
-| `target_task_finished` | START 保持 APPLIED | RUNNING | DETECT/INSPECT_RESULT |
+| `target_task_finished` | START 保持 APPLIED | RUNNING | 点位动作完成；有 `capture_task_id` 时表示车端已有采集回执 |
 | `return_home_started` | START 保持 APPLIED | RUNNING | 可记录返航 |
 | `route_paused` | PAUSE→APPLIED | PAUSED | PAUSE |
 | `route_resumed` | RESUME→APPLIED | RUNNING | RESUME |
@@ -109,6 +109,8 @@ online 不是巡检可运行的充分条件；START 前仍需 deployment READY�
 | `route_canceled` | CANCEL→APPLIED | CANCELLED | CANCEL |
 | `command_rejected` | 对应 command→REJECTED | START 时可 FAILED | ERROR |
 | `command_failed` | 对应 command→FAILED | START 时可 FAILED | ERROR |
+
+ROSOrin 点位事件的 `payload.cycle` 从 1 开始，`payload.target_index` 从 0 开始。采集失败通过 `route_interrupted` 的 `capture_failed` 与原因回报。检测和告警由图片入库后的平台检测运行产生。详见[图片上传与检测联调](robot-inspection-image-upload-guide.md)。
 
 ## 7. Sequence 处理
 
